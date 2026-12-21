@@ -54,6 +54,7 @@ These come from the spec. Treat them as invariants and test them.
 
 - No inference in the service: no calls to language models anywhere in the server, jobs or CLI. Every decision is a deterministic check (spec section 1).
 - Submissions (stale reports, nominations) are queued, rate-limited per API key, and verified against GitHub before anything changes. Build cards from the forge's data, never from a submission's fields.
+- Survey responses (spec 6.11) send only public dependencies and an opaque project token, never project names or private modules.
 - A new package enters datasets only after it meets the admission criteria (spec section 6.4), or through a seed list in the ledger (6.4.1).
 - Reputation, limits and suspensions belong to the account, one per person, never to an API key (6.5).
 - A change of repo owner or GitHub node id suspends the card until control is proved again (6.3).

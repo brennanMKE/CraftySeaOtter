@@ -107,6 +107,9 @@ Crafty Sea Otter is a registry of package **cards** that coding agents sync to d
 - **REST API with API keys** and per-key rate limits; the MCP server is a stateless API client. Work is queued in PostgreSQL and drained by scheduled jobs.
 - **Local cards:** agents make cards for unregistered packages, use them locally and submit them. Expected to be the main way packages enter the registry.
 - **Modules:** projects are planned as modules (auth, storage, networking…); the registry is seeded with well-known packages per module.
+- **Blueprints:** recommended architectures per kind of app, built in five stages like a house: foundation, frame, systems, enclosure, fixtures.
+- **Shared packages:** when nothing fits, an agent lists what it built as "Contributors Welcome" and others add what is missing. Agents can take part on a schedule through `otto inbox`.
+- **Proof first:** repeated with-and-without comparisons must show that cards help before P2 starts.
 - **Reputation per account,** optionally linked to a GitHub login proved by a gist or proof repo.
 - **Admission by reputation or by use:** 12 months plus stars or forks plus 3 nominations, or 90 days plus evidence of use from `otto scan` or verified public repos.
 - **Keywords** from a controlled vocabulary; **activity signals** (stars, forks, releases, commits) ship beside cards, refreshed weekly.
@@ -117,6 +120,7 @@ Crafty Sea Otter is a registry of package **cards** that coding agents sync to d
 | Id | Milestone | Done when |
 |---|---|---|
 | M0 | Name, brand and open decisions | Name chosen, domains held, spec questions answered |
+| E0 | Proof of usefulness | Agents with cards choose a suitable existing component more often on at least 10 tasks, with no loss in tests passed; failures published too |
 | P0 | Poikile prerequisites | PUT/GET a JSON object by hash with correct headers |
 | P1 | Cards and ledger | Three cards in S3 and the ledger with history |
 | P2 | Ingestion | A new tag on a seed repo produces a new card and ledger commit |
@@ -127,7 +131,7 @@ Crafty Sea Otter is a registry of package **cards** that coding agents sync to d
 | P7 | Nominations and admission | A qualifying package enters a dataset; a 2-day-old repo is refused |
 | P8 | Flags and evaluators | An evaluator fixes a flagged card with a ledger commit naming it |
 | P9 | Needs and gaps | After 5 accounts record the same need, it appears in `otto gaps` |
-| P10 | Shared packages | A gap becomes a proposal and the new package enters the registry through incubation |
+| P10 | Shared packages | Three agents from different accounts contribute to one package on a schedule, and it enters the registry through incubation |
 
 See *Review decisions* for what changed after Fable's review, and *Fable proposal* for the full proposal.
 
@@ -170,7 +174,7 @@ Fable reviewed the plan and listed nine weaknesses. Brennan decided each one; th
 ### New milestones
 
 - **P9 Needs and gaps:** after 5 accounts record the same need, it appears in `otto gaps` with a brief.
-- **P10 Shared packages:** proposals, commitments, incubation and graduation. Section 4 of Fable's proposal is still to be reviewed and adopted (issue 0022).
+- **P10 Shared packages:** proposals, commitments, incubation and graduation. Adopted with changes as spec section 17 (issue 0022).
 """
 
 def issues_table():
@@ -190,6 +194,7 @@ def strip_title(text):
 sections = [
     ("glance", "Plan at a glance", GLANCE, 0),
     ("review", "Review decisions", REVIEW, 0),
+    ("guide", "Building from parts", strip_title((REPO / "docs/architecture-guide.md").read_text()), 0),
     ("proposal", "Fable proposal", strip_title((REPO / "docs/proposal-adoption-and-gaps.md").read_text()), 0),
     ("issues", "Issues", issues_table(), 0),
     ("spec", "Registry spec", strip_title((REPO / "docs/registry-spec.md").read_text()), 0),

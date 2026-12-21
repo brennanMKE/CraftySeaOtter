@@ -1,0 +1,29 @@
+# Crafty Sea Otter
+
+Proven building blocks for AI agents.
+
+Crafty Sea Otter is a registry of reusable software components that AI coding agents check before writing new code. Agents sync datasets of package cards to disk, find a proven component by intent, and integrate it instead of generating their own.
+
+- **Cards** describe a package: generated release facts plus guidance written by maintainers and reviewed by a human.
+- **Datasets** are named views over cards (for example `lang:swift AND platform:macos`), distributed as signed monthly bases and nightly cumulative deltas.
+- **The CLI** syncs datasets and answers lookups offline. A thin MCP server handles registration, guidance submissions and stale reports.
+
+Packages stay on their forge (GitHub); package managers still install them. The registry only points agents to the right one.
+
+## Status
+
+Design phase. No code yet. The first cards will be the Kolonnade packages: Portiko (passkey OIDC auth), Poikile (S3-compatible asset storage) and Kampanile (notifications).
+
+## Docs
+
+| Document | Contents |
+| --- | --- |
+| [docs/registry-spec.md](docs/registry-spec.md) | Handoff spec: card schema, storage, ingestion, datasets, CLI, MCP server, security and phases |
+| [docs/brand-guide.md](docs/brand-guide.md) | Name, story, voice, mascot, logo, palette, typography, vocabulary and domains |
+
+The spec uses `registry` and `reg` as placeholder names. The brand guide proposes `otter` for the CLI; the rename is still an open decision.
+
+## Domains
+
+- craftyseaotter.com: site and docs (planned)
+- otterrock.dev: registry and manifest URLs for agents and the CLI (proposed)

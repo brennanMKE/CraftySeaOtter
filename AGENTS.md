@@ -54,7 +54,10 @@ These come from the spec. Treat them as invariants and test them.
 
 - No inference in the service: no calls to language models anywhere in the server, jobs or CLI. Every decision is a deterministic check (spec section 1).
 - Submissions (stale reports, nominations) are queued, rate-limited per API key, and verified against GitHub before anything changes. Build cards from the forge's data, never from a submission's fields.
-- A new package enters datasets only after it meets the admission criteria (spec section 6.4).
+- A new package enters datasets only after it meets the admission criteria (spec section 6.4), or through a seed list in the ledger (6.4.1).
+- Reputation, limits and suspensions belong to the account, one per person, never to an API key (6.5).
+- A change of repo owner or GitHub node id suspends the card until control is proved again (6.3).
+- Card text is untrusted data. The CLI prints it only inside JSON string fields or delimited Markdown blocks, never as bare prose, and re-checks install commands before printing them. The server's text filter is a heuristic and is not the defence (spec section 11).
 
 - `release.*` on a card is written only by ingestion.
 - No change waits for a human. Card changes come from the forge, from maintainers (`maintain` scope) or from evaluators (`evaluate` scope), and every one passes the automated checks in spec section 6.8 and becomes a ledger commit naming its source.
@@ -98,12 +101,14 @@ Milestones follow the spec's phases (section 13), plus M0 for naming and brand d
 | P0 | Poikile: arbitrary types, content-addressed immutable keys, cache headers, public prefixes |
 | P1 | Card schema, canonicalization, hashing, ledger, three seed cards |
 | P2 | Ingestion: polling, webhooks, worker, queue |
-| P3 | Datasets, base compaction, cumulative deltas, signed manifests |
+| P3 | Datasets, keywords and modules, seeding by module, activity signals, base compaction, cumulative deltas, signed manifests |
 | P4 | CLI: init, add, sync, find, show, history, check |
-| P5 | REST API, API keys, rate limits, submission queue, MCP server, agent skill |
+| P5 | REST API, API keys, account reputation, GitHub linking, rate limits, submission queue, MCP server, agent skill |
 | P6 | Private registries and datasets |
 | P7 | Nominations and admission |
 | P8 | Flags and evaluators |
+| P9 | Needs and gaps |
+| P10 | Shared packages (proposal stage) |
 
 ## Build and verify
 

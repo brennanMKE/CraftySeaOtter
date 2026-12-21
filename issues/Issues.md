@@ -103,7 +103,7 @@ Each issue is `NNNN.md` (4-digit zero-padded) with this structure:
 | **Status** | open |
 | **Module** | <module name(s)> |
 | **Platform** | iOS · macOS · iPadOS · All |
-| **Milestone** | M0 · P0 … P8 |
+| **Milestone** | M0 · P0 … P10 |
 | **First seen** | YYYY-MM-DD |
 
 ## Description
@@ -137,7 +137,7 @@ Any additional context, guesses at root cause, related code locations.
 - **Title separator** is an em-dash (U+2014, `—`), not a hyphen.
 - **Metadata field rows** must keep the field name in `**bold**` exactly.
 - **Dates** are `YYYY-MM-DD`.
-- **Milestone** is one id from the Milestones table (`M0`, `P0` … `P8`). The Mac app ignores it; agents use it for ordering.
+- **Milestone** is one id from the Milestones table (`M0`, `P0` … `P10`). The Mac app ignores it; agents use it for ordering.
 - **Module** can list multiple modules separated by ` / ` (e.g. `Cards / Ledger`).
 - **Platform** is `iOS`, `macOS`, `iPadOS`, `All`, or any other string. `All` is treated as matching every platform filter.
 - When status moves to `resolved` or `closed`, add a `**Closed**` row with today's date. When the move to `resolved` is the result of a fix commit, also add a `**Commit**` row with the short hash (`git rev-parse --short HEAD`).
@@ -319,10 +319,12 @@ Milestones follow the phases in `docs/registry-spec.md` section 13, plus M0 for 
 | P6 | Private registries | Client merges a private dataset with a public one, private wins on conflicts |
 | P7 | Nominations and admission | A package nominated by 3 qualifying accounts that meets the criteria enters a dataset; a 2-day-old repo is refused |
 | P8 | Flags and evaluators | An evaluator fixes a flagged card through the API with a ledger commit naming it; a weekly sample of decisions is reviewable |
+| P9 | Needs and gaps | After 5 accounts record the same need, it appears in `cso gaps` with an evaluator-written brief |
+| P10 | Shared packages | A gap becomes a proposal with a repo and agreed interface, and the new package enters the registry through incubation |
 
 ### Picking order
 
-Work milestones in order: M0 and P0 can run in parallel, then P1 through P8. Within a milestone, take the lowest-numbered `open` issue. A `## Relation` block (`Blocked by: #NNNN`) overrides that order. Don't start an issue in a later milestone while an earlier one has open work, unless Brennan says so.
+Work milestones in order: M0 and P0 can run in parallel, then P1 through P10. Within a milestone, take the lowest-numbered `open` issue. A `## Relation` block (`Blocked by: #NNNN`) overrides that order. Don't start an issue in a later milestone while an earlier one has open work, unless Brennan says so.
 
 To list one milestone's issues:
 
@@ -352,6 +354,8 @@ Use these names in the `**Module**` row. Separate several with ` / `.
 | `MCP` | The MCP server (a client of the API) |
 | `Admission` | Nominations, candidates, qualification, reputation |
 | `Flags` | Card flags, evaluator API, automated change checks, audit sampling |
+| `Accounts` | Account reputation, GitHub account linking |
+| `Gaps` | Needs, gaps, shared-package proposals |
 | `Skill` | The agent skill shipped with the CLI |
 | `Security` | Signing keys, verification, rate limits, advisories |
 | `Site` | craftyseaotter.com |

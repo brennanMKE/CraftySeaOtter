@@ -23,7 +23,7 @@ Design phase. No code yet. The first cards will be the Kolonnade packages: Porti
 | [AGENTS.md](AGENTS.md) | Guide for coding agents: rules, naming, boundaries, milestones, verification |
 | [issues/Issues.md](issues/Issues.md) | Issue tracker workflow, milestones and module names |
 
-The CLI is `cso`. If that name clashes with another tool on your system, alias it as `otter`.
+The CLI is `otto`, named after the mascot. If that name clashes with another tool on your system, alias it as `cso`.
 
 ## Built on
 

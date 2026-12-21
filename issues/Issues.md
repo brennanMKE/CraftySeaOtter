@@ -319,7 +319,7 @@ Milestones follow the phases in `docs/registry-spec.md` section 13, plus M0 for 
 | P6 | Private registries | Client merges a private dataset with a public one, private wins on conflicts |
 | P7 | Nominations and admission | A package nominated by 3 qualifying accounts that meets the criteria enters a dataset; a 2-day-old repo is refused |
 | P8 | Flags and evaluators | An evaluator fixes a flagged card through the API with a ledger commit naming it; a weekly sample of decisions is reviewable |
-| P9 | Needs and gaps | After 5 accounts record the same need, it appears in `cso gaps` with an evaluator-written brief |
+| P9 | Needs and gaps | After 5 accounts record the same need, it appears in `otto gaps` with an evaluator-written brief |
 | P10 | Shared packages | A gap becomes a proposal with a repo and agreed interface, and the new package enters the registry through incubation |
 
 ### Picking order
@@ -349,7 +349,7 @@ Use these names in the `**Module**` row. Separate several with ` / `.
 | `Ledger` | The `registry-ledger` git repo |
 | `Ingestion` | Registration, submission queue, polling, webhooks, verification jobs |
 | `Datasets` | Dataset definitions, base and delta builds, manifests, signing |
-| `CLI` | The client binary, `cso` |
+| `CLI` | The client binary, `otto` |
 | `API` | The REST API: API keys, rate limits, endpoints |
 | `MCP` | The MCP server (a client of the API) |
 | `Admission` | Nominations, candidates, qualification, reputation |

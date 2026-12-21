@@ -97,18 +97,18 @@ def md(text, prefix, toc, shift=1):
 GLANCE = """
 ## Plan at a glance
 
-Crafty Sea Otter is a registry of package **cards** that coding agents sync to disk and search offline with the `cso` CLI before writing new code. Packages stay on GitHub; the registry only points agents to the right one.
+Crafty Sea Otter is a registry of package **cards** that coding agents sync to disk and search offline with the `otto` CLI before writing new code. Packages stay on GitHub; the registry only points agents to the right one.
 
 ### Decisions so far
 
-- **CLI:** `cso`, with `otter` as an optional user alias. Config in `~/.cso`.
+- **CLI:** `otto`, named after the mascot, with `cso` as an optional user alias. Config in `~/.otto`.
 - **No inference in the service.** Every server decision is a deterministic check. Models run only in clients, such as evaluator agents on the operator's own hardware.
 - **No human approval step.** Automated checks, per-key reputation, evaluators and sampled audits. Every change is a revertible ledger commit.
 - **REST API with API keys** and per-key rate limits; the MCP server is a stateless API client. Work is queued in PostgreSQL and drained by scheduled jobs.
 - **Local cards:** agents make cards for unregistered packages, use them locally and submit them. Expected to be the main way packages enter the registry.
 - **Modules:** projects are planned as modules (auth, storage, networking…); the registry is seeded with well-known packages per module.
 - **Reputation per account,** optionally linked to a GitHub login proved by a gist or proof repo.
-- **Admission by reputation or by use:** 12 months plus stars or forks plus 3 nominations, or 90 days plus evidence of use from `cso scan` or verified public repos.
+- **Admission by reputation or by use:** 12 months plus stars or forks plus 3 nominations, or 90 days plus evidence of use from `otto scan` or verified public repos.
 - **Keywords** from a controlled vocabulary; **activity signals** (stars, forks, releases, commits) ship beside cards, refreshed weekly.
 - **Building blocks:** Portiko for sign-in, Poikile for S3 storage. Preprod runs on one EC2 host; hostnames stay out of the repo, in `.env`.
 
@@ -121,12 +121,12 @@ Crafty Sea Otter is a registry of package **cards** that coding agents sync to d
 | P1 | Cards and ledger | Three cards in S3 and the ledger with history |
 | P2 | Ingestion | A new tag on a seed repo produces a new card and ledger commit |
 | P3 | Datasets, keywords, modules, seeding, signals | `go-linux` dataset with base + delta published |
-| P4 | CLI | `cso find --lang go --keyword auth --json` lists Portiko offline in under 100 ms |
+| P4 | CLI | `otto find --lang go --keyword auth --json` lists Portiko offline in under 100 ms |
 | P5 | REST API and MCP server | A stale report is verified against GitHub; a forged one is discarded |
 | P6 | Private registries | Private dataset merged with a public one |
 | P7 | Nominations and admission | A qualifying package enters a dataset; a 2-day-old repo is refused |
 | P8 | Flags and evaluators | An evaluator fixes a flagged card with a ledger commit naming it |
-| P9 | Needs and gaps | After 5 accounts record the same need, it appears in `cso gaps` |
+| P9 | Needs and gaps | After 5 accounts record the same need, it appears in `otto gaps` |
 | P10 | Shared packages | A gap becomes a proposal and the new package enters the registry through incubation |
 
 See *Review decisions* for what changed after Fable's review, and *Fable proposal* for the full proposal.
@@ -152,24 +152,24 @@ Fable reviewed the plan and listed nine weaknesses. Brennan decided each one; th
 | 1 | Empty registry at launch | Prescribe a modular architecture (auth, storage, networking, persistence…). Seed well-known packages per module across languages and platforms. The skill guides agents to plan projects as modules, each picked from the registry or built. | 3.3, 6.4.1 | 0019 |
 | 2 | Reputation per API key | Reputation, limits and suspensions per account, one per person; per-key limits only for traffic | 6.5 | 0020 |
 | 3 | No GitHub identity link | Prove a GitHub login like a DNS TXT record: a registry token in a public gist or a `crafty-sea-otter-proof` repo. Optional; unlinked accounts count at half weight. | 9.4 | 0020 |
-| 4 | Empty guidance | Seeded packages need an established reputation. Guidance comes first from the package's own `.cso/guidance.yaml`, then maintainers, then evaluator backfill, most-used first. | 3, 6.7 | 0008, 0018 |
+| 4 | Empty guidance | Seeded packages need an established reputation. Guidance comes first from the package's own `.otto/guidance.yaml`, then maintainers, then evaluator backfill, most-used first. | 3, 6.7 | 0008, 0018 |
 | 5 | Stars can be bought | 20 public dependents as an alternative to stars for admission; ranking uses dependents, stars only break ties | 3.2, 6.4, 8.5 | 0011, 0017 |
 | 6 | Repo transfers | Suspend the card when the owner or GitHub node id changes, checked weekly and on every release | 6.3 | 0011 |
 | 7 | Evaluator capacity | Brennan runs evaluators first; trusted partners later. Queue metrics and a 48-hour alert now; two operators must agree on sensitive decisions once partners join. | 6.7 | 0018 |
 | 8 | Injection filter is a heuristic | Keep it; the real defences are client-side and now written as rules: card text only as quoted data, install commands re-checked | 11 | 0012 |
-| 9 | Unmet needs discarded | `cso need` and ranked gaps (`gaps.jsonl`, `cso gaps`), evaluator-written briefs, raw notes never published | 6.10 | 0021 |
+| 9 | Unmet needs discarded | `otto need` and ranked gaps (`gaps.jsonl`, `otto gaps`), evaluator-written briefs, raw notes never published | 6.10 | 0021 |
 
 ### New and changed CLI commands
 
-- `cso modules`: the module catalogue, each module's job and interface in plain words.
-- `cso find --module auth --min-dependents 10`: filter by module; ranking by dependents.
-- `cso need` and `cso gaps`: record unmet needs, see ranked gaps.
-- `cso link github <login>`: start linking a GitHub account.
-- `cso card new`, `cso card edit`, `cso submit`: local cards for unregistered packages, submitted as nominations.
+- `otto modules`: the module catalogue, each module's job and interface in plain words.
+- `otto find --module auth --min-dependents 10`: filter by module; ranking by dependents.
+- `otto need` and `otto gaps`: record unmet needs, see ranked gaps.
+- `otto link github <login>`: start linking a GitHub account.
+- `otto card new`, `otto card edit`, `otto submit`: local cards for unregistered packages, submitted as nominations.
 
 ### New milestones
 
-- **P9 Needs and gaps:** after 5 accounts record the same need, it appears in `cso gaps` with a brief.
+- **P9 Needs and gaps:** after 5 accounts record the same need, it appears in `otto gaps` with a brief.
 - **P10 Shared packages:** proposals, commitments, incubation and graduation. Section 4 of Fable's proposal is still to be reviewed and adopted (issue 0022).
 """
 

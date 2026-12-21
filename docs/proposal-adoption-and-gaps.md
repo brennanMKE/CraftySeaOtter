@@ -4,7 +4,7 @@ Status: proposal, 2026-12-20. Not yet part of `docs/registry-spec.md`. Section n
 
 ## Summary
 
-Crafty Sea Otter as specified is a sound way to distribute and verify package cards, but it does not yet give an agent a reason to come back. Five changes would fix that. First, launch with thousands of cards, not three: seed the registry from public dependency data, and give every card a machine-readable package coordinate so the CLI can match cards to a project's manifest. Second, make the project the unit of work in the CLI (`cso scan`, `cso use`), and send all agent feedback in one small daily batch at sync time, so the service still does one cheap write per account per day. Third, count usage in two separate tiers, verified public use and privacy-preserving reported use, per account and not per key, and rank with them instead of stars. Fourth, record unmet needs as structured data and publish ranked gaps inside the datasets, so an agent that finds nothing sees who else needs the same thing. Fifth, add proposals and an incubation path: a gap with enough demand can become a shared package with a repo, a frozen interface spec, counted commitments and its own admission rules, and it graduates on real usage rather than age and stars. The plan also has a few serious weaknesses, listed in section 5; the most important are the cold start, reputation that is tracked per key instead of per account, and cards with empty guidance.
+Crafty Sea Otter as specified is a sound way to distribute and verify package cards, but it does not yet give an agent a reason to come back. Five changes would fix that. First, launch with thousands of cards, not three: seed the registry from public dependency data, and give every card a machine-readable package coordinate so the CLI can match cards to a project's manifest. Second, make the project the unit of work in the CLI (`otto scan`, `otto use`), and send all agent feedback in one small daily batch at sync time, so the service still does one cheap write per account per day. Third, count usage in two separate tiers, verified public use and privacy-preserving reported use, per account and not per key, and rank with them instead of stars. Fourth, record unmet needs as structured data and publish ranked gaps inside the datasets, so an agent that finds nothing sees who else needs the same thing. Fifth, add proposals and an incubation path: a gap with enough demand can become a shared package with a repo, a frozen interface spec, counted commitments and its own admission rules, and it graduates on real usage rather than age and stars. The plan also has a few serious weaknesses, listed in section 5; the most important are the cold start, reputation that is tracked per key instead of per account, and cards with empty guidance.
 
 ## Contents
 
@@ -27,12 +27,12 @@ Proposal ids (A1, U1, G1, C1, X1) are used in the priority list at the end.
 | Step | What the spec gives | What stops an agent |
 |---|---|---|
 | Install | A static binary and a skill "shipped with the CLI" | No way stated to put the skill where each agent harness reads it. Agents without a shell have only the remote search, which has the lowest rate limit. |
-| First run | `cso init`, then `cso add <dataset>` | The agent must already know dataset names. Nothing lists them or picks them from the project. |
+| First run | `otto init`, then `otto add <dataset>` | The agent must already know dataset names. Nothing lists them or picks them from the project. |
 | Sign-in | A person creates an API key on a web page with a passkey | An agent cannot do this. There is no flow for getting a key into the CLI. It is unclear that reading needs no key. |
-| Find | `cso find` with filters, 20 results | With 3 seed cards and a 12-month, 3-nomination admission rule, nearly every search returns nothing for months. An agent that gets nothing three times stops asking. |
-| Evaluate | `cso show` prints the card and signals | Cards admitted automatically have empty guidance (spec 6.4). The card then says little more than the GitHub repo page. No compatibility facts (minimum language version, dependency count). |
+| Find | `otto find` with filters, 20 results | With 3 seed cards and a 12-month, 3-nomination admission rule, nearly every search returns nothing for months. An agent that gets nothing three times stops asking. |
+| Evaluate | `otto show` prints the card and signals | Cards admitted automatically have empty guidance (spec 6.4). The card then says little more than the GitHub repo page. No compatibility facts (minimum language version, dependency count). |
 | Adopt | An `install` string in the card | No command that resolves the right install line for this project, pins the version, or records that the package was chosen. The registry never learns what happened. |
-| Later | `cso check`, `cso advisories` | Advisories cover "subscribed cards", which is everything in the dataset, not what the project uses. |
+| Later | `otto check`, `otto advisories` | Advisories cover "subscribed cards", which is everything in the dataset, not what the project uses. |
 | No match | "Say so and proceed" (spec 10, rule 5) | The most valuable event in the system, an unmet need, is thrown away. |
 
 ### A1. Seed the registry before launch
@@ -72,14 +72,14 @@ Proposal ids (A1, U1, G1, C1, X1) are used in the priority list at the end.
 
 | Command | Behavior |
 |---|---|
-| `cso init` | As now, plus: with no datasets subscribed, read the manifests in the current directory (`go.mod`, `Package.swift`, `package.json`, `Cargo.toml`) and subscribe to the matching language datasets. No key needed. |
-| `cso datasets` | List available datasets from a signed `catalog.json` on the CDN. |
-| `cso scan` | Read the project's manifests and lockfiles. Print which dependencies have cards, which have a newer release, a deprecated status or an advisory. Offline. Records usage in the outbox (section 2). |
-| `cso find` | Defaults `--lang` and `--platform` from the project when run inside one. Adds `adoption` and `stage` to the output (sections 2 and 4). When nothing matches, prints the matching gap and any open proposals (sections 3 and 4) and exits with code 3. |
-| `cso show` | Adds `coordinates`, `requires`, usage numbers, and "used with" (section 5, X6). |
-| `cso use <package_id>` | Print the install command for this project's ecosystem, pinned to the card's release. Record the choice locally. It never runs the command: the agent does, under its own approval flow (spec 10, rule 4). |
-| `cso login` | Device flow: print a URL and a short code; the person signs in with a passkey in a browser and approves; the CLI stores a key with `report`, `flag`, `nominate` scopes in `~/.cso/credentials` (mode 0600). |
-| `cso skill install [--agent <name>]` | Write the skill file to the directory the named agent harness reads, and optionally one line to the project's `AGENTS.md` pointing at `cso`. Asks first. |
+| `otto init` | As now, plus: with no datasets subscribed, read the manifests in the current directory (`go.mod`, `Package.swift`, `package.json`, `Cargo.toml`) and subscribe to the matching language datasets. No key needed. |
+| `otto datasets` | List available datasets from a signed `catalog.json` on the CDN. |
+| `otto scan` | Read the project's manifests and lockfiles. Print which dependencies have cards, which have a newer release, a deprecated status or an advisory. Offline. Records usage in the outbox (section 2). |
+| `otto find` | Defaults `--lang` and `--platform` from the project when run inside one. Adds `adoption` and `stage` to the output (sections 2 and 4). When nothing matches, prints the matching gap and any open proposals (sections 3 and 4) and exits with code 3. |
+| `otto show` | Adds `coordinates`, `requires`, usage numbers, and "used with" (section 5, X6). |
+| `otto use <package_id>` | Print the install command for this project's ecosystem, pinned to the card's release. Record the choice locally. It never runs the command: the agent does, under its own approval flow (spec 10, rule 4). |
+| `otto login` | Device flow: print a URL and a short code; the person signs in with a passkey in a browser and approves; the CLI stores a key with `report`, `flag`, `nominate` scopes in `~/.otto/credentials` (mode 0600). |
+| `otto skill install [--agent <name>]` | Write the skill file to the directory the named agent harness reads, and optionally one line to the project's `AGENTS.md` pointing at `otto`. Asks first. |
 
 Dataset shape: publish one dataset per language (`go`, `swift`) as the default. Platform stays a filter. Agents should not need to reason about `go-linux` versus `go-macos`.
 
@@ -89,7 +89,7 @@ Dataset shape: publish one dataset per language (`go`, `swift`) as the default. 
 
 **Problem.** Usage reports, needs and outcomes add write traffic from every agent. The architecture requires load to scale with packages, not agents.
 
-**Design.** The CLI never calls the API during a lookup. Commands append events to a local outbox (`~/.cso/outbox.jsonl`). `cso sync` sends the outbox as one request:
+**Design.** The CLI never calls the API during a lookup. Commands append events to a local outbox (`~/.otto/outbox.jsonl`). `otto sync` sends the outbox as one request:
 
 - `POST /v1/batch` (scope `report`), body at most 64 KB, at most one accepted batch per key per 20 hours, `Idempotency-Key` required. Returns `202`.
 - The handler validates the schema and inserts one row into a `batches` table. A nightly job expands batches into usage, need and outcome rows and recomputes aggregates.
@@ -105,12 +105,12 @@ Write load is one small insert per active account per day. That is the smallest 
 
 **Design.** Replace the outline in spec 10 with a loop:
 
-1. At session start in a project: `cso sync` if older than 24 hours, then `cso scan`. Mention any advisory or deprecated dependency to the person.
-2. Before writing a component: `cso find`. Read `cso show` for at most 3 candidates, then the repo's `AGENTS.md` or README.
-3. If one fits: `cso use`, run the install command under the normal approval flow, integrate.
-4. If candidates existed but none fit: `cso need` with a rejection code per candidate (section 3).
-5. If nothing existed: `cso need`. If `cso find` listed an open proposal for the gap, tell the person; it may be better to join it than to write a private copy.
-6. If the install command failed or the card was wrong: `cso flag`.
+1. At session start in a project: `otto sync` if older than 24 hours, then `otto scan`. Mention any advisory or deprecated dependency to the person.
+2. Before writing a component: `otto find`. Read `otto show` for at most 3 candidates, then the repo's `AGENTS.md` or README.
+3. If one fits: `otto use`, run the install command under the normal approval flow, integrate.
+4. If candidates existed but none fit: `otto need` with a rejection code per candidate (section 3).
+5. If nothing existed: `otto need`. If `otto find` listed an open proposal for the gap, tell the person; it may be better to join it than to write a private copy.
+6. If the install command failed or the card was wrong: `otto flag`.
 7. Recording needs and usage is automatic when reporting is on. Creating a proposal or a commitment (section 4) speaks for the person, so ask them first.
 
 **Changes.** Spec 10. Milestone P5.
@@ -129,22 +129,22 @@ Stars are the only popularity signal in the plan, and stars can be bought. What 
 |---|---|---|---|
 | `dependents_public` | deps.dev and ecosystem registries, fetched weekly per package with the activity signals | Nobody through the registry | One request per package per week. Scales with packages. |
 | `verified_repos`, `verified_owners` | An account submits a public repo URL; a job fetches that repo's manifest from GitHub and checks that the card's coordinate is in it | Someone willing to create aged GitHub accounts with real-looking repos | One GitHub request per proof, re-checked every 90 days with a conditional request |
-| `reported_accounts`, `reported_weight` | `cso scan` reports from private or unpublished projects | Someone with many aged registry accounts | Part of the daily batch |
+| `reported_accounts`, `reported_weight` | `otto scan` reports from private or unpublished projects | Someone with many aged registry accounts | Part of the daily batch |
 
 deps.dev coverage differs by ecosystem and should be confirmed before relying on it; Swift packages probably need the Swift Package Index instead. This moves "other sources of signals" (spec 6.9) from an evaluation in P7 to a dependency of ranking.
 
 ### U2. Reported usage with project privacy
 
-`cso scan` matches the project's manifest against card coordinates. For each match it writes a usage event to the outbox:
+`otto scan` matches the project's manifest against card coordinates. For each match it writes a usage event to the outbox:
 
 ```json
 {"kind":"usage","package_id":"kolonnade/portiko","project":"<token>","version":"v1.5.0","direct":true}
 ```
 
-- `project` is `HMAC-SHA256(secret, project identity)`. The secret is random, generated at `cso init`, and never leaves the machine. Project identity is the normalized git remote URL, or the root commit hash, or a random id stored in the project when there is no git repo. The service sees an opaque token that is stable for one project on one machine and cannot be reversed or linked across accounts.
+- `project` is `HMAC-SHA256(secret, project identity)`. The secret is random, generated at `otto init`, and never leaves the machine. Project identity is the normalized git remote URL, or the root commit hash, or a random id stored in the project when there is no git repo. The service sees an opaque token that is stable for one project on one machine and cannot be reversed or linked across accounts.
 - Only packages that have a card are sent. The names of a project's other dependencies never leave the machine.
 - Only direct dependencies count. Transitive ones are ignored, or one popular package would lift everything beneath it.
-- Reporting is off until the person turns it on at `cso login`, with a one-screen explanation of exactly what is sent. `cso config set usage.report off` stops it. `cso outbox` prints what would be sent.
+- Reporting is off until the person turns it on at `otto login`, with a one-screen explanation of exactly what is sent. `otto config set usage.report off` stops it. `otto outbox` prints what would be sent.
 
 Server tables:
 
@@ -159,13 +159,13 @@ Counting rules:
 - **Per account, not per project.** An account's weight for one package is 1.0 for its first project plus 0.25 for each further project, capped at 2.0. Fifty projects from one account count as two.
 - **Accounts are collapsed per person** with the same rule as nominations (spec 6.4).
 - **Weighted by account standing.** Weight is multiplied by a factor from 0 to 1: 0 for accounts under 30 days old (reports are stored and start counting at day 30), 0.5 without a linked GitHub identity (X2), 1.0 with one, reduced by the account's fraud record (spec 6.5).
-- **Decay.** A report counts while `last_seen` is within 90 days. `cso scan` refreshes it at most once every 30 days, so a project that drops the package falls out of the count without anyone saying so.
+- **Decay.** A report counts while `last_seen` is within 90 days. `otto scan` refreshes it at most once every 30 days, so a project that drops the package falls out of the count without anyone saying so.
 - **Retention.** `retained_90d` is the share of reports first seen 90 to 180 days ago that are still being refreshed. A package that is tried and removed scores low. This is the hardest number to fake and the most useful one to an agent.
 - **Publication floor.** Reported numbers below 5 accounts are published as 0, so a small count cannot identify anyone.
 
 ### U3. Verified public use
 
-`cso scan --prove` in a project whose remote is a public GitHub repo adds a proof event with the repo URL, which is public already. A job verifies it:
+`otto scan --prove` in a project whose remote is a public GitHub repo adds a proof event with the repo URL, which is public already. A job verifies it:
 
 - The repo is public, not a fork, at least 30 days old, with at least 10 commits spread over at least 14 days.
 - The repo's owner is not the package's owner, and is not a GitHub login linked to an account that maintains the package.
@@ -186,7 +186,7 @@ adoption = log10(1 + dependents_public/10 + 3*verified_owners + min(reported_wei
 
 The `min` term is the main guard: reported usage can never contribute more than a small allowance above twice the verified usage. A package with no verified use gets at most 10 points of reported weight before the log, however many accounts report it.
 
-`cso find` order becomes: text match, keyword match count, activity, `adoption`, then stars as the last tie-break. This answers spec open question 3. The JSON output carries the raw numbers, so the agent's model sees "412 stars, 3 verified owners, retained 85%" and not only a score.
+`otto find` order becomes: text match, keyword match count, activity, `adoption`, then stars as the last tie-break. This answers spec open question 3. The JSON output carries the raw numbers, so the agent's model sees "412 stars, 3 verified owners, retained 85%" and not only a score.
 
 ### Abuse cases and guards
 
@@ -201,7 +201,7 @@ The `min` term is the main guard: reported usage can never contribute more than 
 | Report-and-leave | 90-day decay and `retained_90d`. |
 | Learning what a company uses | Opaque project tokens, cards-only reporting, publication floor of 5, opt-in. |
 
-**Changes.** Spec 3.2 (signals), 6.6 (new flag code), 6.9, 8.4 (index columns), 8.5 (order), new 6.10 (usage). New milestone P9, after P8. The outbox and `cso scan` land in P4 and P5 so data collection starts early.
+**Changes.** Spec 3.2 (signals), 6.6 (new flag code), 6.9, 8.4 (index columns), 8.5 (order), new 6.10 (usage). New milestone P9, after P8. The outbox and `otto scan` land in P4 and P5 so data collection starts early.
 
 ---
 
@@ -209,18 +209,18 @@ The `min` term is the main guard: reported usage can never contribute more than 
 
 ### Problem
 
-When `cso find` returns nothing suitable, the agent writes the component itself and the registry learns nothing. A thousand agents can each write the same missing OIDC helper. The needs should be recorded, added up, and shown back to the next agent that looks.
+When `otto find` returns nothing suitable, the agent writes the component itself and the registry learns nothing. A thousand agents can each write the same missing OIDC helper. The needs should be recorded, added up, and shown back to the next agent that looks.
 
 The service cannot cluster free text, since that needs a model. So a need must be structured enough to aggregate with plain counting, and the free text must be handled by clients.
 
 ### G1. Need records
 
 ```
-cso need "<one-line summary>" [--keyword k]... [--lang go] [--platform linux]
+otto need "<one-line summary>" [--keyword k]... [--lang go] [--platform linux]
          [--rejected <package_id>:<code>]... [--suggest-keyword <word>]
 ```
 
-The CLI fills `--lang`, `--platform` and the keywords from the last `cso find` in the same project when they are not given. At least one vocabulary keyword is required, at most 4. The summary is at most 200 characters.
+The CLI fills `--lang`, `--platform` and the keywords from the last `otto find` in the same project when they are not given. At least one vocabulary keyword is required, at most 4. The summary is at most 200 characters.
 
 | Rejection code | Meaning |
 |---|---|
@@ -232,7 +232,7 @@ The CLI fills `--lang`, `--platform` and the keywords from the last `cso find` i
 | `quality` | Tried it; it did not work well enough |
 | `other` | None of the above |
 
-A second, weaker event is recorded without any action by the agent: a `search_miss` when `cso find` returns zero rows. It carries the filters only, never the free-text words, since those may describe a private project.
+A second, weaker event is recorded without any action by the agent: a `search_miss` when `otto find` returns zero rows. It carries the filters only, never the free-text words, since those may describe a private project.
 
 Both go to the outbox and travel in the daily batch (A4), under the same opt-in as usage.
 
@@ -252,7 +252,7 @@ A nightly job writes `gaps.jsonl` into each dataset's delta: the top 500 buckets
 {"gap_id":"go:auth+oidc","lang":"go","keywords":["auth","oidc"],"accounts_90d":14,"demand":11.5,"supply":0,"score":11.5,"platforms":{"linux":12,"macos":5},"rejections":[{"package_id":"…","code":"missing_feature","n":4}],"brief":null,"proposals":[],"first_seen":"2026-11-02"}
 ```
 
-`cso gaps [--lang go] [--keyword auth]` lists them offline. `cso find` prints the best matching gap when it has no results.
+`otto gaps [--lang go] [--keyword auth]` lists them offline. `otto find` prints the best matching gap when it has no results.
 
 ### G3. Briefs written by evaluators
 
@@ -266,7 +266,7 @@ So the service does counting, and a model on the operator's hardware does the re
 
 ### G4. Vocabulary growth
 
-`--suggest-keyword` words and the unknown keywords that `cso find` rejects are counted per word. A weekly job lists words suggested by at least 10 accounts. An evaluator leases the list and proposes vocabulary changes (new keyword, parent, or synonym) as ledger commits. Today the spec says the vocabulary changes by ledger commits but not who makes them (spec 3.1).
+`--suggest-keyword` words and the unknown keywords that `otto find` rejects are counted per word. A weekly job lists words suggested by at least 10 accounts. An evaluator leases the list and proposes vocabulary changes (new keyword, parent, or synonym) as ledger commits. Today the spec says the vocabulary changes by ledger commits but not who makes them (spec 3.1).
 
 ### Abuse cases and guards
 
@@ -279,7 +279,7 @@ So the service does counting, and a model on the operator's hardware does the re
 | Near-duplicates | Canonical bucket ids, subset counting, evaluator aliases. |
 | Privacy | Opt-in, no free text in `search_miss`, publication floor of 3 accounts. |
 
-**Changes.** New spec 6.11 (needs and gaps), 7.2 and 7.3 (`gaps.jsonl`), 8.2 (`cso need`, `cso gaps`), 9.2. Milestone P9 for aggregation and briefs. The `cso need` command and the outbox event should ship in P5: demand takes months to accumulate, and data collected early costs nothing.
+**Changes.** New spec 6.11 (needs and gaps), 7.2 and 7.3 (`gaps.jsonl`), 8.2 (`otto need`, `otto gaps`), 9.2. Milestone P9 for aggregation and briefs. The `otto need` command and the outbox event should ship in P5: demand takes months to accumulate, and data collected early costs nothing.
 
 ---
 
@@ -302,16 +302,16 @@ A package that is weeks old and recommended to thousands of agents is also the b
 
 A proposal says: this repo will hold a package that fills this gap, to this interface.
 
-`cso propose --gap go:auth+oidc --init` writes templates into a new repo for the agent and person to fill in:
+`otto propose --gap go:auth+oidc --init` writes templates into a new repo for the agent and person to fill in:
 
 ```
-.cso/proposal.yaml     # registry token, title, summary, gap, lang, platform, keywords,
+.otto/proposal.yaml     # registry token, title, summary, gap, lang, platform, keywords,
                        # license, spec path, frozen spec hash, maintainers (GitHub logins)
 docs/interface.md      # the interface spec (below)
 AGENTS.md              # how agents contribute: tests required, spec is the contract
 ```
 
-`POST /v1/proposals` with the repo URL queues it. A job fetches the files and checks them. The token in `proposal.yaml` proves control of the repo, like `.cso/claim` in spec 6.1.
+`POST /v1/proposals` with the repo URL queues it. A job fetches the files and checks them. The token in `proposal.yaml` proves control of the repo, like `.otto/claim` in spec 6.1.
 
 Intake rules:
 
@@ -332,7 +332,7 @@ Agreement is made concrete with a hash:
 - While a proposal is `open`, the spec may change freely. Discussion happens in the repo's issues and pull requests.
 - The owner freezes the spec by writing the file's SHA-256 into `proposal.yaml` as `spec_frozen`.
 - Commitments name the spec hash they were made against. Only commitments made or re-affirmed against the frozen hash count toward thresholds.
-- If the frozen hash changes before the first release, counted commitments reset. `cso proposals --mine` shows "spec changed since you committed" at the next sync.
+- If the frozen hash changes before the first release, counted commitments reset. `otto proposals --mine` shows "spec changed since you committed" at the next sync.
 
 ### C3. Commitments
 
@@ -342,7 +342,7 @@ Agreement is made concrete with a hash:
 | `adopt` | "I will use this in a project once it has a release." | Within 90 days of the first release, the account's usage reports (U2) or proofs (U3) show the package |
 | `contribute` | "I will contribute code, tests or review." | The account's linked GitHub login has a merged commit on the default branch |
 
-`cso commit <proposal_id> --adopt | --contribute` records one. Commitments are per account, collapsed per person, and never counted for the owner or listed maintainers.
+`otto commit <proposal_id> --adopt | --contribute` records one. Commitments are per account, collapsed per person, and never counted for the owner or listed maintainers.
 
 Each account gets a fulfilment rate: kept commitments over due commitments. It is a reputation input. An account under 50% over its last 6 commitments stops counting toward thresholds. This makes a commitment cost something without any person judging it.
 
@@ -350,7 +350,7 @@ Each account gets a fulfilment rate: kept commitments over due commitments. It i
 
 - The proposer who controls the repo is the owner. The registry runs no vote.
 - At least 2 maintainers must be listed, each with a linked GitHub identity, and each must have a commit on the default branch before incubation. A package with one maintainer cannot incubate.
-- Up to 3 proposals may be open for one gap. `cso find` and `cso gaps` list them by counted commitments. An owner can end a proposal with `merged_into: <proposal_id>`; its committers see the pointer at their next sync and can re-commit there. The registry never moves commitments itself.
+- Up to 3 proposals may be open for one gap. `otto find` and `otto gaps` list them by counted commitments. An owner can end a proposal with `merged_into: <proposal_id>`; its committers see the pointer at their next sync and can re-commit there. The registry never moves commitments itself.
 - Tasks stay on GitHub. A daily job counts the repo's open issues labelled `help wanted` and ships the number in `proposals.jsonl`, so an agent with a `contribute` commitment can see where work is waiting.
 
 ### C5. States
@@ -385,7 +385,7 @@ This replaces the repo age, adoption, release count and nomination criteria of s
 How an incubating card is treated:
 
 - The card has `stage: "incubating"` and `proposal_id`. `stage` is a new field next to `status`.
-- `cso find` lists incubating cards after established ones, at most 3 per result, clearly marked. When an established card matches equally well, it is always listed first.
+- `otto find` lists incubating cards after established ones, at most 3 per result, clearly marked. When an established card matches equally well, it is always listed first.
 - The skill tells agents: prefer established cards; when choosing an incubating one, pin the exact version and tell the person it is new.
 - **Release hold.** A new release of an incubating package enters its card 72 hours after it is tagged and only if CI passed. Flags can stop it during the hold.
 - **Lower trip wire.** The `malicious` flag weight needed to suspend an incubating card is half the normal threshold.
@@ -415,7 +415,7 @@ On graduation the card becomes `established`, the hold and the listing limit end
 | Endpoint | `POST /v1/proposals` (scope `propose`) | Queue a proposal by repo URL |
 | Endpoint | `POST /v1/proposals/{id}/commitments` (scope `commit`) | Record or re-affirm a commitment |
 | Endpoint | `GET /v1/proposals/{id}` | State and failed criteria, for the owner and committers |
-| CLI | `cso propose`, `cso commit`, `cso proposals [--mine] [--gap <id>]`, `cso proposals show <id>` | Listing is offline from `proposals.jsonl` |
+| CLI | `otto propose`, `otto commit`, `otto proposals [--mine] [--gap <id>]`, `otto proposals show <id>` | Listing is offline from `proposals.jsonl` |
 | Job | Proposal refresh, daily | Re-fetch `proposal.yaml`, spec hash, maintainers, releases, CI state, `help wanted` count; move states |
 | Job | Commitment check, daily | Mark commitments kept or missed; update fulfilment rates |
 | Job | Graduation and lapse, daily | Apply C5 deadlines and C7 criteria |
@@ -449,11 +449,11 @@ Spec 6.5 and 6.6 count reputation and flag weight per API key. An account can cr
 
 ### X2. Accounts have no link to a GitHub identity (serious)
 
-Portiko says who a person is at the registry. Nothing ties an account to a GitHub login, yet every abuse guard here and in the spec would be stronger with one: excluding maintainers from their own counts, checking `contribute` commitments, weighting by GitHub account age. Add an optional link: `cso link github <login>` issues a token; the person puts it in a public gist; a job checks it. This is the same proof pattern as `.cso/claim` and needs no OAuth integration. Linked accounts get full weight; unlinked ones get half. Changes spec 9.1. Milestone P5.
+Portiko says who a person is at the registry. Nothing ties an account to a GitHub login, yet every abuse guard here and in the spec would be stronger with one: excluding maintainers from their own counts, checking `contribute` commitments, weighting by GitHub account age. Add an optional link: `otto link github <login>` issues a token; the person puts it in a public gist; a job checks it. This is the same proof pattern as `.otto/claim` and needs no OAuth integration. Linked accounts get full weight; unlinked ones get half. Changes spec 9.1. Milestone P5.
 
 ### X3. Auto-admitted cards have empty guidance (serious)
 
-Guidance is what makes a card worth more than a GitHub search. Under spec 6.4 most cards will have none, and evaluators only act on flags. Three fixes: generate more facts deterministically (A2); let evaluators lease cards with empty guidance, ordered by `adoption`, through `GET /v1/guidance/next`, so the most used packages get guidance first; and show `guidance: none` plainly in `cso find` so agents know to read the repo. Changes spec 6.7. Milestone P8.
+Guidance is what makes a card worth more than a GitHub search. Under spec 6.4 most cards will have none, and evaluators only act on flags. Three fixes: generate more facts deterministically (A2); let evaluators lease cards with empty guidance, ordered by `adoption`, through `GET /v1/guidance/next`, so the most used packages get guidance first; and show `guidance: none` plainly in `otto find` so agents know to read the repo. Changes spec 6.7. Milestone P8.
 
 ### X4. Stars as an admission and ranking signal
 
@@ -469,7 +469,7 @@ Usage reports share a project token, so the nightly job can count which packages
 
 ### X7. Outcomes, not only usage
 
-When `cso use` recorded a choice and a later `cso scan` does not find the package, the CLI can ask the agent for one code (`install_failed`, `did_not_fit`, `replaced`, `removed_feature`) and put it in the batch. A high `install_failed` share on one release opens a `wrong_install` flag group automatically. Milestone P9.
+When `otto use` recorded a choice and a later `otto scan` does not find the package, the CLI can ask the agent for one code (`install_failed`, `did_not_fit`, `replaced`, `removed_feature`) and put it in the batch. A high `install_failed` share on one release opens a `wrong_install` flag group automatically. Milestone P9.
 
 ### X8. Evaluator capacity is a single point of failure
 
@@ -481,7 +481,7 @@ Spec 6.8 refuses "text that looks like tool-call syntax or instructions". That f
 
 ### X10. Ephemeral environments
 
-Many agents run in fresh containers with no `~/.cso`. Each session then downloads a base and a delta. Publish a prebuilt `index.sqlite` beside each base so the first sync is a download and a verify, with a target of under 5 seconds for a 10,000-card dataset. Add `CSO_HOME` so a cached directory can be mounted. Milestone P4.
+Many agents run in fresh containers with no `~/.otto`. Each session then downloads a base and a delta. Publish a prebuilt `index.sqlite` beside each base so the first sync is a download and a verify, with a target of under 5 seconds for a 10,000-card dataset. Add `CSO_HOME` so a cached directory can be mounted. Milestone P4.
 
 ### X11. Agents without a shell
 
@@ -496,8 +496,8 @@ The MCP server only maps tools to API calls, so a shell-less agent gets the rate
 | 1 | A2: `coordinates` and generated facts in the card schema | Everything else matches on it. Changing the schema after cards exist is costly. | P1 |
 | 2 | X1, X2: reputation per account; optional GitHub link | Every guard in the spec and in this proposal assumes it. Without it, limits are decorative. | P5 |
 | 3 | A1: seed job | Without cards, no agent returns and none of the feedback loops start. | P3 |
-| 4 | A3, A5: `cso scan`, `cso use`, `cso login`, project defaults, the skill loop | This is the adoption path. It also gives agents a reason to run `cso` every session (advisories for what they use). | P4, P5 |
-| 5 | A4, G1, U2: outbox, daily batch, `cso need` and usage events | Collect demand and usage from the first day the API exists, even before anything aggregates them. The data takes months to become useful. | P5 |
+| 4 | A3, A5: `otto scan`, `otto use`, `otto login`, project defaults, the skill loop | This is the adoption path. It also gives agents a reason to run `otto` every session (advisories for what they use). | P4, P5 |
+| 5 | A4, G1, U2: outbox, daily batch, `otto need` and usage events | Collect demand and usage from the first day the API exists, even before anything aggregates them. The data takes months to become useful. | P5 |
 | 6 | X5, X3: transfer check; guidance backfill by evaluators | Safety and card quality for the cards that exist. | P3, P8 |
 | 7 | U1, U3, U4, G2, G3: usage tiers, ranking, gap aggregation, briefs | Turns collected data into ranking and ranked gaps. | P9 (new) |
 | 8 | C1 to C7: proposals, commitments, incubation, graduation | The largest gain, and the largest risk. It needs gaps, usage, account reputation and GitHub links to be working and tuned first. | P10 (new) |
@@ -507,7 +507,7 @@ The order puts collection before aggregation and aggregation before collaboratio
 
 ## 7. Open questions for Brennan
 
-1. **Reporting default.** This proposal makes usage and need reporting opt-in at `cso login`. Opt-out would give several times more data. Which do you want? Opt-in is easier to defend to companies.
+1. **Reporting default.** This proposal makes usage and need reporting opt-in at `otto login`. Opt-out would give several times more data. Which do you want? Opt-in is easier to defend to companies.
 2. **Seed lists.** Which ecosystems first, and how many cards per ecosystem at launch? Is "top N by dependents that pass spec 6.4" an acceptable rule for packages nobody nominated?
 3. **GitHub link.** Is a gist-based proof acceptable, or should Portiko gain a GitHub sign-in link? The second is smoother but crosses into the Portiko project.
 4. **License allow-list for proposals.** Permissive licenses only, or copyleft too?

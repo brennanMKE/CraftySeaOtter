@@ -70,10 +70,10 @@ These come from the spec. Treat them as invariants and test them.
 
 ## Naming
 
-- The CLI binary is `cso`, with `otter` as an optional user alias (spec section 8.0). Its config directory is `~/.cso`. Help and errors print the name it was invoked as.
+- The CLI binary is `otto`, named after the mascot, with `cso` as an optional user alias (spec section 8.0). Its config directory is `~/.otto`; project files live in `.otto/`. Help and errors print the name it was invoked as.
 - The service is "the registry" in docs and code.
 - Use plain technical terms in code, schemas, APIs, CLI help and errors: `card`, `dataset`, `submission`, `candidate`. Never `rock`, `pouch` or `raft` there. The otter vocabulary is for marketing copy only.
-- Write "Crafty Sea Otter" in full the first time on a page. In prose, never shorten it to "CSO"; `cso` is only the command name, always in code format.
+- Write "Crafty Sea Otter" in full the first time on a page. In prose, never shorten it to "CSO"; `otto` is only the command name, always in code format.
 
 ## Writing style
 

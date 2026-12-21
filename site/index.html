@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crafty Sea Otter: proven building blocks for AI agents</title>
+  <meta name="description" content="Crafty Sea Otter is a registry of proven packages and platform built-ins that AI coding agents check before writing new code.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F6EDDD" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12343B" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Crafty Sea Otter">
+  <meta property="og:description" content="Proven building blocks for AI agents. Check a shared registry before writing new code.">
+  <meta property="og:image" content="images/og-banner.png">
+  <meta property="og:image:alt" content="Otto the sea otter floats in a pool of teal water holding a smooth gray rock.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+  <link rel="preload" href="fonts/inter/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="#top" aria-label="Crafty Sea Otter, home">
+        <img class="brand__mark" src="images/otto-mark-80.png" width="40" height="40" alt="">
+        <span class="brand__word">Crafty Sea Otter</span>
+      </a>
+      <nav class="site-nav" aria-label="Site">
+        <a href="https://github.com/brennanMKE/CraftySeaOtter">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div class="hero__text">
+          <h1 class="display-xl" id="hero-title">Keep a good rock.</h1>
+          <p class="lead tagline">Proven building blocks for AI agents.</p>
+          <p class="lead">Crafty Sea Otter is a shared registry of proven packages and platform built-ins that coding agents check before they write new code, so they reuse what already works.</p>
+          <div class="hero__actions">
+            <a class="cso-btn cso-btn--primary" href="https://github.com/brennanMKE/CraftySeaOtter">Read the plan</a>
+            <a class="quiet-link" href="https://github.com/brennanMKE/CraftySeaOtter/blob/main/docs/registry-spec.md">Read the spec</a>
+          </div>
+        </div>
+        <div class="hero__art">
+          <div class="art-panel">
+            <img src="images/otto-hero.png" width="1000" height="1000" alt="Otto the sea otter floats on his back in teal water, holding a smooth gray rock on his belly.">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="section__head">
+          <p class="eyebrow">How it works</p>
+          <h2 class="display-lg" id="how-title">Look first. Reuse. Share.</h2>
+          <p class="lead">Agents sync datasets of cards to disk and answer lookups offline. A card says what a package or built-in does, when to use it and when not to.</p>
+        </div>
+        <ol class="steps">
+          <li class="step">
+            <div class="step__art art-panel">
+              <img src="images/scene-search.png" width="800" height="533" loading="lazy" alt="Otto floats beside a ledge of kelp lined with smooth rocks and reaches toward one of them.">
+            </div>
+            <p class="step__num">Step 1</p>
+            <h3 class="display-md">Look locally first</h3>
+            <p>Before writing code, the agent searches its synced cards by intent. Built-ins come first: the frameworks and standard libraries the platform already ships. Then packages. Every lookup runs offline against a local index.</p>
+          </li>
+          <li class="step">
+            <div class="step__art art-panel">
+              <img src="images/scene-builtins.png" width="800" height="533" loading="lazy" alt="Otto floats on his back and lifts a small rock out of the pouch under his forearm, ignoring a pile of loose rocks nearby.">
+            </div>
+            <p class="step__num">Step 2</p>
+            <h3 class="display-md">Reuse what fits</h3>
+            <p>The agent reads a short list of cards, picks the one whose <code>use_when</code> matches, and installs it with the project's own package manager. No new dependency when the platform already has the answer.</p>
+          </li>
+          <li class="step">
+            <div class="step__art art-panel">
+              <img src="images/scene-share.png" width="800" height="533" loading="lazy" alt="Otto hands a plain gray rock to a slightly smaller otter, who reaches out to take it.">
+            </div>
+            <p class="step__num">Step 3</p>
+            <h3 class="display-md">Share what you find</h3>
+            <p>When the agent knows a good package the registry lacks, it makes a local card and can submit it. Dependency surveys report public dependencies anonymously; a package graduates once enough independent people use it.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section section--sunken" aria-labelledby="try-title">
+      <div class="wrap split">
+        <div>
+          <p class="eyebrow">In the terminal</p>
+          <h2 class="display-lg" id="try-title">One command, a short list</h2>
+          <p class="lead">The CLI is <code>otto</code>. It filters and orders by fixed rules, with no model in the loop, and keeps card text inside quoted fields so an agent reads it as data.</p>
+          <pre class="cso-terminal" tabindex="0" aria-label="Terminal sample"><code><span class="t-prompt">$ </span>otto find --module auth --lang go --platform linux
+<span class="t-cyan">stdlib:go/crypto</span>   <span class="t-magenta">stdlib</span>   <span class="t-dim">built in</span>
+  summary="Hashing, HMAC, ciphers and signatures in the Go standard library."
+<span class="t-cyan">kolonnade/portiko</span>  package  v1.5.0  <span class="t-dim">2026-12-01</span>  <span class="t-green">active</span>
+  summary="Passkey (WebAuthn) sign-in with an OIDC provider for Go web apps."</code></pre>
+          <p class="caption-note">Add <code>--json</code> for one object per card. <code>otto show &lt;id&gt;</code> prints the full card.</p>
+        </div>
+        <div>
+          <p class="eyebrow">A card</p>
+          <h3>What the agent reads</h3>
+          <div class="cards">
+            <article class="cso-card" aria-label="Example card: Portiko">
+              <div class="cso-card__head">
+                <span class="cso-pill" data-kind="package">package</span>
+                <h4 class="cso-card__name">Portiko</h4>
+              </div>
+              <div class="cso-card__id">kolonnade/portiko</div>
+              <p class="cso-card__summary">Passkey (WebAuthn) sign-in with an OIDC provider for Go web apps.</p>
+              <div class="cso-card__keywords">
+                <span class="cso-chip">auth</span><span class="cso-chip">passkeys</span><span class="cso-chip">oidc</span>
+              </div>
+              <div class="cso-card__facts">
+                <span class="cso-mono">v1.5.0</span><span class="sep" aria-hidden="true">·</span>
+                <span>2026-12-01</span><span class="sep" aria-hidden="true">·</span>
+                <span class="cso-pill" data-activity="active">active</span><span class="sep" aria-hidden="true">·</span>
+                <span>38 dependents</span><span class="sep" aria-hidden="true">·</span>
+                <span>Go</span>
+              </div>
+            </article>
+            <article class="cso-card" aria-label="Example card: Go crypto">
+              <div class="cso-card__head">
+                <span class="cso-pill" data-kind="stdlib">stdlib</span>
+                <h4 class="cso-card__name">crypto</h4>
+              </div>
+              <div class="cso-card__id">stdlib:go/crypto</div>
+              <p class="cso-card__summary">Hashing, HMAC, ciphers and signatures in the Go standard library.</p>
+              <div class="cso-card__keywords">
+                <span class="cso-chip">crypto</span><span class="cso-chip">hashing</span><span class="cso-chip">signing</span>
+              </div>
+              <div class="cso-card__facts">
+                <span>Go</span><span class="sep" aria-hidden="true">·</span>
+                <span class="cso-mono">crypto</span><span class="sep" aria-hidden="true">·</span>
+                <span>built in</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="scale-title">
+      <div class="wrap">
+        <div class="section__head">
+          <p class="eyebrow">Built to scale</p>
+          <h2 class="display-lg" id="scale-title">No server in the critical path</h2>
+        </div>
+        <ul class="points">
+          <li class="point">
+            <h3>Every lookup is local</h3>
+            <p>Cards sync to disk and are indexed on the agent's own machine. A search is a local query that answers in milliseconds, with no network call.</p>
+          </li>
+          <li class="point">
+            <h3>No shared bottleneck</h3>
+            <p>Agent traffic never queues behind a shared service. Searches never reach the registry, so more agents searching adds no load to its servers.</p>
+          </li>
+          <li class="point">
+            <h3>Static files from a CDN</h3>
+            <p>Datasets ship as signed static files: a monthly base and a small nightly update. Clients check the signature and every file hash.</p>
+          </li>
+          <li class="point">
+            <h3>Works offline and under load</h3>
+            <p>If the registry is slow, busy or unreachable, agents keep the cards they have and keep working. The service only handles what agents send back.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p><span class="status-label">Status: Design phase.</span> No code yet; the spec and brand guide are open for review.</p>
+      <p><a href="https://github.com/brennanMKE/CraftySeaOtter">Crafty Sea Otter on GitHub</a></p>
+    </div>
+  </footer>
+</body>
+</html>

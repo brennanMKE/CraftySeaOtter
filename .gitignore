@@ -34,3 +34,7 @@ go.work.sum
 
 # Claude Code local settings
 .claude/settings.local.json
+.deploy/
+
+# Full-size image originals; the web copies in site/images/ are committed
+site/images/source/

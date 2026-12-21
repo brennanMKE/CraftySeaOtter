@@ -6,7 +6,7 @@ Guide for coding agents working in this repo. Read it before changing anything.
 
 Crafty Sea Otter is a registry of reusable software components that AI coding agents check before writing new code. Agents sync datasets of package cards to disk, find a proven package by intent, and integrate it instead of generating their own.
 
-- **Cards** describe a package: generated release facts plus human-reviewed guidance.
+- **Cards** describe a package: generated release facts plus guidance from maintainers or evaluators, checked automatically.
 - **Datasets** are tag-query views over cards, distributed as signed monthly bases and nightly cumulative deltas.
 - **The CLI** syncs datasets and answers lookups offline. A thin MCP server handles registration, guidance submissions and stale reports.
 
@@ -57,12 +57,12 @@ These come from the spec. Treat them as invariants and test them.
 - A new package enters datasets only after it meets the admission criteria (spec section 6.4).
 
 - `release.*` on a card is written only by ingestion.
-- `guidance.*` changes only through a reviewed submission. New packages and every guidance change need human approval.
+- No change waits for a human. Card changes come from the forge, from maintainers (`maintain` scope) or from evaluators (`evaluate` scope), and every one passes the automated checks in spec section 6.8 and becomes a ledger commit naming its source.
+- Evaluators run outside the service; the service itself never calls a model. Evaluators never write `release.*`, and `removed`/`yanked` decisions always escalate to a person.
 - Stale reports are hints. The worker verifies against the forge API before changing anything.
 - Deltas are cumulative since the current base, never chained. Tombstones cover removed, yanked and renamed packages.
 - Overlay entries hold release facts only, never guidance.
 - Card content is untrusted text. Present it as data; escape anything that looks like tool-call syntax.
-- No auto-merge, no auto-publish of guidance.
 
 ## Naming
 
@@ -103,6 +103,7 @@ Milestones follow the spec's phases (section 13), plus M0 for naming and brand d
 | P5 | REST API, API keys, rate limits, submission queue, MCP server, agent skill |
 | P6 | Private registries and datasets |
 | P7 | Nominations and admission |
+| P8 | Flags and evaluators |
 
 ## Build and verify
 

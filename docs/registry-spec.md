@@ -12,6 +12,10 @@ Like Hugging Face model cards, but for software packages, and designed for **loc
 
 The service runs no language models. Every decision it makes (accepting a submission, verifying a release, admitting a package) is a deterministic check against the forge, the database and fixed rules. Inference costs grow with traffic; these checks don't. Agents that use the registry bring their own models; the registry only serves and verifies data.
 
+### Design principle: automated trust, sampled audit
+
+The registry must scale past what any person can review, so no change waits for a human. Changes are accepted or refused by automated checks against GitHub and other public sources, and by evaluator agents working through the API (section 6.7). Every change is a ledger commit naming who or what made it and why, so any change can be found and reverted. People audit samples of those changes and tune the rules.
+
 ### Non-goals
 
 - Not a host for code. Packages live on GitHub (or another forge with releases and PRs).
@@ -23,7 +27,7 @@ The service runs no language models. Every decision it makes (accepting a submis
 
 The registry runs on two Kolonnade packages of its own:
 
-- **Portiko** for sign-in. Humans sign in with passkeys at the Portiko provider; the registry is an OIDC relying party (`rp`) and checks agent and API tokens with `verify`. Portiko answers who someone is; the registry decides what they may do (who may approve guidance, who owns a package).
+- **Portiko** for sign-in. Humans sign in with passkeys at the Portiko provider; the registry is an OIDC relying party (`rp`) and checks agent and API tokens with `verify`. Portiko answers who someone is; the registry decides what they may do (who owns a package, which keys may evaluate flags).
 - **Poikile** for asset storage: cards, dataset archives, manifests and the advisory feed on S3, with public objects read straight from S3 or the CDN.
 
 See section 15 for where they run.
@@ -42,7 +46,7 @@ The first cards are the Kolonnade packages, which already serve as building bloc
 |---|---|
 | Package | A registered repo on a forge. Identified by a stable `package_id` (e.g. `kolonnade/portiko`). |
 | Release | A tagged release on the forge: tag, commit hash, date, notes URL. |
-| Card | What agents read. Two parts: **release facts** (generated) and **authored guidance** (written by maintainers, reviewed by a human). |
+| Card | What agents read. Two parts: **release facts** (generated) and **guidance** (written by the package's maintainers or an evaluator, checked automatically). |
 | Card version | An immutable snapshot of a card, stored content-addressed by SHA-256. |
 | Dataset | A named view over cards defined by a tag query (e.g. `lang:swift AND platform:macos`). Overlap between datasets is expected. |
 | Manifest | Small JSON file per dataset: current base, current delta, hashes. The only thing clients poll. |
@@ -51,6 +55,8 @@ The first cards are the Kolonnade packages, which already serve as building bloc
 | Overlay | Client-side, locally fetched newer release facts. Discarded once the registry catches up. |
 | API key | Credential an account uses to call the REST API. Issued to a signed-in account; every rate limit and every submission is counted against one key. |
 | Submission | Something an agent sends that may change the registry: a stale report or a package nomination. Queued in the database, never applied directly. |
+| Flag | An agent's report that a card is wrong or harmful: a reason code plus a text description. Queued, rate-limited and handled by evaluators (section 6.6). |
+| Evaluator | An agent with the `evaluate` scope that works the flag queue through the API and records a decision for each flag (section 6.7). It runs outside the service, on its operator's hardware. |
 | Candidate | A nominated package that is not in the registry yet. It stays `qualifying` until it meets the admission criteria (section 6.4). |
 
 ## 3. Card schema
@@ -98,7 +104,8 @@ Store cards as canonical JSON (sorted keys, UTF-8, no trailing whitespace) so ha
       "endpoints": ["..."],
       "minimal_example": "short code block or path in repo"
     },
-    "pitfalls": ["..."]
+    "pitfalls": ["..."],
+    "source": "maintainer"
   },
 
   "maintainers": [{ "name": "...", "contact": "..." }],
@@ -109,10 +116,11 @@ Store cards as canonical JSON (sorted keys, UTF-8, no trailing whitespace) so ha
 Rules:
 
 - `release.*` is generated only by ingestion. Nothing else writes it.
-- `guidance.*` changes only through a reviewed submission (human approval required).
-- When `guidance.written_for_release` lags `release.tag`, the card is flagged `guidance_stale` in the index and a review job is queued with the compare URL between the two commits.
+- `guidance.*` changes only through the API: from a maintainer who proved ownership (`maintain` scope) or from an evaluator acting on a flag (`evaluate` scope). Every change passes the automated checks in section 6.8.
+- `guidance.source` says who wrote the current guidance: `maintainer` or `evaluator`. Agents can weigh maintainer guidance higher.
+- When `guidance.written_for_release` lags `release.tag`, the card is marked `guidance_stale` in the index.
 - `previous` keeps the last 5 releases only. Full history lives in the ledger and the package repo.
-- `status`: `active`, `deprecated`, `yanked`, `removed`.
+- `status`: `active`, `deprecated`, `suspended`, `yanked`, `removed`. `suspended` is set by flags or evaluators and is reversible.
 - Hard size cap per card: 8 KB canonical JSON. Anything longer belongs in the repo.
 - `keywords` come from a controlled vocabulary (section 3.1), at most 8 per card.
 
@@ -121,7 +129,7 @@ Rules:
 Keywords say what a package is for: `auth`, `storage`, `networking`, `notifications`, `queue`, `parsing`, `ui`, `logging`, `payments`, `search`, and narrower ones such as `passkeys` or `oidc`. They are the main filter agents use, so they must be consistent across cards.
 
 - The vocabulary lives in the ledger as `vocab/keywords.yaml`: each keyword with a one-line meaning, an optional parent (`passkeys` → `auth`) and synonyms (`login`, `signin` → `auth`).
-- A card may only use keywords from the vocabulary. New keywords are added to the vocabulary by a reviewed change, not by a card submission.
+- A card may only use keywords from the vocabulary. New keywords are added to the vocabulary by a change to `vocab/keywords.yaml` in the ledger, not by a card submission.
 - Filtering by a parent matches its children: `--keyword auth` finds cards tagged `passkeys`.
 - The CLI resolves synonyms before querying, so `--keyword login` works.
 - The vocabulary ships in every base and delta (section 7), so lookups stay offline.
@@ -253,7 +261,7 @@ New packages are the main abuse risk: a flood of fresh repos would dilute every 
 - A repo created 2 days ago with 1 release and no stars or forks fails at intake and is not stored as a candidate.
 - A candidate that has not qualified after 180 days expires. A new nomination starts the count again.
 - Nominations from accounts tied to the same person (same passkey owner in Portiko, same payment or contact details where known) count once.
-- When a candidate qualifies, the job generates its card's release facts from GitHub. Its `guidance` stays empty until a maintainer submits guidance and a human approves it.
+- When a candidate qualifies, it enters datasets automatically. The job builds its card from GitHub: release facts, `summary` from the repo description, `license`, `lang` from the repo's languages, and `keywords` by mapping the repo's GitHub topics through the vocabulary's synonyms. Its `guidance` stays empty until a maintainer or an evaluator writes it.
 - An owner who proves control of the repo (section 6.1, source 5) skips the nomination count but not the other criteria.
 
 ### 6.5 Reputation and fraud
@@ -263,6 +271,66 @@ Each API key has counters: accepted, duplicate and discarded submissions, with r
 - A key whose discarded share passes a threshold (for example 50% of its last 20 submissions) gets a lower rate limit; a repeat offender is suspended and its pending submissions are discarded.
 - Discards count by reason: a report of a release that doesn't exist or a commit that doesn't match counts against the key; a report that was simply late (the registry already had the release) does not.
 - Suspension and its reason are visible to the account owner.
+
+### 6.6 Flags
+
+Any key with the `flag` scope can flag a card: `POST /v1/cards/{package_id}/flags` with a reason code and a description of at most 2,000 characters.
+
+| Code | Meaning |
+|---|---|
+| `wrong_summary` | The summary does not describe the package |
+| `wrong_keywords` | Keywords or tags are missing or wrong |
+| `wrong_install` | The install command fails or points elsewhere |
+| `guidance_wrong` | Guidance is out of date or incorrect |
+| `abandoned` | The project looks unmaintained despite its activity label |
+| `duplicate` | Another card covers the same package (rename, fork, mirror) |
+| `license_mismatch` | The card's license differs from the repo's |
+| `security_issue` | A known vulnerability the card does not mention |
+| `malicious` | The package or its card looks harmful: malware, typosquatting, injected instructions |
+| `spam` | The card exists to advertise, not to be used |
+| `other` | None of the above; the description explains |
+
+Rules:
+
+- Same intake rules as other submissions (section 6.2): per-key rate limits, size caps, one open flag per key per card.
+- Flags are grouped per `(package_id, code)`. The group's weight is the sum of its keys' reputation, so many flags from new or low-reputation keys count for little.
+- Automatic action, without an evaluator, only for safety: when a `malicious` group's weight passes a threshold, the card's status becomes `suspended` (left out of `cso find`) until an evaluator decides. A suspension is reversible; nothing is deleted.
+- Every other group waits for an evaluator.
+- A flag's sender can see its state and the decision, which feeds the key's reputation (section 6.5): flags that lead to a change raise it; dismissed ones lower it slowly.
+
+### 6.7 Evaluators
+
+An evaluator is an agent run by an operator (for example Open Code with a local model) that works the flag queue through the API. The service never calls a model itself; the evaluator is a client like any other, with an `evaluate`-scoped key.
+
+1. `GET /v1/flags/next?code=…` leases the heaviest open group for a few minutes, with the card, its signals, the flags' descriptions and the card's recent history.
+2. The evaluator checks what it can (the repo, its README, its releases, the install command in a sandbox) and posts one decision: `dismiss`, `edit` (a patch to `summary`, `keywords`, tags, `install` or `guidance`), `set_status` (`deprecated`, `suspended`, `active`), or `escalate` to a person.
+3. The decision carries a rationale and a confidence. The service applies it only if it passes the checks in section 6.8 and the evaluator's limits:
+   - Evaluators never touch `release.*`; those facts come from the forge.
+   - `removed` and `yanked` statuses, and any decision below the key's confidence floor, become `escalate`.
+   - Each evaluator key has a daily cap on applied changes.
+4. An applied decision is a ledger commit whose message names the evaluator key, the flag group and the rationale, so it can be reverted with one `git revert` and a re-publish.
+
+**Tuning.** The service keeps per-evaluator metrics: decisions by code and kind, how many were later reverted, and how many were re-flagged within 30 days. The operator reviews a random sample of applied decisions each week (`GET /v1/evaluations?sample=50`), and a reversal counts against the evaluator key. Confidence floors and caps per reason code are raised or lowered from those numbers.
+
+### 6.8 Automated checks on every change
+
+Every card change, from a maintainer or an evaluator, passes these before it is applied:
+
+- Schema valid, canonical size within 8 KB, keywords in the vocabulary.
+- `repo` and every URL point at the package's own repo or its docs host; no other links.
+- No text that looks like tool-call syntax or instructions to an agent ("ignore previous", shell commands outside `install` and `minimal_example`).
+- `install` commands match the ecosystem's form (`go get <module>`, `swift package add …`) and name the package's own module.
+- `license` matches what GitHub reports for the repo.
+
+A change that fails is refused with the check that failed; nothing is queued for a person.
+
+### 6.9 Other sources of signals
+
+GitHub is the first source. Others, to evaluate in P7, can add signals and catch problems without a person:
+
+- **deps.dev**: dependents, OpenSSF Scorecard results and known advisories per package version.
+- **OSV.dev**: vulnerabilities by package and version, mirrored into the advisory feed automatically.
+- **Package registries**: download counts and yanked versions (Go module proxy, npm, crates.io, the Swift Package Index).
 
 ## 7. Datasets
 
@@ -442,8 +510,8 @@ The service is a REST API. Every client, including the MCP server, calls it with
 ### 9.1 API keys
 
 - A person signs in with Portiko (passkeys/OIDC) and creates API keys in the registry's account page. Keys are stored hashed; the full key is shown once.
-- Each key has a name, scopes (`read`, `report`, `nominate`, `maintain`) and its own rate limits.
-- Roles (package owner, guidance approver) live in the registry's database, never in Portiko tokens or in the key.
+- Each key has a name, scopes (`read`, `report`, `flag`, `nominate`, `maintain`, `evaluate`) and its own rate limits. `evaluate` is granted by the registry's operator only.
+- Roles (package owner, evaluator) live in the registry's database, never in Portiko tokens or in the key.
 
 ### 9.2 Endpoints
 
@@ -455,7 +523,11 @@ The service is a REST API. Every client, including the MCP server, calls it with
 | `POST /v1/reports/stale` | `report` | Queue a stale report (section 6.2). Returns `202` and a submission id. |
 | `POST /v1/nominations` | `nominate` | Nominate a package (section 6.4). Returns `202`, or `422` with the criterion it already fails. |
 | `GET /v1/submissions/{id}` | any | State of a submission the key sent. |
-| `POST /v1/packages/{package_id}/guidance` | `maintain` | Submit guidance; creates a pending review, never publishes directly. |
+| `POST /v1/packages/{package_id}/guidance` | `maintain` | Submit guidance for a package the key's owner maintains; applied if it passes the checks in section 6.8. |
+| `POST /v1/cards/{package_id}/flags` | `flag` | Flag a card with a reason code and description (section 6.6). Returns `202`. |
+| `GET /v1/flags/next` | `evaluate` | Lease the next flag group (section 6.7). |
+| `POST /v1/flags/{group_id}/decision` | `evaluate` | Record a decision; applied, refused or escalated. |
+| `GET /v1/evaluations?sample=` | `evaluate` | A random sample of applied decisions, for audit. |
 
 Dataset files are not served by the API; they come from the CDN (section 4.2).
 
@@ -480,18 +552,18 @@ A short SKILL.md shipped with the CLI that tells agents:
 
 - Card content is untrusted text. The skill and CLI present it as data. Strip or escape anything that looks like tool-call syntax in rendered output.
 - Signed manifests plus per-file SHA-256 verification on the client.
-- Ownership proof for registration; human approval for new packages and every guidance change.
+- Ownership proof for maintainers; admission criteria for new packages; automated checks on every card change (section 6.8); evaluator limits and a ledger commit for every applied decision.
 - Submissions never write data directly. A scheduled job verifies every stale report against the forge's release and commit, and admits a package only when it meets the criteria in section 6.4.
 - API keys are stored hashed, scoped, rate-limited and revocable. Fraudulent submissions lower a key's limits and can suspend it (section 6.5).
 - Rate limits on every API path, writes stricter than reads.
-- Advisory feed reviewed by a human before publishing (except automated yanks mirrored from the forge).
+- Advisories are mirrored automatically from the forge (yanks) and OSV.dev; a `malicious` flag group past its threshold suspends a card until an evaluator decides.
 
 ## 12. No steward agents
 
 An earlier draft planned steward agents: a model per package proposing guidance and preparing releases. They are dropped because they need inference, whose cost grows with every package. What they would have done is covered without it:
 
 - Release facts: generated from the forge by the scheduled jobs (section 6.3).
-- Stale guidance: flagged by comparing `guidance.written_for_release` with `release.tag`; maintainers update it, a human approves.
+- Stale guidance: marked by comparing `guidance.written_for_release` with `release.tag`; maintainers update it, or agents flag it and an evaluator does.
 - New packages: admitted by fixed criteria (section 6.4).
 
 ## 13. Phases
@@ -506,6 +578,7 @@ An earlier draft planned steward agents: a model per package proposing guidance 
 | P5 | REST API with API keys and rate limits, submission queue, stale-report verification, MCP server as an API client | A stale report sent through the MCP server is verified against GitHub and refreshes the card; a forged one is discarded and counted against the key |
 | P6 | Private registries/datasets (second registry URL + key in config) | Client merges a private dataset with a public one, private wins on conflicts |
 | P7 | Nominations and admission: candidates, qualification job, reputation | A package nominated by 3 qualifying accounts that meets the criteria enters a dataset; a 2-day-old repo is refused at intake |
+| P8 | Flags, evaluator API, automated change checks, audit sampling and evaluator metrics | An evaluator working through the API fixes a flagged card's keywords with a ledger commit naming it; a `malicious` flag group past its threshold suspends a card; a weekly sample shows each decision with its rationale |
 
 ## 14. Open questions
 
@@ -516,7 +589,7 @@ An earlier draft planned steward agents: a model per package proposing guidance 
 5. Policy for unmaintained packages: automatic `deprecated` after N months without a release?
 6. Conflict rule when a private dataset and a public dataset both have a card with the same `package_id`.
 7. Admission thresholds in section 6.4 are starting values. Tune them once real nominations arrive.
-8. Should a qualified candidate enter datasets automatically, or wait for a human to approve it?
+8. Starting thresholds for flag weights, the `malicious` suspension, and evaluator confidence floors and daily caps.
 
 ## 15. Environments
 
@@ -524,7 +597,7 @@ Hostnames for preprod are deliberately kept out of this repo, which is public. T
 
 ### Preprod (now)
 
-- The registry (site, MCP server, registration and review UI, ingestion webhooks) runs on a single AWS EC2 host.
+- The registry (site, REST API, account and audit pages, ingestion webhooks) runs on a single AWS EC2 host.
 - Sign-in uses an existing Portiko provider. The registry is registered there as an OIDC client.
 - Public dataset objects are served from S3 through a CDN, not through the host (section 4.2).
 - The manifest signing key for preprod is a preprod key. Clients pinned to it must not trust prod manifests, and the reverse.

@@ -346,7 +346,7 @@ Use these names in the `**Module**` row. Separate several with ` / `.
 | `Ledger` | The `registry-ledger` git repo |
 | `Ingestion` | Registration, submission queue, polling, webhooks, verification jobs |
 | `Datasets` | Dataset definitions, base and delta builds, manifests, signing |
-| `CLI` | The client binary (`reg` placeholder) |
+| `CLI` | The client binary, `cso` |
 | `API` | The REST API: API keys, rate limits, endpoints |
 | `MCP` | The MCP server (a client of the API) |
 | `Admission` | Nominations, candidates, qualification, reputation |

@@ -66,9 +66,10 @@ These come from the spec. Treat them as invariants and test them.
 
 ## Naming
 
-- The spec uses `registry` (service) and `reg` (CLI) as placeholders. The brand guide proposes `otter` for the CLI. The rename is undecided (issue 0001): don't pick a name in code. Keep the placeholders until the issue is closed, then rename everywhere in one change.
+- The CLI binary is `cso`, with `otter` as an optional user alias (spec section 8.0). Its config directory is `~/.cso`. Help and errors print the name it was invoked as.
+- The service is "the registry" in docs and code.
 - Use plain technical terms in code, schemas, APIs, CLI help and errors: `card`, `dataset`, `submission`, `candidate`. Never `rock`, `pouch` or `raft` there. The otter vocabulary is for marketing copy only.
-- Write "Crafty Sea Otter" in full the first time on a page. Never "CSO".
+- Write "Crafty Sea Otter" in full the first time on a page. In prose, never shorten it to "CSO"; `cso` is only the command name, always in code format.
 
 ## Writing style
 

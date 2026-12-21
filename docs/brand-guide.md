@@ -53,8 +53,8 @@ The voice is warm and playful on the surface, precise underneath. The otter brin
 | Context | Tone | Example |
 | --- | --- | --- |
 | Homepage, social posts | Playful, short | Keep a good rock. Your agent will thank you. |
-| Docs, card schema, CLI help | Plain and precise, no jokes | `otter find` searches your local datasets by intent. |
-| Errors and warnings | Calm, direct, actionable | This card is behind the latest release. Run `otter check portiko` to refresh. |
+| Docs, card schema, CLI help | Plain and precise, no jokes | `cso find` searches your local datasets by intent. |
+| Errors and warnings | Calm, direct, actionable | This card is behind the latest release. Run `cso check portiko` to refresh. |
 | Security and advisories | Serious, no mascot | Version 1.4.0 is yanked. Upgrade to 1.4.1. |
 
 Write in short sentences with plain words. Use otter puns sparingly, at most one per page, and never in docs, errors or security notices.
@@ -147,7 +147,7 @@ The otter vocabulary is used where it helps people remember a concept, and plain
 | Local synced datasets | Pouch | Marketing, CLI status line (“3 datasets in your pouch”) |
 | Dataset | Dataset | Everywhere; no metaphor |
 | Community of maintainers | Raft | Community pages, contributor program |
-| CLI | `otter` | Docs and terminal (proposed) |
+| CLI | `cso` (alias: `otter`) | Docs and terminal |
 
 In docs, schemas, APIs and error messages, always use the plain term. The card schema field is `card`, never `rock`.
 
@@ -198,7 +198,7 @@ The long brand domain is for people. Agents and the CLI should use the short API
 | Keep the otter cute, calm and capable | Make it smug, sneaky or winking; “crafty” means clever, not sly |
 | Use the mascot on the homepage, social posts, stickers, empty states | Put the mascot in error messages, security advisories or the card schema |
 | Use plain technical terms in docs and APIs | Rename technical concepts after otter things in code or schemas |
-| Write “Crafty Sea Otter” in full the first time on a page | Shorten to “CSO” |
+| Write “Crafty Sea Otter” in full the first time on a page; `cso` appears only as the command, in code format | Shorten the product name to “CSO” in prose |
 | Keep text on light backgrounds in Deep Sea, Kelp Teal or Otter Brown | Set body text in Rock Gray or Sunset Gold on light backgrounds |
 | Use one otter pun per page at most | Stack puns (“otterly”, “shell-ebrate”) in product copy |
 
@@ -206,7 +206,7 @@ The long brand domain is for people. Agents and the CLI should use the short API
 
 - [ ] Register craftyseaotter.com and a short API domain (otterrock.dev or another)
 - [ ] Claim the GitHub org, Bluesky, Mastodon and short-form video handles
-- [ ] Confirm the CLI name: `otter` is proposed; check it against existing command-line tools and package names
+- [x] CLI name: `cso`, with `otter` as an optional alias (decided Dec 20, 2026)
 - [ ] Choose the primary tagline (“Keep a good rock.” is the lead candidate)
 - [ ] Generate the primary mascot and lock the character design
 - [ ] Commission or generate the logo mark and wordmark from the locked mascot

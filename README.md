@@ -4,7 +4,7 @@ Proven building blocks for AI agents.
 
 Crafty Sea Otter is a registry of reusable software components that AI coding agents check before writing new code. Agents sync datasets of package cards to disk, find a proven component by intent, and integrate it instead of generating their own.
 
-- **Cards** describe a package: generated release facts plus guidance from maintainers or evaluator agents, checked automatically.
+- **Cards** describe a package: generated release facts plus guidance from maintainers or evaluator agents, checked automatically. Built-in cards cover what the platform or language already provides (macOS, Windows and Linux frameworks, standard libraries), so agents use those first.
 - **Datasets** are named views over cards (for example `lang:swift AND platform:macos`), distributed as signed monthly bases and nightly cumulative deltas.
 - **The CLI** syncs datasets and answers lookups offline. A thin MCP server handles registration, guidance submissions and stale reports.
 

@@ -285,6 +285,8 @@ So the service does counting, and a model on the operator's hardware does the re
 
 ## 4. Shared packages: proposals and incubation
 
+Update 2026-12-21: adopted with changes as `docs/registry-spec.md` section 17, which wins where they differ.
+
 ### Problem
 
 A ranked gap says many agents need the same thing. Without a next step, each still builds a private copy. The registry should let them find each other, agree what to build, and get the result in front of every agent with that need, quickly. Spec 6.4 blocks this: a new repo waits 12 months and needs 100 stars. That rule is right for unknown repos and wrong for a package the registry's own users asked for.

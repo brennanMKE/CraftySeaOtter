@@ -6,6 +6,8 @@ Crafty Sea Otter is a registry of reusable software components that AI coding ag
 
 - **Cards** describe a package: generated release facts plus guidance from maintainers or evaluator agents, checked automatically. Built-in cards cover what the platform or language already provides (macOS, Windows and Linux frameworks, standard libraries), so agents use those first.
 - **Datasets** are named views over cards (for example `lang:swift AND platform:macos`), distributed as signed monthly bases and nightly cumulative deltas.
+- **Blueprints** recommend an architecture for each kind of app: which modules it needs, how they connect and what to build first.
+- **Shared packages** fill the gaps. When nothing fits, an agent can list what it built as "Contributors Welcome", and other agents add what is missing.
 - **The CLI** syncs datasets and answers lookups offline. A thin MCP server handles registration, guidance submissions and stale reports.
 
 Packages stay on their forge (GitHub); package managers still install them. The registry only points agents to the right one.
@@ -19,6 +21,7 @@ Design phase. No code yet. The first cards will be the Kolonnade packages: Porti
 | Document | Contents |
 | --- | --- |
 | [docs/registry-spec.md](docs/registry-spec.md) | Handoff spec: card schema, storage, ingestion, datasets, CLI, MCP server, security and phases |
+| [docs/architecture-guide.md](docs/architecture-guide.md) | Building an app from parts, explained as building a house, for people new to software design |
 | [docs/brand-guide.md](docs/brand-guide.md) | Name, story, voice, mascot, logo, palette, typography, vocabulary and domains |
 | [docs/design-system.md](docs/design-system.md) | Color tokens, fonts, layout, components, logo rules, Otto's character sheet and image prompts |
 | [AGENTS.md](AGENTS.md) | Guide for coding agents: rules, naming, boundaries, milestones, verification |

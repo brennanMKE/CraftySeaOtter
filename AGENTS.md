@@ -21,6 +21,7 @@ Design phase. No code yet. The repo holds the spec, the brand guide and the issu
 | Path | Contents |
 | --- | --- |
 | `docs/registry-spec.md` | The handoff spec. Source of truth for architecture, schema, CLI, MCP, security and phases. |
+| `docs/architecture-guide.md` | Modular design explained for non-engineers, as building a house. Plain language; keep it in step with spec 3.5. |
 | `docs/brand-guide.md` | Name, voice, mascot, palette, typography, vocabulary, domains, open brand decisions. |
 | `docs/design-system.md` | Design tokens (light, dark, terminal), fonts, components, logo rules, Otto's character sheet and image prompts. Use it for any page or CLI color output. |
 | `issues/` | Issue tracker: one `NNNN.md` per issue. Workflow and milestones in `issues/Issues.md`. |
@@ -64,6 +65,8 @@ These come from the spec. Treat them as invariants and test them.
 - `release.*` on a card, and `availability`, `use` and `distro_packages` on a built-in card, are written only by ingestion. Built-in facts come from vendor indexes (spec 6.12), never from a submission.
 - No change waits for a human. Card changes come from the forge, from maintainers (`maintain` scope) or from evaluators (`evaluate` scope), and every one passes the automated checks in spec section 6.8 and becomes a ledger commit naming its source.
 - Evaluators run outside the service; the service itself never calls a model. Evaluators never write `release.*`, and `removed`/`yanked` decisions always escalate to a person.
+- Scheduled agents (spec 17.6) run on the user's side, off by default. The service never starts one. Their permissions come from the user's own config, never from a package's repo.
+- Nothing from a user's private project is published as a shared package without that person's approval (spec 17.2).
 - Stale reports are hints. The worker verifies against the forge API before changing anything.
 - Deltas are cumulative since the current base, never chained. Tombstones cover removed, yanked and renamed packages.
 - Overlay entries hold release facts only, never guidance.
@@ -100,6 +103,7 @@ Milestones follow the spec's phases (section 13), plus M0 for naming and brand d
 | Milestone | Deliverable |
 | --- | --- |
 | M0 | Name, domains, brand, open spec questions |
+| E0 | Proof that cards help agents, by repeated comparison. Gates P2 |
 | P0 | Poikile: arbitrary types, content-addressed immutable keys, cache headers, public prefixes |
 | P1 | Card schema, canonicalization, hashing, ledger, three seed cards |
 | P2 | Ingestion: polling, webhooks, worker, queue |
@@ -110,7 +114,7 @@ Milestones follow the spec's phases (section 13), plus M0 for naming and brand d
 | P7 | Nominations and admission |
 | P8 | Flags and evaluators |
 | P9 | Needs and gaps |
-| P10 | Shared packages (proposal stage) |
+| P10 | Shared packages, "Contributors Welcome", scheduled agents (spec 17) |
 
 ## Build and verify
 

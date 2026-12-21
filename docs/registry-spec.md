@@ -537,15 +537,43 @@ Security advisories and yanks don't wait for the nightly run. Publish them immed
 ```json
 {
   "dataset": "swift-macos",
-  "base": { "id": "2026-12", "url": "...", "sha256": "...", "bytes": 0 },
-  "delta": { "seq": 17, "url": "...", "sha256": "...", "bytes": 0 },
+  "base": { "id": "2026-12", "path": "datasets/swift-macos/base/2026-12.tar.zst", "sha256": "...", "bytes": 0 },
+  "delta": { "seq": 17, "path": "datasets/swift-macos/delta/2026-12-17.tar.zst", "sha256": "...", "bytes": 0 },
   "card_count": 0,
+  "serial": 4182,
   "generated_at": "2026-12-19T08:00:00Z",
+  "expires_at": "2026-12-26T08:00:00Z",
   "signature": "<ed25519 signature over the canonical manifest without this field>"
 }
 ```
 
 Sign manifests with an Ed25519 key (minisign-compatible format is fine). The client verifies the signature, then verifies every downloaded file against the hashes in the manifest.
+
+- File locations are `path`s relative to the root of the dataset tree, never absolute URLs, so the same signed manifest works from the CDN or a company relay (section 7.6).
+- `serial` increases with every manifest the registry signs, across all datasets. The client stores the highest serial it has accepted per dataset and refuses an older one, so nobody can roll a client back to an earlier dataset.
+- `expires_at` is 7 days after `generated_at`; the nightly build re-signs every manifest even when nothing changed. A client warns when the newest manifest it can get has expired, so a relay that stops updating is noticed within a week.
+
+### 7.6 Relays
+
+A large company can run a **relay**: a copy of the datasets in its own storage, refreshed from the registry once a night. Every employee's `otto` syncs from the relay instead of the registry's CDN, so the company downloads each file once instead of once per laptop and CI runner, and machines without internet access still get datasets. There are no public mirrors.
+
+A relay needs no trust from the registry or from its users: it can't change a card without breaking the hashes, can't forge a manifest without the registry's signing key, and can't roll clients back past the serial they have seen (section 7.5). The worst it can do is fall behind, which `expires_at` exposes within a week.
+
+**Storage.** Any S3-compatible bucket (AWS S3, Poikile, MinIO, DigitalOcean Spaces) or a plain directory behind an internal web server. The layout is the read-only dataset tree from section 4.2 with the same paths: `datasets/`, `cards/`, `advisories/feed.json` and `keys/`. A relay never serves the REST API or anything agents send.
+
+**Refreshing.** `otto relay sync --to s3://<bucket>/<prefix>` (or `--to <dir>`), run by the company's scheduler:
+- Nightly: fetch every subscribed dataset's manifest from the registry's CDN, verify the signature, serial and expiry, download only files the relay doesn't have yet (everything but manifests is immutable and content-addressed), verify every hash, then write the manifests last. Clients never see a manifest that points at a missing file.
+- Hourly (recommended): fetch just the manifests and `advisories/feed.json`, so yanks and security advisories (section 7.4) reach employees within an hour instead of a day. This is a few small requests.
+- `--dataset <id>` limits the relay to the datasets the company uses. Credentials come from the standard chain for the target (environment, profile or instance role); the relay needs only read access to the registry and write access to its own bucket.
+- A company with its own private datasets (P6) can publish them into the same bucket, so employees have one source.
+
+**Pointing clients at the relay.**
+- `otto init --relay <url>` writes `relay: <url>` to `~/.otto/config.yaml`. `<url>` is `https://...` (an internal web server or a bucket's endpoint) or `s3://<bucket>/<prefix>`, read with the user's normal cloud credentials.
+- A system-wide `/etc/otto/config.yaml` (or the platform equivalent), pushed by device management, sets the relay for every user on a machine. User config can't override a system setting marked `locked: true`.
+- `OTTO_RELAY=<url>` overrides it for one run, for CI.
+- `fallback: registry` (default) lets `otto sync` fall back to the registry's CDN when the relay is unreachable or its manifests have expired. `fallback: none` keeps traffic inside the company network.
+
+**Health.** `otto relay status <url>` shows each dataset's serial and age on the relay against the registry's current manifests, for the company's monitoring.
 
 ## 8. Client CLI (`otto`)
 
@@ -562,9 +590,10 @@ Single static Go binary named `otto`. Agents use it through a skill. No network 
 
 ```
 ~/.otto/
-  config.yaml              # subscribed datasets, registry URLs (public + private)
+  config.yaml              # subscribed datasets, registry URLs (public + private), relay, fallback
   keys/                    # trusted signing keys per registry
   datasets/<id>/manifest.json
+  state.json               # highest accepted manifest serial per dataset
   cards/<sha256>.json      # shared across datasets
   overlay/<package_id>.json
   local/<owner>/<repo>.json   # local cards (section 8.6)
@@ -577,7 +606,8 @@ Single static Go binary named `otto`. Agents use it through a skill. No network 
 |---|---|
 | `otto init` | Create `~/.otto`, add the public registry and its key. |
 | `otto add <dataset>` / `otto remove <dataset>` | Subscribe or unsubscribe. |
-| `otto sync` | For each dataset: fetch manifest, verify, fetch base if changed, fetch current delta if changed, apply, prune overlay, rebuild the index. Run at session start if last sync > 24h. |
+| `otto relay sync/status` | Refresh a company relay in S3 or a directory, or check how current one is (section 7.6). |
+| `otto sync` | For each dataset, from the configured relay, or the registry's CDN: fetch manifest, verify signature, serial and expiry, fetch base if changed, fetch current delta if changed, apply, prune overlay, rebuild the index. Run at session start if last sync > 24h. |
 | `otto find [<words>] [filters]` | Filtered, ranked list of packages (section 8.5). With no words, filters only. |
 | `otto show <package_id>` | Card as Markdown plus repo links (README, AGENTS.md) and its signals. |
 | `otto history <package_id>` | Releases with commit hashes and compare URLs. |
@@ -765,10 +795,10 @@ An earlier draft planned steward agents: a model per package proposing guidance 
 | P0 | Poikile: arbitrary asset types, content-addressed immutable keys, cache headers, public prefixes | Can PUT/GET a JSON object by hash with correct headers |
 | P1 | Card schema, canonicalization, hashing, ledger repo, manual registration of Portiko, Poikile, Kampanile | Three cards in S3 and the ledger with history |
 | P2 | Ingestion: polling + webhooks + worker + queue | A new tag on a seed repo produces a new card and ledger commit |
-| P3 | Dataset definitions, keyword vocabulary and module catalogue, seeding by module, built-in cards from vendor indexes (Apple, Windows, Linux, Go and Swift standard libraries), weekly activity signals with dependents and owner checks, base compaction, cumulative deltas, signed manifests | `go-linux` dataset with base + delta published |
+| P3 | Dataset definitions, keyword vocabulary and module catalogue, seeding by module, built-in cards from vendor indexes (Apple, Windows, Linux, Go and Swift standard libraries), weekly activity signals with dependents and owner checks, base compaction, cumulative deltas, signed manifests with serial and expiry, relative paths | `go-linux` dataset with base + delta published |
 | P4 | `otto` CLI: init, add, sync, find with filters, show, history, check, keywords | `otto find --lang go --keyword auth --json` lists Portiko offline in under 100 ms, with its stars, forks, recent commits and activity |
 | P5 | REST API with API keys and rate limits, account reputation, GitHub account linking, submission queue, stale-report verification, MCP server as an API client | A stale report sent through the MCP server is verified against GitHub and refreshes the card; a forged one is discarded and counted against the key |
-| P6 | Private registries/datasets (second registry URL + key in config) | Client merges a private dataset with a public one, private wins on conflicts |
+| P6 | Private registries/datasets (second registry URL + key in config), company relays (`otto relay sync` to S3 or a directory, `relay` and system config, fallback) | Client merges a private dataset with a public one, private wins on conflicts |
 | P7 | Nominations and admission: candidates, qualification job, reputation, dependency surveys | A package nominated by 3 qualifying accounts that meets the criteria enters a dataset; a 2-day-old repo is refused at intake |
 | P8 | Flags, evaluator API, automated change checks, audit sampling and evaluator metrics | An evaluator working through the API fixes a flagged card's keywords with a ledger commit naming it; a `malicious` flag group past its threshold suspends a card; a weekly sample shows each decision with its rationale |
 | P9 | Needs and gaps: `otto need`, needs endpoint, nightly grouping, `gaps.jsonl`, evaluator briefs | An agent that finds no package records a need; after 5 accounts record the same need, it appears in `otto gaps` with an evaluator-written brief |

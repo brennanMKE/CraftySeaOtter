@@ -20,6 +20,8 @@ Design phase. No code yet. The first cards will be the Kolonnade packages: Porti
 | --- | --- |
 | [docs/registry-spec.md](docs/registry-spec.md) | Handoff spec: card schema, storage, ingestion, datasets, CLI, MCP server, security and phases |
 | [docs/brand-guide.md](docs/brand-guide.md) | Name, story, voice, mascot, logo, palette, typography, vocabulary and domains |
+| [AGENTS.md](AGENTS.md) | Guide for coding agents: rules, naming, boundaries, milestones, verification |
+| [issues/Issues.md](issues/Issues.md) | Issue tracker workflow, milestones and module names |
 
 The spec uses `registry` and `reg` as placeholder names. The brand guide proposes `otter` for the CLI; the rename is still an open decision.
 

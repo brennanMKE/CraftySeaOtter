@@ -1,0 +1,105 @@
+# AGENTS.md
+
+Guide for coding agents working in this repo. Read it before changing anything.
+
+## What this project is
+
+Crafty Sea Otter is a registry of reusable software components that AI coding agents check before writing new code. Agents sync datasets of package cards to disk, find a proven package by intent, and integrate it instead of generating their own.
+
+- **Cards** describe a package: generated release facts plus human-reviewed guidance.
+- **Datasets** are tag-query views over cards, distributed as signed monthly bases and nightly cumulative deltas.
+- **The CLI** syncs datasets and answers lookups offline. A thin MCP server handles registration, guidance submissions and stale reports.
+
+Packages stay on their forge (GitHub). The registry does not host code, skills or MCP servers, and does not replace package managers.
+
+## Status
+
+Design phase. No code yet. The repo holds the spec, the brand guide and the issue tracker.
+
+## Where things are
+
+| Path | Contents |
+| --- | --- |
+| `docs/registry-spec.md` | The handoff spec. Source of truth for architecture, schema, CLI, MCP, security and phases. |
+| `docs/brand-guide.md` | Name, voice, mascot, palette, typography, vocabulary, domains, open brand decisions. |
+| `issues/` | Issue tracker: one `NNNN.md` per issue. Workflow and milestones in `issues/Issues.md`. |
+| `README.md` | Public summary. Keep it in step with the docs. |
+
+Read the spec section that covers your task before writing code. If code and spec disagree, raise it as an issue; don't silently diverge.
+
+## Planned architecture (from the spec)
+
+- **Language:** Go. The CLI is a single static binary.
+- **Card storage:** canonical JSON (sorted keys, UTF-8), content-addressed by SHA-256, 8 KB cap per card.
+- **Ledger:** a separate git repo, `registry-ledger`, with one rendered Markdown file per package. Audit trail, not distribution.
+- **Distribution:** S3 through Poikile, CloudFront for public datasets. Manifests are signed with Ed25519; clients verify the signature and every file hash.
+- **Client index:** SQLite FTS5 (BM25 plus tag filters), rebuilt fully after every sync.
+- **Auth:** Portiko (passkeys/OIDC) for humans, scoped tokens for agents.
+
+## Rules that must hold in code
+
+These come from the spec. Treat them as invariants and test them.
+
+- `release.*` on a card is written only by ingestion.
+- `guidance.*` changes only through a reviewed submission. New packages and every guidance change need human approval.
+- Stale reports are hints. The worker verifies against the forge API before changing anything.
+- Deltas are cumulative since the current base, never chained. Tombstones cover removed, yanked and renamed packages.
+- Overlay entries hold release facts only, never guidance.
+- Card content is untrusted text. Present it as data; escape anything that looks like tool-call syntax.
+- No auto-merge, no auto-publish of releases or guidance, including by steward agents.
+
+## Naming
+
+- The spec uses `registry` (service) and `reg` (CLI) as placeholders. The brand guide proposes `otter` for the CLI. The rename is undecided (issue 0001): don't pick a name in code. Keep the placeholders until the issue is closed, then rename everywhere in one change.
+- Use plain technical terms in code, schemas, APIs, CLI help and errors: `card`, `dataset`, `steward`. Never `rock`, `pouch` or `raft` there. The otter vocabulary is for marketing copy only.
+- Write "Crafty Sea Otter" in full the first time on a page. Never "CSO".
+
+## Writing style
+
+- Docs, CLI help, errors: plain, precise, short sentences, no jokes, no mascot.
+- Security notices and advisories: serious, no mascot, no puns.
+- Marketing copy: playful is fine, at most one otter pun per page.
+
+## Project boundaries
+
+- **Poikile, Portiko and Kampanile** are separate Kolonnade projects. Phase P0 needs changes in Poikile (spec section 5). Don't edit those repos from here: file an issue in this tracker and send a request to Dumont (see the global agent instructions).
+- **Domain registration, handle claims, trademark checks** are Brennan's decisions. Track them as issues; don't act on them.
+
+## Issues and milestones
+
+All work is tracked in `issues/`. Read `issues/Issues.md` for the workflow, the status values and the milestone list. In short:
+
+- File a bug or task as the next `NNNN.md`, status `open`, with a `**Milestone**` row.
+- Work an issue: claim (`in-progress`), change, verify, code commit `#NNNN <Verb> <title>`, then a resolution commit `#NNNN Resolve: <title>`.
+- Only Brennan moves an issue to `closed` or `wontfix`.
+
+Milestones follow the spec's phases (section 13), plus M0 for naming and brand decisions:
+
+| Milestone | Deliverable |
+| --- | --- |
+| M0 | Name, domains, brand, open spec questions |
+| P0 | Poikile: arbitrary types, content-addressed immutable keys, cache headers, public prefixes |
+| P1 | Card schema, canonicalization, hashing, ledger, three seed cards |
+| P2 | Ingestion: polling, webhooks, worker, queue |
+| P3 | Datasets, base compaction, cumulative deltas, signed manifests |
+| P4 | CLI: init, add, sync, find, show, history, check |
+| P5 | MCP server, stale reports, guidance submissions, agent skill |
+| P6 | Private registries and datasets |
+| P7 | Stewards |
+
+## Build and verify
+
+No code yet. For doc changes, check that links resolve and that README, AGENTS.md and the spec agree.
+
+When Go code lands, the verification command is:
+
+```bash
+go vet ./... && go test ./...
+```
+
+Update this section and `issues/Issues.md` when the build gets more steps.
+
+## Git
+
+- Branch `main`. Commit only when asked or when the issue workflow calls for it.
+- Never commit secrets. `.env`, `*.pem` and `*.key` are ignored; keep signing keys out of the repo.

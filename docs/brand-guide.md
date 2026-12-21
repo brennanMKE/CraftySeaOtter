@@ -61,6 +61,8 @@ Write in short sentences with plain words. Use otter puns sparingly, at most one
 
 ## Mascot
 
+The full character sheet, the final palette, fonts and the image prompts are in [design-system.md](design-system.md), which supersedes the palette and prompts below where they differ.
+
 The mascot is Otto, a cute, friendly sea otter, usually floating on its back, holding a smooth gray rock with both paws, with a second rock visible in the pouch under its forearm.
 
 **Character traits**

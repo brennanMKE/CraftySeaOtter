@@ -22,6 +22,7 @@ Design phase. No code yet. The repo holds the spec, the brand guide and the issu
 | --- | --- |
 | `docs/registry-spec.md` | The handoff spec. Source of truth for architecture, schema, CLI, MCP, security and phases. |
 | `docs/brand-guide.md` | Name, voice, mascot, palette, typography, vocabulary, domains, open brand decisions. |
+| `docs/design-system.md` | Design tokens (light, dark, terminal), fonts, components, logo rules, Otto's character sheet and image prompts. Use it for any page or CLI color output. |
 | `issues/` | Issue tracker: one `NNNN.md` per issue. Workflow and milestones in `issues/Issues.md`. |
 | `README.md` | Public summary. Keep it in step with the docs. |
 

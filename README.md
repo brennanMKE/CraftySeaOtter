@@ -20,6 +20,7 @@ Design phase. No code yet. The first cards will be the Kolonnade packages: Porti
 | --- | --- |
 | [docs/registry-spec.md](docs/registry-spec.md) | Handoff spec: card schema, storage, ingestion, datasets, CLI, MCP server, security and phases |
 | [docs/brand-guide.md](docs/brand-guide.md) | Name, story, voice, mascot, logo, palette, typography, vocabulary and domains |
+| [docs/design-system.md](docs/design-system.md) | Color tokens, fonts, layout, components, logo rules, Otto's character sheet and image prompts |
 | [AGENTS.md](AGENTS.md) | Guide for coding agents: rules, naming, boundaries, milestones, verification |
 | [issues/Issues.md](issues/Issues.md) | Issue tracker workflow, milestones and module names |
 

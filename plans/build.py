@@ -195,6 +195,7 @@ sections = [
     ("spec", "Registry spec", strip_title((REPO / "docs/registry-spec.md").read_text()), 0),
     ("agents", "AGENTS.md", strip_title((REPO / "AGENTS.md").read_text()), 0),
     ("brand", "Brand guide", strip_title((REPO / "docs/brand-guide.md").read_text()), 0),
+    ("design", "Design system", strip_title((REPO / "docs/design-system.md").read_text()), 0),
     ("readme", "README", strip_title((REPO / "README.md").read_text()), 0),
 ]
 

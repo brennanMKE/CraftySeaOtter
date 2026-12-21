@@ -195,6 +195,7 @@ sections = [
     ("glance", "Plan at a glance", GLANCE, 0),
     ("review", "Review decisions", REVIEW, 0),
     ("guide", "Building from parts", strip_title((REPO / "docs/architecture-guide.md").read_text()), 0),
+    ("trial1", "Trial round 1", strip_title((REPO / "research/round-01/README.md").read_text()), 0),
     ("proposal", "Fable proposal", strip_title((REPO / "docs/proposal-adoption-and-gaps.md").read_text()), 0),
     ("issues", "Issues", issues_table(), 0),
     ("spec", "Registry spec", strip_title((REPO / "docs/registry-spec.md").read_text()), 0),

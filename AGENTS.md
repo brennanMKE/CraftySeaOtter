@@ -44,7 +44,7 @@ Read the spec section that covers your task before writing code. If code and spe
 | Preprod (now) | Not published | Single AWS EC2 host; sign-in through an existing Portiko provider. Dataset bytes come from S3 and a CDN, not the host. |
 | Prod (later) | Own domain, once chosen | Separate signing key, buckets and OIDC client. |
 
-This repo is public. Never write preprod hostnames, IP addresses or account ids into code, docs, issues or commit messages. Read the registry URL, issuer URL and CDN URL from config. Ask Brennan if you need the values. Details in spec section 15.
+This repo is public. Never write preprod hostnames, IP addresses or account ids into code, docs, issues or commit messages. Read the registry URL, issuer URL and CDN URL from `.env` (copy `.env.example`; `ENVIRONMENT` picks `PREPROD_*` or `PROD_*`). `.env` is git-ignored. Ask Brennan if you need the values. Details in spec section 15.
 
 ## Rules that must hold in code
 

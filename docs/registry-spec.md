@@ -359,7 +359,7 @@ Don't build this until the registry has real usage. Keep the field in the schema
 
 ## 15. Environments
 
-Hostnames for preprod are deliberately kept out of this repo, which is public. They live in deployment config and with the operator. Code reads the registry URL, OIDC issuer URL and CDN URL from config.
+Hostnames for preprod are deliberately kept out of this repo, which is public. They live in a git-ignored `.env` (template: `.env.example`) and with the operator. Code reads the registry URL, OIDC issuer URL and CDN URL from it: `ENVIRONMENT` (`preprod` or `prod`) picks the `PREPROD_*` or `PROD_*` set.
 
 ### Preprod (now)
 

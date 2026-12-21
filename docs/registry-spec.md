@@ -553,52 +553,9 @@ Sign manifests with an Ed25519 key (minisign-compatible format is fine). The cli
 - `serial` increases with every manifest the registry signs, across all datasets. The client stores the highest serial it has accepted per dataset and refuses an older one, so nobody can roll a client back to an earlier dataset.
 - `expires_at` is 7 days after `generated_at`; the nightly build re-signs every manifest even when nothing changed. A client warns when the newest manifest it can get has expired, so a relay that stops updating is noticed within a week.
 
-### 7.6 Relays
+### 7.6 Company relays and private registries
 
-A large company can run a **relay**: a copy of the datasets in its own storage, refreshed from the registry once a night. Every employee's `otto` syncs from the relay instead of the registry's CDN, so the company downloads each file once instead of once per laptop and CI runner, and machines without internet access still get datasets. There are no public mirrors.
-
-A relay needs no trust from the registry or from its users: it can't change a card without breaking the hashes, can't forge a manifest without the registry's signing key, and can't roll clients back past the serial they have seen (section 7.5). The worst it can do is fall behind, which `expires_at` exposes within a week.
-
-**Storage.** Any S3-compatible bucket (AWS S3, Poikile, MinIO, DigitalOcean Spaces) or a plain directory behind an internal web server. The layout is the read-only dataset tree from section 4.2 with the same paths: `datasets/`, `cards/`, `advisories/feed.json` and `keys/`. A relay never serves the REST API or anything agents send.
-
-**Refreshing.** `otto relay sync --to s3://<bucket>/<prefix>` (or `--to <dir>`), run by the company's scheduler:
-- Nightly: fetch every subscribed dataset's manifest from the registry's CDN, verify the signature, serial and expiry, download only files the relay doesn't have yet (everything but manifests is immutable and content-addressed), verify every hash, then write the manifests last. Clients never see a manifest that points at a missing file.
-- Hourly (recommended): fetch just the manifests and `advisories/feed.json`, so yanks and security advisories (section 7.4) reach employees within an hour instead of a day. This is a few small requests.
-- `--dataset <id>` limits the relay to the datasets the company uses. Credentials come from the standard chain for the target (environment, profile or instance role); the relay needs only read access to the registry and write access to its own bucket.
-- The same bucket can hold the company's own private datasets (section 7.7), so employees have one source for public and internal packages.
-
-**Pointing clients at the relay.**
-- `otto init --relay <url>` writes `relay: <url>` to `~/.otto/config.yaml`. `<url>` is `https://...` (an internal web server or a bucket's endpoint) or `s3://<bucket>/<prefix>`, read with the user's normal cloud credentials.
-- A system-wide `/etc/otto/config.yaml` (or the platform equivalent), pushed by device management, sets the relay for every user on a machine. User config can't override a system setting marked `locked: true`.
-- `OTTO_RELAY=<url>` overrides it for one run, for CI.
-- `fallback: registry` (default) lets `otto sync` fall back to the registry's CDN when the relay is unreachable or its manifests have expired. `fallback: none` keeps traffic inside the company network.
-
-**Health.** `otto relay status <url>` shows each dataset's serial and age on the relay against the registry's current manifests, for the company's monitoring.
-
-### 7.7 Private packages on a relay
-
-A relay pairs naturally with a company's own packages. The company builds cards for its internal libraries, publishes them as private datasets in the same bucket, and its developers' agents find the internal auth client or storage wrapper the same way they find public packages: offline, from one sync. The cards are built, signed and served inside the company; the registry never sees them.
-
-**Building internal cards.** `otto relay card new <git URL>` builds a card for an internal repo with the same builder the registry uses, from the company's own forge: GitHub Enterprise, GitLab, Bitbucket, or any git host with release tags. Guidance comes from `.otto/guidance.yaml` in the repo, as for public packages. The cards live in a directory the company keeps in its own git repo (its private ledger), so changes are reviewed and recorded the way it already works.
-
-**Publishing.** `otto relay publish --dataset <company>/<id> --cards <dir> --key <signing key>` builds a base and delta in the same format as the registry's (sections 7.2 to 7.5) and signs the manifest with the **company's** Ed25519 key. Run it after `otto relay sync` in the same nightly job; it also polls the internal repos for new tags, so internal cards stay current without the registry.
-
-**Trust.** Clients verify a company dataset with the company's public key, distributed with the system config (section 7.6) into `~/.otto/keys/`. A company key can sign only datasets in the company's namespace; it can never sign or replace a registry dataset, and the registry key can never sign a company one.
-
-**Names and conflicts.**
-- Internal package ids carry the company's prefix: `<company>:<host>/<path>`, for example `acme:git.acme.internal/platform/auth-client`. They can't collide with public ids or built-in ids.
-- A company that maintains its own fork of a public package can mark its card `overrides: <public package_id>`. That card then replaces the public one in that company's results. Nothing else shadows a public card.
-
-**Company preferences.** An optional `policy.yaml` in the relay, signed with the company key, lets the company:
-- list `preferred` packages, which `otto find` ranks first within their module (built-ins still come first when they fit);
-- list `blocked` packages, which `otto find` leaves out and `otto show` marks as blocked by company policy;
-- set a minimum `activity` for public packages.
-
-Agents see why a result was promoted or hidden. The policy changes ranking and filtering only, never card contents.
-
-**Privacy.** Internal cards, internal package names and the policy never leave the company: `otto submit`, surveys and stale reports refuse ids with a company prefix, and the API refuses them again.
-
-Registry-hosted private datasets (served through the app, section 4.2) remain an option for teams that don't want to run a relay.
+A company can copy the public datasets into its own storage and add its own private cards alongside them. Section 16 covers the whole design.
 
 ## 8. Client CLI (`otto`)
 
@@ -615,7 +572,7 @@ Single static Go binary named `otto`. Agents use it through a skill. No network 
 
 ```
 ~/.otto/
-  config.yaml              # subscribed datasets, registry URLs (public + private), relay, fallback
+  config.yaml              # subscribed datasets, sources and priorities (section 16.8)
   keys/                    # trusted signing keys per registry
   datasets/<id>/manifest.json
   state.json               # highest accepted manifest serial per dataset
@@ -631,9 +588,10 @@ Single static Go binary named `otto`. Agents use it through a skill. No network 
 |---|---|
 | `otto init` | Create `~/.otto`, add the public registry and its key. |
 | `otto add <dataset>` / `otto remove <dataset>` | Subscribe or unsubscribe. |
-| `otto relay sync/status` | Refresh a company relay in S3 or a directory, or check how current one is (section 7.6). |
-| `otto relay card new/publish` | Build cards for internal packages and publish them as a company dataset signed with the company key (section 7.7). |
-| `otto sync` | For each dataset, from the configured relay, or the registry's CDN: fetch manifest, verify signature, serial and expiry, fetch base if changed, fetch current delta if changed, apply, prune overlay, rebuild the index. Run at session start if last sync > 24h. |
+| `otto relay sync/status` | Refresh a company relay in S3 or a directory, or check how current one is (section 16.3). |
+| `otto private card new/edit/refresh` / `otto private publish` | Build cards for internal packages and forks, and publish them as a company dataset (section 16). |
+| `otto verify <package_id>` | Check a card's release tag and commit hash against its repo (section 16.5). |
+| `otto sync` | For each dataset, from its configured source (registry CDN or company relay): fetch manifest, verify signature, serial and expiry, fetch base if changed, fetch current delta if changed, apply, prune overlay, rebuild the index. Run at session start if last sync > 24h. |
 | `otto find [<words>] [filters]` | Filtered, ranked list of packages (section 8.5). With no words, filters only. |
 | `otto show <package_id>` | Card as Markdown plus repo links (README, AGENTS.md) and its signals. |
 | `otto history <package_id>` | Releases with commit hashes and compare URLs. |
@@ -824,7 +782,7 @@ An earlier draft planned steward agents: a model per package proposing guidance 
 | P3 | Dataset definitions, keyword vocabulary and module catalogue, seeding by module, built-in cards from vendor indexes (Apple, Windows, Linux, Go and Swift standard libraries), weekly activity signals with dependents and owner checks, base compaction, cumulative deltas, signed manifests with serial and expiry, relative paths | `go-linux` dataset with base + delta published |
 | P4 | `otto` CLI: init, add, sync, find with filters, show, history, check, keywords | `otto find --lang go --keyword auth --json` lists Portiko offline in under 100 ms, with its stars, forks, recent commits and activity |
 | P5 | REST API with API keys and rate limits, account reputation, GitHub account linking, submission queue, stale-report verification, MCP server as an API client | A stale report sent through the MCP server is verified against GitHub and refreshes the card; a forged one is discarded and counted against the key |
-| P6 | Private registries/datasets (second registry URL + key in config), company relays (`otto relay sync` to S3 or a directory, `relay` and system config, fallback), internal cards and company datasets signed with a company key, `policy.yaml` | An employee's `otto find --module auth` returns the company's internal auth client from the relay, offline, ahead of public packages, and the registry never received it |
+| P6 | Company registries (section 16): relays, private cards and datasets, forks with `upstream`, source priorities, `policy.yaml`, system config, `otto verify` | An employee's `otto find --module auth` returns the company's internal auth client from the relay, offline, ahead of public packages, and the registry never received it |
 | P7 | Nominations and admission: candidates, qualification job, reputation, dependency surveys | A package nominated by 3 qualifying accounts that meets the criteria enters a dataset; a 2-day-old repo is refused at intake |
 | P8 | Flags, evaluator API, automated change checks, audit sampling and evaluator metrics | An evaluator working through the API fixes a flagged card's keywords with a ledger commit naming it; a `malicious` flag group past its threshold suspends a card; a weekly sample shows each decision with its rationale |
 | P9 | Needs and gaps: `otto need`, needs endpoint, nightly grouping, `gaps.jsonl`, evaluator briefs | An agent that finds no package records a need; after 5 accounts record the same need, it appears in `otto gaps` with an evaluator-written brief |
@@ -837,7 +795,7 @@ An earlier draft planned steward agents: a model per package proposing guidance 
 3. Ranking signals beyond text match (release recency, number of datasets, dependents).
 4. Whether to accept packages from forges other than GitHub in v1, or GitHub only.
 5. Policy for unmaintained packages: automatic `deprecated` after N months without a release?
-6. ~~Conflict rule when a private dataset and a public dataset both have a card with the same `package_id`.~~ Proposed in section 7.7: company ids carry a prefix so they can't collide, and only an explicit `overrides` replaces a public card. Confirm.
+6. ~~Conflict rule when a private dataset and a public dataset both have a card with the same `package_id`.~~ Proposed in section 16.6: company ids carry a prefix so they can't collide, sources have priorities, and a private fork card with `upstream` replaces the public card. Confirm.
 7. Admission thresholds in section 6.4 are starting values. Tune them once real nominations arrive.
 8. Starting thresholds for flag weights, the `malicious` suspension, and evaluator confidence floors and daily caps.
 
@@ -855,3 +813,133 @@ Hostnames for preprod are deliberately kept out of this repo, which is public. T
 ### Prod (later)
 
 Moves to its own domain once one is chosen (brand guide: `craftyseaotter.com` for people, a short API domain for agents and the CLI). Prod gets its own signing key, buckets and OIDC client registration. Nothing from preprod carries over except card content, which is re-ingested.
+
+## 16. Company registries: augmenting the public registry
+
+A company can run its own registry next to the public one. Its developers' agents then search one local index that holds the public packages, the platform built-ins, and the company's internal packages and forks, with the company's own packages ranked first. Everything is static files in the company's storage: there is no service to run, and nothing internal reaches the public registry.
+
+### 16.1 What a company gets
+
+- **One lookup for everything.** `otto find --module auth` on an employee's machine lists the company's internal auth client, the platform's built-ins and the public packages, in that order, offline.
+- **Forks treated properly.** A public package the company has forked into a private repo shows up as the company's fork, with how far it is behind upstream.
+- **One download per company.** Public datasets are fetched once a night into company storage, not once per laptop and CI runner. Machines without internet access still get them.
+- **Company rules.** Preferred and blocked packages apply to every agent in the company.
+- **Privacy.** Internal names and repos stay inside the company.
+
+### 16.2 The parts
+
+| Part | What it is | Where it lives |
+|---|---|---|
+| Relay | A copy of the public datasets, refreshed nightly (16.3) | Company S3-compatible bucket, or a directory behind an internal web server |
+| Private cards | Cards for internal packages and forks (16.4) | A git repo the company owns, its private ledger |
+| Private datasets | The private cards built into bases and deltas in the standard format (sections 7.2 to 7.5) | The same bucket, under the company's dataset ids |
+| Policy | Optional preferred and blocked lists (16.7) | `policy.yaml` in the same bucket |
+| Client config | Which sources to use and in what priority (16.8) | `/etc/otto/config.yaml`, pushed by device management |
+
+A single scheduled job runs `otto relay sync` and then `otto private publish`, nightly.
+
+### 16.3 Relay
+
+`otto relay sync --to s3://<bucket>/<prefix>` (or `--to <dir>`) copies the subscribed public datasets:
+
+- **Nightly:** fetch each manifest from the registry's CDN, verify the signature, serial and expiry (section 7.5), download only files the relay doesn't have (everything but manifests is immutable and content-addressed), verify every hash, then write the manifests last, so clients never see a manifest pointing at a missing file.
+- **Hourly (recommended):** fetch only the manifests and `advisories/feed.json`, so yanks and advisories (section 7.4) reach employees within an hour.
+- `--dataset <id>` limits the relay to the datasets the company uses. Credentials come from the standard chain (environment, profile or instance role).
+- `otto relay status <url>` reports each dataset's serial and age against the registry's current manifests, for monitoring.
+
+A relay can't alter what it serves without clients noticing: the public manifests are signed by the registry and every file is hashed. A relay that stops updating is caught by `expires_at`.
+
+### 16.4 Private cards
+
+`otto private card new <git URL>` builds a card for an internal repo with the same builder the registry uses. It works with any git host that has release tags: GitHub Enterprise, GitLab, Bitbucket or plain git. Release facts (tag, commit hash, date) come from the repo; guidance comes from the repo's `.otto/guidance.yaml`, or is written with `otto private card edit`. The cards live as files in the company's private ledger repo, so changes are reviewed in the company's usual way.
+
+- Package ids carry the company's prefix: `<company>:<host>/<path>`, for example `acme:git.acme.internal/platform/auth-client`. They never collide with public or built-in ids.
+- `otto private publish --cards <dir> --to s3://<bucket>/<prefix> --dataset acme/platform` polls each internal repo for new tags, refreshes the cards, and writes the private datasets in the standard format. Dataset ids carry the company prefix too.
+- Internal cards can use the public keyword vocabulary and module catalogue, so `--module` and `--keyword` work across public and private cards alike. A company can add its own keywords in `vocab/<company>.yaml` in the private ledger.
+
+### 16.5 Verification instead of trust
+
+Every card names its release by tag **and commit hash**, so `otto` doesn't need to trust whoever served the card: it can check.
+
+- `otto verify <package_id>` asks the card's repo (with `git ls-remote`, using the user's own git credentials) which commit the release tag points to, and compares it with the card. A mismatch is an error that names both hashes.
+- `otto show` and the agent skill run the same check before an agent integrates a package, and only then print the install or import line. Results are cached per commit, so the check costs one small request per release.
+- Downloads are checked too: every manifest lists the SHA-256 of each file it references.
+- Public datasets are additionally signed by the registry, because they come from outside the company. Private datasets don't need a company signing key, since every card's release can be verified against the company's own repos. A company that wants signed private manifests anyway can pass `--sign <key>` and distribute the public key with the client config.
+
+### 16.6 Priority: private cards first
+
+The client config lists sources with a priority. Results merge into one list:
+
+1. Cards from higher-priority sources come first within each module and keyword match. By default the company's private cards (priority 100) come before built-ins, and built-ins come before public packages (priority 0). A company that wants built-ins first sets `builtins_before_private: true`.
+2. The usual order (section 8.5) applies within each priority level.
+3. Each result shows its source (`acme`, `builtin`, `public`), so the agent and the developer can see why it came first.
+
+Two sources never fight over one id: company ids are prefixed, and the only way a private card replaces a public one is as a fork (16.7).
+
+### 16.7 Forks of public packages
+
+A company that keeps a private fork of a public package, and pulls from upstream from time to time, adds a private card for the fork with `upstream: <public package_id>`:
+
+```json
+{
+  "package_id": "acme:git.acme.internal/forks/portiko",
+  "upstream": "kolonnade/portiko",
+  "release": { "tag": "v1.4.2-acme.3", "commit": "<sha>", "date": "..." },
+  "guidance": { "use_when": ["Use this fork, not upstream: it carries our SSO patch."], "source": "maintainer" }
+}
+```
+
+- The fork card replaces the upstream card in that company's results. Searches that would have found upstream find the fork instead.
+- Keywords, summary and guidance are taken from the upstream card unless the fork card sets its own, so a fork stays findable without rewriting its card.
+- `otto show` reports how far the fork is behind: the fork's release next to upstream's latest release and the number of releases between them. `otto private publish` lists forks more than N releases behind (starting value 2) or behind on a security advisory, so the owning team knows to pull upstream.
+- Advisories on the upstream package are shown on the fork too, marked as upstream advisories, until the fork's release is newer than the fixed version.
+
+### 16.8 Client configuration
+
+Device management pushes one system config to every machine:
+
+```yaml
+# /etc/otto/config.yaml
+locked: true                     # users can add, but not remove or reorder, these sources
+sources:
+  - name: acme
+    url: s3://acme-otto/private
+    priority: 100
+  - name: public
+    url: s3://acme-otto/relay    # the company's relay of the public registry
+    priority: 0
+    fallback: registry           # or none, to keep all traffic inside the network
+datasets: [acme/platform, go-linux, swift-macos]
+policy: s3://acme-otto/policy.yaml
+```
+
+- `url` is `https://...` or `s3://<bucket>/<prefix>`, read with the user's normal cloud credentials.
+- `OTTO_SOURCES` overrides the list for one run, for CI.
+- `fallback: registry` lets `otto sync` fetch public datasets from the registry's CDN when the relay is down or its manifests have expired.
+
+### 16.9 Policy
+
+An optional `policy.yaml` lets the company shape results for every agent:
+
+- `preferred`: package ids ranked first within their module, after private cards.
+- `blocked`: package ids left out of `otto find`; `otto show` still shows them, marked as blocked by company policy, so an agent can explain why.
+- `min_activity`: hide public packages below an activity label (for example `quiet`).
+
+The policy changes ranking and filtering only, never card contents, and each affected result says which rule applied.
+
+### 16.10 Privacy
+
+- Private cards, private dataset ids, internal hostnames and the policy never leave the company.
+- `otto submit`, `otto check` stale reports and survey answers drop any id with a company prefix, and the public API refuses them again.
+- `otto verify` talks only to the card's own repo, with the user's own credentials.
+
+### 16.11 Setting one up
+
+1. Create a bucket (or an internal web-served directory) and give employees read access.
+2. Schedule `otto relay sync --to s3://<bucket>/relay --dataset ...` nightly and `--manifests-only` hourly.
+3. Create the private ledger repo. Add cards with `otto private card new <git URL>` for each internal package, and with `--upstream <public id>` for each fork.
+4. Add `otto private publish` to the nightly job, after the relay sync.
+5. Optionally write `policy.yaml`.
+6. Push `/etc/otto/config.yaml` to employee machines and CI images.
+
+Teams that don't want to run any of this can use private datasets hosted by the registry instead (section 4.2).

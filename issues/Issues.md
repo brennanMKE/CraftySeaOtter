@@ -310,6 +310,7 @@ Milestones follow the phases in `docs/registry-spec.md` section 13, plus M0 for 
 | Id | Milestone | Done when |
 |---|---|---|
 | M0 | Name, brand and open decisions | Name and CLI name chosen, domains and handles held, spec open questions answered |
+| E0 | Proof of usefulness | Agents with cards choose a suitable existing component more often on at least 10 tasks, with no loss in tests passed; failures published too |
 | P0 | Poikile prerequisites | Can PUT/GET a JSON object by hash with correct headers |
 | P1 | Cards and ledger | Three cards in S3 and the ledger with history |
 | P2 | Ingestion | A new tag on a seed repo produces a new card and ledger commit |
@@ -320,11 +321,11 @@ Milestones follow the phases in `docs/registry-spec.md` section 13, plus M0 for 
 | P7 | Nominations and admission | A package nominated by 3 qualifying accounts that meets the criteria enters a dataset; a 2-day-old repo is refused |
 | P8 | Flags and evaluators | An evaluator fixes a flagged card through the API with a ledger commit naming it; a weekly sample of decisions is reviewable |
 | P9 | Needs and gaps | After 5 accounts record the same need, it appears in `otto gaps` with an evaluator-written brief |
-| P10 | Shared packages | A gap becomes a proposal with a repo and agreed interface, and the new package enters the registry through incubation |
+| P10 | Shared packages | Three agents from different accounts contribute to one package on a schedule, and it enters the registry through incubation |
 
 ### Picking order
 
-Work milestones in order: M0 and P0 can run in parallel, then P1 through P10. Within a milestone, take the lowest-numbered `open` issue. A `## Relation` block (`Blocked by: #NNNN`) overrides that order. Don't start an issue in a later milestone while an earlier one has open work, unless Brennan says so.
+Work milestones in order: M0, E0, P0 and P1 can run in parallel. P2 waits until E0 shows that cards help; then P2 through P10. Within a milestone, take the lowest-numbered `open` issue. A `## Relation` block (`Blocked by: #NNNN`) overrides that order. Don't start an issue in a later milestone while an earlier one has open work, unless Brennan says so.
 
 To list one milestone's issues:
 
@@ -355,7 +356,9 @@ Use these names in the `**Module**` row. Separate several with ` / `.
 | `Admission` | Nominations, candidates, qualification, reputation |
 | `Flags` | Card flags, evaluator API, automated change checks, audit sampling |
 | `Accounts` | Account reputation, GitHub account linking |
-| `Gaps` | Needs, gaps, shared-package proposals |
+| `Gaps` | Needs, gaps, shared packages, scheduled contribution |
+| `Architecture` | Module catalogue, blueprints, project plans |
+| `Research` | With-and-without comparisons and their results |
 | `Skill` | The agent skill shipped with the CLI |
 | `Security` | Signing keys, verification, rate limits, advisories |
 | `Site` | craftyseaotter.com |

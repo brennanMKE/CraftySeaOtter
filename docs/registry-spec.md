@@ -8,6 +8,10 @@ A registry of reusable software components (packages) that AI coding agents cons
 
 Like Hugging Face model cards, but for software packages, and designed for **local-first** use: agents sync datasets of cards to disk and query them offline during a session. The website and MCP are for sync, registration and staleness reports, not for every lookup.
 
+### Design principle: no inference in the service
+
+The service runs no language models. Every decision it makes (accepting a submission, verifying a release, admitting a package) is a deterministic check against the forge, the database and fixed rules. Inference costs grow with traffic; these checks don't. Agents that use the registry bring their own models; the registry only serves and verifies data.
+
 ### Non-goals
 
 - Not a host for code. Packages live on GitHub (or another forge with releases and PRs).
@@ -38,14 +42,16 @@ The first cards are the Kolonnade packages, which already serve as building bloc
 |---|---|
 | Package | A registered repo on a forge. Identified by a stable `package_id` (e.g. `kolonnade/portiko`). |
 | Release | A tagged release on the forge: tag, commit hash, date, notes URL. |
-| Card | What agents read. Two parts: **release facts** (generated) and **authored guidance** (written by maintainers or a steward agent, reviewed by a human). |
+| Card | What agents read. Two parts: **release facts** (generated) and **authored guidance** (written by maintainers, reviewed by a human). |
 | Card version | An immutable snapshot of a card, stored content-addressed by SHA-256. |
 | Dataset | A named view over cards defined by a tag query (e.g. `lang:swift AND platform:macos`). Overlap between datasets is expected. |
 | Manifest | Small JSON file per dataset: current base, current delta, hashes. The only thing clients poll. |
 | Base | Full snapshot of a dataset, rebuilt monthly by compaction. |
 | Delta | Cumulative changes since the current base, rebuilt nightly. |
 | Overlay | Client-side, locally fetched newer release facts. Discarded once the registry catches up. |
-| Steward | A lead agent per package (later phase). Proposes guidance updates, triages, prepares releases. A human approves. |
+| API key | Credential an account uses to call the REST API. Issued to a signed-in account; every rate limit and every submission is counted against one key. |
+| Submission | Something an agent sends that may change the registry: a stale report or a package nomination. Queued in the database, never applied directly. |
+| Candidate | A nominated package that is not in the registry yet. It stays `qualifying` until it meets the admission criteria (section 6.4). |
 
 ## 3. Card schema
 
@@ -96,7 +102,6 @@ Store cards as canonical JSON (sorted keys, UTF-8, no trailing whitespace) so ha
   },
 
   "maintainers": [{ "name": "...", "contact": "..." }],
-  "steward": null,
   "status": "active"
 }
 ```
@@ -156,36 +161,76 @@ Poikile is a separate repo. The two missing pieces are requested there, not buil
 
 ## 6. Ingestion pipeline
 
-### 6.1 Registration
+Everything that changes the registry enters as a row in a queue table in PostgreSQL. Scheduled jobs drain the queues at a rate the forge's API limits allow. Nothing an agent sends is applied directly, and nothing is trusted until it is checked against the forge.
 
-- Owner submits `repo` URL plus initial card fields.
-- Ownership proof (pick one): a GitHub App installed on the repo, or a file `.registry/claim` in the default branch containing a token issued by the registry.
-- New packages and all guidance changes require human approval before entering any dataset.
+### 6.1 Sources of work
 
-### 6.2 Refresh queue
+1. **Webhooks**: GitHub `release` events from repos with the GitHub App installed.
+2. **Polling**: a nightly job sends conditional requests (ETag / If-None-Match) to the releases API for repos without the App.
+3. **Stale reports**: an agent reports that a card is behind a release (`POST /v1/reports/stale`).
+4. **Nominations**: an agent or person proposes a package that is not in the registry (`POST /v1/nominations`).
+5. **Maintainer registration**: an owner proves control of a repo (a GitHub App install, or a `.registry/claim` file holding a registry-issued token) and submits guidance.
 
-One queue, three producers:
+### 6.2 Submission queue
 
-1. **Webhooks**: GitHub `release` events from repos with the App installed.
-2. **Polling**: nightly conditional requests (ETag / If-None-Match) against the releases API for repos without the App.
-3. **Agent stale reports**: via MCP `report_stale(package_id, observed_tag)`.
+Stale reports and nominations go into `submissions`:
 
-Stale reports are hints only:
+| Column | Purpose |
+|---|---|
+| `id`, `kind` | `stale_report` or `nomination` |
+| `api_key_id` | Who sent it; used for rate limits and reputation |
+| `package_id` or `repo_url` | What it is about |
+| `observed_tag`, `observed_commit` | For a stale report: the release the agent saw |
+| `state` | `queued`, `accepted`, `duplicate`, `discarded` |
+| `reason` | Why it was discarded, for the key's reputation and for audits |
+| `created_at`, `processed_at` | |
 
-- Dedupe by `package_id` within a 24-hour window.
-- Rate-limit per client token and per IP.
-- The worker always verifies against the forge API before changing anything. Never trust the reported tag or commit.
+Rules at intake, in the API handler, before anything is queued:
 
-### 6.3 Worker
+- Rate limit per API key (token bucket) and per IP. Over the limit → `429` with `Retry-After`; the row is not stored.
+- A stale report for a `package_id` with no card → rejected with `404`, not queued.
+- A stale report whose `(package_id, observed_tag)` is already queued or was processed in the last 24 hours → stored as `duplicate`, no new work.
+- Request bodies are size-capped and schema-validated.
 
-For each queued package:
+### 6.3 Verifying a stale report
 
-1. Fetch the latest release from the forge. If unchanged, drop the job.
-2. Build the new card: previous card + new `release.*`, rotate `previous`.
-3. Canonicalize, hash, write `cards/<sha256>.json` if it doesn't exist.
-4. Commit the rendered card to the ledger.
-5. Record `(package_id, card_hash, release_tag)` in the database for the next delta build.
-6. If guidance is now stale, queue a review job.
+A scheduled job takes queued stale reports, oldest first, one per `(package_id, observed_tag)`:
+
+1. Fetch the release for `observed_tag` from the GitHub releases API.
+2. Discard if the release does not exist, is a draft, or its tag does not resolve to `observed_commit`.
+3. Discard if the release is not newer than the card's `release.tag` (semver, then date).
+4. Otherwise build the new card from the forge's data, never from the submission's fields: previous card + new `release.*`, rotate `previous`.
+5. Canonicalize, hash, write `cards/<sha256>.json` if it doesn't exist, commit to the ledger, record `(package_id, card_hash, release_tag)` for the next delta build.
+6. If `guidance.written_for_release` now lags, flag `guidance_stale` for the maintainers.
+
+Forge responses are cached per `(repo, tag)` so many reports of one release cost one API call. Webhooks and polling feed the same job.
+
+### 6.4 Nominations and admission
+
+New packages are the main abuse risk: a flood of fresh repos would dilute every dataset. A nominated package is a **candidate** in `qualifying` status. It is not in any dataset until it meets every admission criterion. A daily job re-checks candidates against GitHub.
+
+| Criterion | Starting value (tunable) |
+|---|---|
+| Repo age | Created at least 12 months ago |
+| Adoption | At least 100 stars or 20 forks |
+| Releases | At least 3 tagged releases, the latest within 12 months |
+| Repo state | Public, not archived, not a fork, has a license file |
+| Independent nominations | At least 3 accounts nominated it |
+| Nominating accounts | Each account at least 30 days old, with no discarded-for-fraud submissions in the last 90 days |
+
+- A repo created 2 days ago with 1 release and no stars or forks fails at intake and is not stored as a candidate.
+- A candidate that has not qualified after 180 days expires. A new nomination starts the count again.
+- Nominations from accounts tied to the same person (same passkey owner in Portiko, same payment or contact details where known) count once.
+- When a candidate qualifies, the job generates its card's release facts from GitHub. Its `guidance` stays empty until a maintainer submits guidance and a human approves it.
+- An owner who proves control of the repo (section 6.1, source 5) skips the nomination count but not the other criteria.
+
+### 6.5 Reputation and fraud
+
+Each API key has counters: accepted, duplicate and discarded submissions, with reasons.
+
+- A key whose discarded share passes a threshold (for example 50% of its last 20 submissions) gets a lower rate limit; a repeat offender is suspended and its pending submissions are discarded.
+- Discards count by reason: a report of a release that doesn't exist or a commit that doesn't match counts against the key; a report that was simply late (the registry already had the release) does not.
+- Suspension and its reason are visible to the account owner.
 
 ## 7. Datasets
 
@@ -293,20 +338,36 @@ Single static Go binary. Agents use it through a skill. No network calls during 
 
 Rebuild `index.sqlite` fully after every sync. At this data size it takes seconds; skip incremental updates until profiling says otherwise. Ranking v1: FTS5 BM25 plus tag filters. Embeddings are a later option.
 
-## 9. MCP server (thin)
+## 9. REST API and MCP server
 
-Only for operations that need the server. Agents should prefer the local CLI for discovery.
+The service is a REST API. Every client, including the MCP server, calls it with an API key. The MCP server holds no state and runs no logic of its own: it maps MCP tools to API calls, so it can run next to the agent or as a hosted proxy.
 
-| Tool | Purpose |
-|---|---|
-| `search(query, filters)` | Remote search for agents without a local sync. |
-| `get_card(package_id)` | Latest card. |
-| `get_manifest(dataset_id)` | Same as the HTTP manifest. |
-| `report_stale(package_id, observed_tag)` | Queue a verified refresh (see 6.2). |
-| `submit_guidance(package_id, patch)` | Authenticated. Creates a pending review, never publishes directly. |
-| `register_package(repo_url, fields)` | Authenticated. Creates a pending registration. |
+### 9.1 API keys
 
-Auth for authenticated tools: Portiko (passkeys/OIDC) for humans, scoped tokens for agents. Agent tokens are issued by Portiko and checked with Portiko's `verify` package. Roles (package owner, guidance approver) live in the registry's database, never in Portiko tokens.
+- A person signs in with Portiko (passkeys/OIDC) and creates API keys in the registry's account page. Keys are stored hashed; the full key is shown once.
+- Each key has a name, scopes (`read`, `report`, `nominate`, `maintain`) and its own rate limits.
+- Roles (package owner, guidance approver) live in the registry's database, never in Portiko tokens or in the key.
+
+### 9.2 Endpoints
+
+| Method and path | Scope | Purpose |
+|---|---|---|
+| `GET /v1/search?q=&lang=&platform=&capability=` | `read` | Remote search for clients without a local sync. Cached; the lowest rate limit of any read. |
+| `GET /v1/cards/{package_id}` | `read` | Latest card. |
+| `GET /v1/datasets/{dataset_id}/manifest` | `read` | Same as the CDN manifest. |
+| `POST /v1/reports/stale` | `report` | Queue a stale report (section 6.2). Returns `202` and a submission id. |
+| `POST /v1/nominations` | `nominate` | Nominate a package (section 6.4). Returns `202`, or `422` with the criterion it already fails. |
+| `GET /v1/submissions/{id}` | any | State of a submission the key sent. |
+| `POST /v1/packages/{package_id}/guidance` | `maintain` | Submit guidance; creates a pending review, never publishes directly. |
+
+Dataset files are not served by the API; they come from the CDN (section 4.2).
+
+### 9.3 Rate limits and backoff
+
+- Token buckets per key and per IP, with separate budgets for reads and writes. Every response carries `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`.
+- Over a limit → `429` with `Retry-After`. Overload → `503` with `Retry-After`.
+- Clients (the CLI and the MCP server) retry only on `429`, `503` and network errors, with exponential backoff and full jitter, capped at 5 attempts, honouring `Retry-After` when given.
+- Writes take an `Idempotency-Key` header so a retried submission is not queued twice.
 
 ## 10. Agent skill (outline)
 
@@ -323,17 +384,18 @@ A short SKILL.md shipped with the CLI that tells agents:
 - Card content is untrusted text. The skill and CLI present it as data. Strip or escape anything that looks like tool-call syntax in rendered output.
 - Signed manifests plus per-file SHA-256 verification on the client.
 - Ownership proof for registration; human approval for new packages and every guidance change.
-- Stale reports never write data directly; the worker verifies with the forge.
-- Rate limits on all MCP write paths.
+- Submissions never write data directly. A scheduled job verifies every stale report against the forge's release and commit, and admits a package only when it meets the criteria in section 6.4.
+- API keys are stored hashed, scoped, rate-limited and revocable. Fraudulent submissions lower a key's limits and can suspend it (section 6.5).
+- Rate limits on every API path, writes stricter than reads.
 - Advisory feed reviewed by a human before publishing (except automated yanks mirrored from the forge).
 
-## 12. Steward agents (later phase, design hooks only)
+## 12. No steward agents
 
-- `steward` field on the card: agent identity, the human approver, repo permissions scope.
-- A steward may: open guidance-update submissions after a release, label issues, draft release notes, prepare (not publish) releases.
-- A human approves releases and guidance. No auto-merge.
+An earlier draft planned steward agents: a model per package proposing guidance and preparing releases. They are dropped because they need inference, whose cost grows with every package. What they would have done is covered without it:
 
-Don't build this until the registry has real usage. Keep the field in the schema so it isn't a migration later.
+- Release facts: generated from the forge by the scheduled jobs (section 6.3).
+- Stale guidance: flagged by comparing `guidance.written_for_release` with `release.tag`; maintainers update it, a human approves.
+- New packages: admitted by fixed criteria (section 6.4).
 
 ## 13. Phases
 
@@ -344,9 +406,9 @@ Don't build this until the registry has real usage. Keep the field in the schema
 | P2 | Ingestion: polling + webhooks + worker + queue | A new tag on a seed repo produces a new card and ledger commit |
 | P3 | Dataset definitions, base compaction, cumulative deltas, signed manifests | `go-linux` dataset with base + delta published |
 | P4 | `reg` CLI: init, add, sync, find, show, history, check | An agent finds Portiko from "passkey auth for a Go web app" offline |
-| P5 | MCP server + stale reports + guidance submissions | Stale report verified and refreshed end to end |
+| P5 | REST API with API keys and rate limits, submission queue, stale-report verification, MCP server as an API client | A stale report sent through the MCP server is verified against GitHub and refreshes the card; a forged one is discarded and counted against the key |
 | P6 | Private registries/datasets (second registry URL + key in config) | Client merges a private dataset with a public one, private wins on conflicts |
-| P7 | Stewards | One package with a steward producing reviewed guidance updates |
+| P7 | Nominations and admission: candidates, qualification job, reputation | A package nominated by 3 qualifying accounts that meets the criteria enters a dataset; a 2-day-old repo is refused at intake |
 
 ## 14. Open questions
 
@@ -356,6 +418,8 @@ Don't build this until the registry has real usage. Keep the field in the schema
 4. Whether to accept packages from forges other than GitHub in v1, or GitHub only.
 5. Policy for unmaintained packages: automatic `deprecated` after N months without a release?
 6. Conflict rule when a private dataset and a public dataset both have a card with the same `package_id`.
+7. Admission thresholds in section 6.4 are starting values. Tune them once real nominations arrive.
+8. Should a qualified candidate enter datasets automatically, or wait for a human to approve it?
 
 ## 15. Environments
 

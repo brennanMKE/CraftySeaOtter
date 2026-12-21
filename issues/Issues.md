@@ -315,9 +315,9 @@ Milestones follow the phases in `docs/registry-spec.md` section 13, plus M0 for 
 | P2 | Ingestion | A new tag on a seed repo produces a new card and ledger commit |
 | P3 | Datasets and distribution | `go-linux` dataset with base + delta published |
 | P4 | CLI | An agent finds Portiko from "passkey auth for a Go web app" offline |
-| P5 | MCP server and agent skill | Stale report verified and refreshed end to end |
+| P5 | REST API and MCP server | A stale report sent through the MCP server is verified against GitHub and refreshes the card; a forged one is discarded |
 | P6 | Private registries | Client merges a private dataset with a public one, private wins on conflicts |
-| P7 | Stewards | One package with a steward producing reviewed guidance updates |
+| P7 | Nominations and admission | A package nominated by 3 qualifying accounts that meets the criteria enters a dataset; a 2-day-old repo is refused |
 
 ### Picking order
 
@@ -344,13 +344,14 @@ Use these names in the `**Module**` row. Separate several with ` / `.
 | `Poikile` | Changes needed in the Poikile storage package (cross-project) |
 | `Cards` | Card schema, canonicalization, hashing, rendering |
 | `Ledger` | The `registry-ledger` git repo |
-| `Ingestion` | Registration, refresh queue, polling, webhooks, worker |
+| `Ingestion` | Registration, submission queue, polling, webhooks, verification jobs |
 | `Datasets` | Dataset definitions, base and delta builds, manifests, signing |
 | `CLI` | The client binary (`reg` placeholder) |
-| `MCP` | The MCP server |
+| `API` | The REST API: API keys, rate limits, endpoints |
+| `MCP` | The MCP server (a client of the API) |
+| `Admission` | Nominations, candidates, qualification, reputation |
 | `Skill` | The agent skill shipped with the CLI |
 | `Security` | Signing keys, verification, rate limits, advisories |
-| `Stewards` | Steward agents |
 | `Site` | craftyseaotter.com |
 
 Platform is `All` unless the issue is specific to one OS (`macOS`, `Linux`, `Windows`).

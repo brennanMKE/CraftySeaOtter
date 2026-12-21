@@ -147,7 +147,6 @@ The otter vocabulary is used where it helps people remember a concept, and plain
 | Local synced datasets | Pouch | Marketing, CLI status line (“3 datasets in your pouch”) |
 | Dataset | Dataset | Everywhere; no metaphor |
 | Community of maintainers | Raft | Community pages, contributor program |
-| Lead agent for a package | Steward | Everywhere; no metaphor |
 | CLI | `otter` | Docs and terminal (proposed) |
 
 In docs, schemas, APIs and error messages, always use the plain term. The card schema field is `card`, never `rock`.

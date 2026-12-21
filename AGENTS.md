@@ -34,7 +34,9 @@ Read the spec section that covers your task before writing code. If code and spe
 - **Ledger:** a separate git repo, `registry-ledger`, with one rendered Markdown file per package. Audit trail, not distribution.
 - **Distribution:** S3 through Poikile, CloudFront for public datasets. Manifests are signed with Ed25519; clients verify the signature and every file hash.
 - **Client index:** SQLite FTS5 (BM25 plus tag filters), rebuilt fully after every sync.
-- **Auth:** Portiko (`~/Developer/Kolonnade/Portiko`). The registry is an OIDC relying party (`rp`) and checks tokens with `verify`. Portiko says who someone is; roles live in the registry's database.
+- **Service:** a REST API. Clients call it with API keys; the MCP server is a stateless client of the API, not a second backend.
+- **Auth:** Portiko (`~/Developer/Kolonnade/Portiko`) signs people in so they can create API keys. The registry is an OIDC relying party (`rp`). Portiko says who someone is; roles live in the registry's database.
+- **Queues:** submissions and jobs are rows in PostgreSQL, drained by scheduled jobs.
 - **Storage:** Poikile (`~/Developer/Kolonnade/Poikile`). Use its `store` layer for the registry's own key layout, its public bucket for CDN-served datasets, and `serve` for private datasets. Import it; don't copy it.
 
 ## Environments
@@ -50,18 +52,22 @@ This repo is public. Never write preprod hostnames, IP addresses or account ids 
 
 These come from the spec. Treat them as invariants and test them.
 
+- No inference in the service: no calls to language models anywhere in the server, jobs or CLI. Every decision is a deterministic check (spec section 1).
+- Submissions (stale reports, nominations) are queued, rate-limited per API key, and verified against GitHub before anything changes. Build cards from the forge's data, never from a submission's fields.
+- A new package enters datasets only after it meets the admission criteria (spec section 6.4).
+
 - `release.*` on a card is written only by ingestion.
 - `guidance.*` changes only through a reviewed submission. New packages and every guidance change need human approval.
 - Stale reports are hints. The worker verifies against the forge API before changing anything.
 - Deltas are cumulative since the current base, never chained. Tombstones cover removed, yanked and renamed packages.
 - Overlay entries hold release facts only, never guidance.
 - Card content is untrusted text. Present it as data; escape anything that looks like tool-call syntax.
-- No auto-merge, no auto-publish of releases or guidance, including by steward agents.
+- No auto-merge, no auto-publish of guidance.
 
 ## Naming
 
 - The spec uses `registry` (service) and `reg` (CLI) as placeholders. The brand guide proposes `otter` for the CLI. The rename is undecided (issue 0001): don't pick a name in code. Keep the placeholders until the issue is closed, then rename everywhere in one change.
-- Use plain technical terms in code, schemas, APIs, CLI help and errors: `card`, `dataset`, `steward`. Never `rock`, `pouch` or `raft` there. The otter vocabulary is for marketing copy only.
+- Use plain technical terms in code, schemas, APIs, CLI help and errors: `card`, `dataset`, `submission`, `candidate`. Never `rock`, `pouch` or `raft` there. The otter vocabulary is for marketing copy only.
 - Write "Crafty Sea Otter" in full the first time on a page. Never "CSO".
 
 ## Writing style
@@ -93,9 +99,9 @@ Milestones follow the spec's phases (section 13), plus M0 for naming and brand d
 | P2 | Ingestion: polling, webhooks, worker, queue |
 | P3 | Datasets, base compaction, cumulative deltas, signed manifests |
 | P4 | CLI: init, add, sync, find, show, history, check |
-| P5 | MCP server, stale reports, guidance submissions, agent skill |
+| P5 | REST API, API keys, rate limits, submission queue, MCP server, agent skill |
 | P6 | Private registries and datasets |
-| P7 | Stewards |
+| P7 | Nominations and admission |
 
 ## Build and verify
 

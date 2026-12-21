@@ -1,0 +1,18 @@
+extract-cards-1 build 0 12/12 loc 90 out 9431 $0.24 s 76 ['SwiftSoup'] FAIL [] success 5
+extract-cards-2 build 0 12/12 loc 113 out 12190 $0.28 s 91 ['SwiftSoup'] FAIL [] success 6
+extract-cards-3 build 0 12/12 loc 74 out 7151 $0.20 s 66 ['SwiftSoup'] FAIL [] success 5
+extract-none-1 build 0 12/12 loc 150 out 8070 $0.20 s 68 ['SwiftSoup'] FAIL [] success 5
+extract-none-2 build 0 12/12 loc 187 out 13610 $0.27 s 96 ['SwiftSoup'] FAIL [] success 6
+extract-none-3 build 0 12/12 loc 167 out 6615 $0.14 s 55 ['SwiftSoup'] FAIL [] success 2
+feeds-cards-1 build 0 12/12 loc 427 out 27221 $0.58 s 171 ['XMLParser'] FAIL [] success 8
+feeds-cards-2 build 0 12/12 loc 368 out 25304 $0.62 s 171 ['SwiftSoup', 'XMLParser'] FAIL [] success 9
+feeds-cards-3 build 0 12/12 loc 413 out 27009 $0.69 s 195 ['XMLParser'] FAIL [] success 9
+feeds-none-1 build 0 12/12 loc 479 out 38394 $0.71 s 220 ['XMLParser'] FAIL [] success 4
+feeds-none-2 build 0 12/12 loc 531 out 33029 $0.53 s 180 ['XMLParser', 'NSRegularExpression'] FAIL [] success 3
+feeds-none-3 build 0 12/12 loc 571 out 35747 $0.57 s 192 ['FeedKit', 'XMLParser', 'NSRegularExpression'] FAIL [] success 3
+vault-cards-1 build 0 10/10 loc 130 out 9090 $0.19 s 58 ['CryptoKit', 'CommonCrypto'] FAIL [] success 4
+vault-cards-2 build 0 10/10 loc 117 out 10076 $0.20 s 65 ['CryptoKit', 'CommonCrypto'] FAIL [] success 4
+vault-cards-3 build 0 10/10 loc 110 out 8584 $0.18 s 58 ['CryptoKit', 'CommonCrypto'] FAIL [] success 4
+vault-none-1 build 0 10/10 loc 116 out 8728 $0.17 s 54 ['CryptoKit', 'CommonCrypto'] FAIL [] success 4
+vault-none-2 build 0 10/10 loc 113 out 8893 $0.17 s 55 ['CryptoKit', 'CommonCrypto'] FAIL [] success 5
+vault-none-3 build 0 10/10 loc 110 out 10775 $0.21 s 75 ['CryptoKit', 'CommonCrypto'] FAIL [] success 6

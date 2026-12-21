@@ -24,6 +24,7 @@ Design phase. No code yet. The repo holds the spec, the brand guide and the issu
 | `docs/architecture-guide.md` | Modular design explained for non-engineers, as building a house. Plain language; keep it in step with spec 3.5. |
 | `docs/brand-guide.md` | Name, voice, mascot, palette, typography, vocabulary, domains, open brand decisions. |
 | `docs/design-system.md` | Design tokens (light, dark, terminal), fonts, components, logo rules, Otto's character sheet and image prompts. Use it for any page or CLI color output. |
+| `research/` | With-and-without comparisons (E0): tasks, cards, hidden tests and results, failures included. |
 | `issues/` | Issue tracker: one `NNNN.md` per issue. Workflow and milestones in `issues/Issues.md`. |
 | `README.md` | Public summary. Keep it in step with the docs. |
 

@@ -15,6 +15,15 @@ Like Hugging Face model cards, but for software packages, and designed for **loc
 - Not a replacement for package managers (Go modules, SwiftPM, Cargo, npm, NuGet). Cards point to them.
 - Cards do not duplicate the README or AGENTS.md. Agents follow links to the repo for depth.
 
+### Building blocks
+
+The registry runs on two Kolonnade packages of its own:
+
+- **Portiko** for sign-in. Humans sign in with passkeys at the Portiko provider; the registry is an OIDC relying party (`rp`) and checks agent and API tokens with `verify`. Portiko answers who someone is; the registry decides what they may do (who may approve guidance, who owns a package).
+- **Poikile** for asset storage: cards, dataset archives, manifests and the advisory feed on S3, with public objects read straight from S3 or the CDN.
+
+See section 15 for where they run.
+
 ### Seed content
 
 The first cards are the Kolonnade packages, which already serve as building blocks for several apps:
@@ -131,12 +140,19 @@ keys/registry-signing.pub
 
 ## 5. Poikile changes (prerequisite)
 
-1. Accept arbitrary content types with an allowlist per bucket (JSON, Markdown, `application/zstd`, tar).
-2. Skip the image pipeline (re-encoding, derivatives, metadata stripping) for non-image types.
-3. Support caller-chosen content-addressed keys and reject overwrites of immutable keys.
-4. Per-object cache-control metadata.
-5. Allow a bucket or prefix to be marked public so it can sit behind a CDN, while private prefixes keep the resolver-based auth.
-6. Integrity: store and return SHA-256 for every object.
+What the registry needs from Poikile, and where Poikile stands (checked Dec 20, 2026, Poikile milestone 1):
+
+| Need | Status |
+|---|---|
+| Arbitrary content types with app-set limits (JSON, Markdown, `application/zstd`, tar) | Done: `upload.Limits.AnyContentType`, `process.FileOptions.Allow` |
+| Skip the image pipeline for non-image types | Done: `process.StoreFile` copies files unchanged |
+| Caller-chosen keys | Done at the `store` layer: `store.Provider.Put(bucket, key, ...)`. The registry writes its own layout (section 4.2) through `store`, not through `StoreFile`'s `files/<assetID>/file` layout. |
+| Per-object cache-control | Done: `store.ObjectInfo.CacheControl`; `process.PublicCacheControl` for immutable public objects |
+| Public prefixes behind a CDN, private stays resolver-authorized | Done: public bucket with `bucket.Template.PublicPrefixes`, `store.PublicURLer`, CDN purge on unpublish |
+| Reject overwrites of immutable keys | **Missing.** Needs a create-only put (S3 conditional write, `If-None-Match: *`) in all three providers and in `assettest`. |
+| Store and return SHA-256 for every object | **Missing.** Needs a SHA-256 in `ObjectInfo`, stored with the object (S3 checksum) and returned on `Get`. |
+
+Poikile is a separate repo. The two missing pieces are requested there, not built here.
 
 ## 6. Ingestion pipeline
 
@@ -290,7 +306,7 @@ Only for operations that need the server. Agents should prefer the local CLI for
 | `submit_guidance(package_id, patch)` | Authenticated. Creates a pending review, never publishes directly. |
 | `register_package(repo_url, fields)` | Authenticated. Creates a pending registration. |
 
-Auth for authenticated tools: Portiko (passkeys/OIDC) for humans, scoped tokens for agents.
+Auth for authenticated tools: Portiko (passkeys/OIDC) for humans, scoped tokens for agents. Agent tokens are issued by Portiko and checked with Portiko's `verify` package. Roles (package owner, guidance approver) live in the registry's database, never in Portiko tokens.
 
 ## 10. Agent skill (outline)
 
@@ -334,9 +350,24 @@ Don't build this until the registry has real usage. Keep the field in the schema
 
 ## 14. Open questions
 
-1. Name and domain.
+1. Name and domain (preprod runs on unpublished hostnames until then; see section 15).
 2. Rate-limit budgets for forge polling as the package count grows (GitHub App installation tokens vs. a single token).
 3. Ranking signals beyond text match (release recency, number of datasets, dependents).
 4. Whether to accept packages from forges other than GitHub in v1, or GitHub only.
 5. Policy for unmaintained packages: automatic `deprecated` after N months without a release?
 6. Conflict rule when a private dataset and a public dataset both have a card with the same `package_id`.
+
+## 15. Environments
+
+Hostnames for preprod are deliberately kept out of this repo, which is public. They live in deployment config and with the operator. Code reads the registry URL, OIDC issuer URL and CDN URL from config.
+
+### Preprod (now)
+
+- The registry (site, MCP server, registration and review UI, ingestion webhooks) runs on a single AWS EC2 host.
+- Sign-in uses an existing Portiko provider. The registry is registered there as an OIDC client.
+- Public dataset objects are served from S3 through a CDN, not through the host (section 4.2).
+- The manifest signing key for preprod is a preprod key. Clients pinned to it must not trust prod manifests, and the reverse.
+
+### Prod (later)
+
+Moves to its own domain once one is chosen (brand guide: `craftyseaotter.com` for people, a short API domain for agents and the CLI). Prod gets its own signing key, buckets and OIDC client registration. Nothing from preprod carries over except card content, which is re-ingested.

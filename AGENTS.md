@@ -34,7 +34,17 @@ Read the spec section that covers your task before writing code. If code and spe
 - **Ledger:** a separate git repo, `registry-ledger`, with one rendered Markdown file per package. Audit trail, not distribution.
 - **Distribution:** S3 through Poikile, CloudFront for public datasets. Manifests are signed with Ed25519; clients verify the signature and every file hash.
 - **Client index:** SQLite FTS5 (BM25 plus tag filters), rebuilt fully after every sync.
-- **Auth:** Portiko (passkeys/OIDC) for humans, scoped tokens for agents.
+- **Auth:** Portiko (`~/Developer/Kolonnade/Portiko`). The registry is an OIDC relying party (`rp`) and checks tokens with `verify`. Portiko says who someone is; roles live in the registry's database.
+- **Storage:** Poikile (`~/Developer/Kolonnade/Poikile`). Use its `store` layer for the registry's own key layout, its public bucket for CDN-served datasets, and `serve` for private datasets. Import it; don't copy it.
+
+## Environments
+
+| Environment | Hosts | Notes |
+| --- | --- | --- |
+| Preprod (now) | Not published | Single AWS EC2 host; sign-in through an existing Portiko provider. Dataset bytes come from S3 and a CDN, not the host. |
+| Prod (later) | Own domain, once chosen | Separate signing key, buckets and OIDC client. |
+
+This repo is public. Never write preprod hostnames, IP addresses or account ids into code, docs, issues or commit messages. Read the registry URL, issuer URL and CDN URL from config. Ask Brennan if you need the values. Details in spec section 15.
 
 ## Rules that must hold in code
 
@@ -62,7 +72,7 @@ These come from the spec. Treat them as invariants and test them.
 
 ## Project boundaries
 
-- **Poikile, Portiko and Kampanile** are separate Kolonnade projects. Phase P0 needs changes in Poikile (spec section 5). Don't edit those repos from here: file an issue in this tracker and send a request to Dumont (see the global agent instructions).
+- **Poikile, Portiko and Kampanile** are separate Kolonnade projects. Phase P0 needs two more changes in Poikile (spec section 5: create-only puts and SHA-256). Registering the OIDC client and deploying to the EC2 host also cross the boundary. Don't edit those repos from here: file an issue in this tracker and send a request to Dumont (see the global agent instructions).
 - **Domain registration, handle claims, trademark checks** are Brennan's decisions. Track them as issues; don't act on them.
 
 ## Issues and milestones

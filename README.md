@@ -25,7 +25,11 @@ Design phase. No code yet. The first cards will be the Kolonnade packages: Porti
 
 The spec uses `registry` and `reg` as placeholder names. The brand guide proposes `otter` for the CLI; the rename is still an open decision.
 
-## Domains
+## Built on
 
-- craftyseaotter.com: site and docs (planned)
-- otterrock.dev: registry and manifest URLs for agents and the CLI (proposed)
+- [Portiko](https://github.com/Kolonnade/Portiko): passkey sign-in (OIDC)
+- [Poikile](https://github.com/Kolonnade/Poikile): asset storage on S3
+
+## Environments
+
+A preprod environment runs now; its hostnames are not published. Prod moves to its own domain later. Candidates: craftyseaotter.com for the site and docs, otterrock.dev for registry and manifest URLs.

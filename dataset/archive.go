@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -95,8 +96,12 @@ func pack(order []string, a archive) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-// unpack reads an archive into memory. It accepts only regular files named in
-// allowed, or cards named by the hash of their bytes, each at most once. It
+// futureRE matches names that a later version may add at the archive's root.
+var futureRE = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,63}\.(jsonl|yaml)$`)
+
+// unpack reads an archive into memory. It keeps only regular files named in
+// allowed and cards named by the hash of their bytes, each at most once. It
+// skips other .jsonl and .yaml files at the root and refuses anything else. It
 // never writes to disk, so no name in an archive can become a path.
 func unpack(r io.Reader, allowed []string, lim limits) (*archive, error) {
 	zr, err := zstd.NewReader(r, zstd.WithDecoderConcurrency(1), zstd.WithDecoderMaxWindow(4*windowSize))
@@ -132,6 +137,11 @@ func unpack(r io.Reader, allowed []string, lim limits) (*archive, error) {
 				return nil, corrupt("more than %d cards", lim.cards)
 			}
 		} else if !slices.Contains(allowed, h.Name) {
+			// A newer registry may add a file; skipping it still counts
+			// against the unpacked limit.
+			if futureRE.MatchString(h.Name) && h.Name != IndexFile && h.Name != changesFile {
+				continue
+			}
 			return nil, corrupt("unexpected name %.100q", h.Name)
 		}
 		if h.Size > limit {

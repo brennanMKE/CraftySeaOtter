@@ -600,7 +600,9 @@ delta/<base_id>-<seq>.tar.zst
 {"op":"tombstone","package_id":"someone/oldlib","status":"removed","reason":"repo deleted"}
 ```
 
-Tombstones cover removed, yanked and renamed packages so local copies stop recommending them.
+Tombstones cover removed, yanked and renamed packages so local copies stop recommending them. The status `unlisted` means the card is fine but no longer matches this dataset's query.
+
+A client skips `.jsonl` and `.yaml` files it doesn't know at the root of an archive, so a file can be added without breaking older clients. It refuses any other unexpected name.
 
 ### 7.4 Expedited deltas
 
@@ -625,7 +627,7 @@ Sign manifests with an Ed25519 key (minisign-compatible format is fine). The cli
 
 - File locations are `path`s relative to the root of the dataset tree, never absolute URLs, so the same signed manifest works from the CDN or a company relay (section 7.6).
 - `serial` increases with every manifest the registry signs, across all datasets. The client stores the highest serial it has accepted per dataset and refuses an older one, so nobody can roll a client back to an earlier dataset.
-- `expires_at` is 7 days after `generated_at`; the nightly build re-signs every manifest even when nothing changed. A client warns when the newest manifest it can get has expired, so a relay that stops updating is noticed within a week.
+- `expires_at` is 7 days after `generated_at`; the nightly build re-signs every manifest even when nothing changed. A client never installs from an expired manifest. It keeps using the data it already has, marks it stale and warns, so a relay that stops updating is noticed within a week.
 
 ### 7.6 Company relays and private registries
 

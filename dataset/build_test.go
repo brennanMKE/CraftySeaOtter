@@ -213,6 +213,12 @@ func TestHostileArchives(t *testing.T) {
 	if _, err := ReadBase(bytes.NewReader(rawArchive(t, "", index, good))); err != nil {
 		t.Fatal(err)
 	}
+	future := rawArchive(t, "", index, good, file("someday.jsonl", "{}"))
+	if s, err := ReadBase(bytes.NewReader(future)); err != nil {
+		t.Errorf("a file from a newer registry: %v", err)
+	} else if b := must(s.Base())(t); bytes.Contains(b, []byte("someday")) {
+		t.Error("the unknown file was kept")
+	}
 	typed := func(typ byte, name, link string) entry {
 		return entry{Header: tar.Header{Typeflag: typ, Name: name, Linkname: link}}
 	}
@@ -239,6 +245,7 @@ func TestHostileArchives(t *testing.T) {
 		"oversized card":    rawArchive(t, "", index, file(CardPath(hashHex([]byte(big))), big)),
 		"oversized file":    rawArchive(t, "", index, good, file(GapsFile, strings.Repeat("\n", 33<<10))),
 		"bomb":              rawArchive(t, "", index, good, file(GapsFile, strings.Repeat("\n", 30<<10)), file(SharedFile, strings.Repeat("\n", 30<<10)), file(SurveysFile, strings.Repeat("\n", 30<<10))),
+		"unknown bomb":      rawArchive(t, "", index, good, file("someday.jsonl", strings.Repeat("\n", 65<<10))),
 		"bomb after end":    rawArchive(t, strings.Repeat("\x00", 1<<20), index, good),
 		"trailing data":     rawArchive(t, "x", index, good),
 		"too many cards":    rawArchive(t, "", index, good, file(CardPath(hashHex(raw2)), string(raw2))),

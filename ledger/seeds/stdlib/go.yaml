@@ -6,11 +6,321 @@
 # link. Every public package in the toolchain's API files belongs here; the
 # generator reports the ones that are missing.
 #
-# Packages are grouped by the module of spec section 3.3 they serve first; "other"
-# holds the rest.
+# guidance needs a check: a Go test below builtin/checks/go that fails when a claim
+# stops being true.
+#
+# Packages are grouped by the module of spec section 3.3 they serve first: the one
+# their first keyword belongs to.
 lang: go
 modules:
-  auth:
+  storage:
+    - name: archive/tar
+      keywords: [compression, files]
+    - name: archive/zip
+      keywords: [compression, files]
+      guidance:
+        check: builtin/checks/go/zip
+        use_when:
+          - "Packing a directory tree: Writer.AddFS keeps the relative paths and compresses"
+        pitfalls:
+          - "Entry names such as ../evil are returned unchanged and without an error. Extract through os.Root (os.OpenRoot), not filepath.Join"
+          - "Nothing limits unpacked size. Before opening anything, add up UncompressedSize64 over all entries and refuse too large a total; the reader does stop an entry that exceeds its declared size"
+          - "CreateHeader stores without compression unless Method is zip.Deflate, and FileInfoHeader sets only the base name. Set both Name and Method"
+    - name: bufio
+      keywords: [files]
+      summary: "Buffered readers, writers and line or token scanners on top of io.Reader and io.Writer."
+    - name: compress/bzip2
+      keywords: [compression]
+    - name: compress/flate
+      keywords: [compression]
+    - name: compress/gzip
+      keywords: [compression]
+    - name: compress/lzw
+      keywords: [compression]
+    - name: compress/zlib
+      keywords: [compression]
+    - name: embed
+      keywords: [files]
+      guidance:
+        check: builtin/checks/go/embed
+        pitfalls:
+          - "//go:embed dir skips files and directories that start with _ or . (such as _app from a web build) without an error. Write //go:embed all:dir"
+          - "Embedded files have no modification time, so http.FileServerFS sends no Last-Modified or ETag and browsers download them again. Set an ETag, such as a content hash, before calling it"
+    - name: io
+      keywords: [files]
+    - name: io/fs
+      keywords: [files]
+    - name: io/ioutil
+      keywords: [files]
+    - name: mime/multipart
+      keywords: [uploads, encoding]
+    - name: os
+      keywords: [files, environment]
+      guidance:
+        check: builtin/checks/go/os
+        use_when:
+          - "Opening files by names from users or archives: os.Root (os.OpenRoot) refuses .. and symbolic links that leave the directory, for reading and writing"
+        pitfalls:
+          - "WriteFile applies perm only when it creates the file: writing a secret with 0600 over a 0644 file leaves it readable. Chmod it, or replace the file"
+          - "WriteFile truncates in place, so readers and crashes see partial files. Write to os.CreateTemp in the same directory, Sync, Close, then Rename. CreateTemp uses mode 0600: Chmod first if others must read it"
+          - "os.DirFS and http.Dir follow symbolic links out of the directory. Use Root.FS()"
+    - name: path
+      keywords: [files]
+    - name: path/filepath
+      keywords: [files]
+  networking:
+    - name: net
+      keywords: [networking, sockets, dns]
+    - name: net/http
+      keywords: [networking, http-server, http-client, routing]
+      guidance:
+        check: builtin/checks/go/http
+        use_when:
+          - "Protecting cookie-authenticated forms from CSRF without tokens: wrap the handler with http.NewCrossOriginProtection().Handler (Go 1.25). It checks unsafe methods only, so GET must not change state"
+        pitfalls:
+          - "On a redirect to another host the client drops Authorization but still sends custom headers such as X-Api-Key. Refuse other hosts in CheckRedirect"
+          - "ParseMultipartForm(n) limits memory, not the upload; the rest goes to temporary files. Wrap r.Body with http.MaxBytesReader first"
+          - "ListenAndServe returns as soon as Shutdown is called, so main must wait for Shutdown itself to return. Shutdown doesn't cancel r.Context(): tell event streams and other long handlers to stop, or it waits for them"
+          - "Server.WriteTimeout and Client.Timeout cover the whole body and cut off long downloads and event streams. In such a handler, extend the deadline with http.NewResponseController(w).SetWriteDeadline"
+          - "FileServer with http.Dir serves dotfiles such as .env and lists directories. Serve a directory with only public files, or wrap the FileSystem to refuse them"
+    - name: net/http/cgi
+      keywords: [http-server]
+    - name: net/http/cookiejar
+      keywords: [http-client]
+    - name: net/http/fcgi
+      keywords: [http-server]
+    - name: net/http/httptrace
+      keywords: [http-client, tracing]
+    - name: net/http/httputil
+      keywords: [http-server, http-client]
+    - name: net/netip
+      keywords: [sockets]
+    - name: net/rpc
+      keywords: [rpc]
+    - name: net/rpc/jsonrpc
+      keywords: [rpc, json]
+    - name: net/textproto
+      keywords: [networking, parsing]
+    - name: net/url
+      keywords: [networking, parsing]
+      guidance:
+        check: builtin/checks/go/url
+        pitfalls:
+          - "Parse accepts almost any text: example.com/a has no host and localhost:8080 has the scheme localhost. To validate, require scheme http or https and a non-empty Hostname()"
+          - "An empty Host doesn't make a redirect target local: Parse reports none for /\\evil.example and ///evil.example, which browsers open as another site. Require one leading / and refuse // and any backslash"
+          - "JoinPath expects escaped text: a/b adds two segments, ../x climbs, and 50% is dropped without an error. Pass url.PathEscape(id), and refuse . and .., which PathEscape leaves alone"
+          - "Query() drops malformed pairs such as q=100% without an error. Use url.ParseQuery(u.RawQuery) to detect them"
+  persistence:
+    - name: database/sql
+      keywords: [sql]
+      guidance:
+        check: builtin/checks/go/sql
+        pitfalls:
+          - "With SQLite, :memory: is a separate empty database on every pooled connection (no such table). Call SetMaxOpenConns(1)"
+          - "A PRAGMA or SET run with db.Exec affects one pooled connection. Put it in the DSN so that each connection gets it; in modernc.org/sqlite that is ?_pragma=foreign_keys(1)"
+          - "With SetMaxOpenConns(1), using db while rows are open or a transaction is running blocks forever. Close rows first, and use tx for everything inside a transaction"
+          - "In SQLite's WAL mode, a transaction that reads and then writes fails at once with database is locked if another connection wrote in between; busy_timeout doesn't help. Begin with a write lock: _txlock=immediate in modernc.org/sqlite"
+    - name: database/sql/driver
+      keywords: [sql]
+  notifications:
+    - name: net/mail
+      keywords: [email, parsing]
+    - name: net/smtp
+      keywords: [email]
+      guidance:
+        check: builtin/checks/go/smtp
+        pitfalls:
+          - "SendMail doesn't check the message, so a line break in a subject or name adds headers. Encode header text with mime.QEncoding.Encode or refuse CR and LF"
+          - "With implicit TLS (usually port 465) the client waits forever for a greeting. Connect with tls.Dial, set a deadline on the connection and pass it to smtp.NewClient"
+          - "Without auth, SendMail sends in plain text and reports no error if the server doesn't offer STARTTLS. To require encryption, use smtp.Client and call StartTLS yourself"
+  queue:
+    - name: context
+      keywords: [concurrency]
+    - name: sync
+      keywords: [concurrency]
+    - name: sync/atomic
+      keywords: [concurrency]
+  logging:
+    - name: debug/buildinfo
+      keywords: [diagnostics, versioning]
+    - name: debug/dwarf
+      keywords: [diagnostics]
+      summary: "Reads DWARF debugging information from executable files."
+    - name: debug/elf
+      keywords: [diagnostics]
+    - name: debug/gosym
+      keywords: [diagnostics]
+    - name: debug/macho
+      keywords: [diagnostics]
+    - name: debug/pe
+      keywords: [diagnostics]
+    - name: debug/plan9obj
+      keywords: [diagnostics]
+    - name: expvar
+      keywords: [metrics]
+    - name: log
+      keywords: [logging]
+    - name: log/slog
+      keywords: [logging, structured-logging]
+      guidance:
+        check: builtin/checks/go/slog
+        pitfalls:
+          - "LogValue redacts only a value logged directly. Inside a struct field it isn't called and the secret is printed. Give secret types String and MarshalText methods as well"
+          - "TextHandler prints fields tagged json:\"-\"; only JSONHandler honors the tag. Log chosen fields, not whole structs"
+          - "A wrapper that embeds slog.Handler and overrides only Handle stops working after logger.With or WithGroup. Override WithAttrs and WithGroup too, and wrap what they return"
+    - name: log/syslog
+      keywords: [logging]
+    - name: net/http/pprof
+      keywords: [diagnostics, http-server]
+    - name: runtime/metrics
+      keywords: [metrics]
+    - name: runtime/pprof
+      keywords: [diagnostics]
+    - name: runtime/trace
+      keywords: [tracing, diagnostics]
+  search:
+    - name: index/suffixarray
+      keywords: [search, text]
+  ui:
+    - name: image
+      keywords: [images]
+    - name: image/color
+      keywords: [images]
+    - name: image/color/palette
+      keywords: [images]
+    - name: image/draw
+      keywords: [images]
+    - name: image/gif
+      keywords: [images]
+    - name: image/jpeg
+      keywords: [images]
+      guidance:
+        check: builtin/checks/go/jpeg
+        pitfalls:
+          - "Decode ignores the EXIF orientation and Encode drops it, so resized phone photos come out sideways. Read tag 0x0112 from the original bytes and rotate the pixels"
+          - "Encoding an image with transparency turns transparent pixels black. First draw it with draw.Over onto an opaque background"
+          - "A small file can decode to a very large image. Check width times height from image.DecodeConfig before you call Decode"
+    - name: image/png
+      keywords: [images]
+  cli:
+    - name: flag
+      keywords: [arguments]
+    - name: os/exec
+      keywords: [subprocess]
+      guidance:
+        check: builtin/checks/go/exec
+        pitfalls:
+          - "CommandContext kills only the process itself. If its children hold the output pipe, Output and Wait hang past the timeout. Set cmd.WaitDelay; to end the children too, start a process group (Setpgid) and kill it in cmd.Cancel"
+          - "After a timeout the error is signal: killed, and errors.Is(err, context.DeadlineExceeded) is false. Check ctx.Err()"
+          - "PATH in cmd.Env doesn't affect which program is found; the parent's PATH does. Pass a full path"
+    - name: text/tabwriter
+      keywords: [terminal-styling, text]
+  content:
+    - name: encoding
+      keywords: [encoding, serialization]
+    - name: encoding/ascii85
+      keywords: [encoding]
+    - name: encoding/asn1
+      keywords: [serialization, certificates]
+    - name: encoding/base32
+      keywords: [encoding]
+    - name: encoding/base64
+      keywords: [encoding]
+    - name: encoding/binary
+      keywords: [serialization, encoding]
+    - name: encoding/csv
+      keywords: [csv]
+    - name: encoding/gob
+      keywords: [serialization]
+    - name: encoding/hex
+      keywords: [encoding]
+    - name: encoding/json
+      keywords: [json]
+      guidance:
+        check: builtin/checks/go/json
+        alternatives:
+          - "stdlib:go/encoding/json/v2 for untrusted input: it refuses duplicate names and trailing data, and matches names exactly"
+        pitfalls:
+          - "Names match in any case and the last duplicate wins: {\"role\":\"user\",\"ROLE\":\"admin\"} gives admin. A check by another parser can be bypassed"
+          - "Decoder.Decode reads one value and ignores what follows. For a request body, decode again and require io.EOF"
+          - "Unmarshal keeps old values of fields missing from the input, also in elements of a reused slice. Decode into a new variable each time"
+    - name: encoding/json/jsontext
+      keywords: [json, parsing]
+    - name: encoding/json/v2
+      keywords: [json]
+      guidance:
+        check: builtin/checks/go/jsonv2
+        pitfalls:
+          - "Names are case-sensitive: a field Name without a tag stays empty for {\"name\":...}, without an error, where v1 filled it. Add json tags"
+          - "omitempty no longer drops 0 or false, only empty strings, arrays, objects and null. Use omitzero"
+          - "<, > and & aren't escaped, so output inside a script element can close it. Pass jsontext.EscapeForHTML(true) from stdlib:go/encoding/json/jsontext"
+          - "Map keys come out in random order. Pass json.Deterministic(true) if you hash, sign or compare the output"
+          - "UnmarshalRead reads until EOF, so it blocks on an open stream and refuses a second value. For streams use UnmarshalDecode with a jsontext.Decoder"
+    - name: encoding/pem
+      keywords: [encoding, certificates]
+    - name: encoding/xml
+      keywords: [xml, parsing]
+      guidance:
+        check: builtin/checks/go/xml
+        pitfalls:
+          - "A tag without a namespace matches every namespace: in RSS, media:title replaces title and atom:link empties link. Decode into a slice of structs with XMLName and take the element with an empty Space"
+          - "Input declared as anything but UTF-8 fails unless Decoder.CharsetReader is set"
+          - "HTML entities such as &nbsp; and a bare & fail the whole document. For feeds and other loose input, use a Decoder with Entity = xml.HTMLEntity and Strict = false"
+    - name: go/ast
+      keywords: [source-code]
+    - name: go/build
+      keywords: [source-code]
+    - name: go/build/constraint
+      keywords: [source-code, parsing]
+    - name: go/constant
+      keywords: [source-code]
+    - name: go/doc
+      keywords: [source-code]
+    - name: go/doc/comment
+      keywords: [source-code, parsing]
+      summary: "Parses and reformats Go doc comments."
+    - name: go/format
+      keywords: [source-code]
+    - name: go/importer
+      keywords: [source-code]
+    - name: go/parser
+      keywords: [source-code, parsing]
+    - name: go/printer
+      keywords: [source-code]
+    - name: go/scanner
+      keywords: [source-code, parsing]
+    - name: go/token
+      keywords: [source-code]
+    - name: go/types
+      keywords: [source-code]
+    - name: go/version
+      keywords: [source-code, versioning]
+    - name: html
+      keywords: [html]
+    - name: html/template
+      keywords: [templates, html, web-ui]
+      guidance:
+        check: builtin/checks/go/htmltemplate
+        pitfalls:
+          - "Only standard on* attributes are escaped as script. Values in @click, x-on:, x-data or hx-vals can inject code. Put the value in a data- attribute and read it from there"
+          - "Values in hx-get and similar attributes aren't URL-escaped as in href, so & adds parameters. Use {{urlquery .}}"
+          - "In href, URLs other than http, https and mailto (tel:, sms:, app links) become #ZgotmplZ without an error. Write the scheme in the template, or convert a URL you built yourself to template.URL"
+          - "If Execute fails halfway while writing to the ResponseWriter, the client gets status 200 and part of a page. Execute into a bytes.Buffer first"
+    - name: mime
+      keywords: [encoding]
+    - name: mime/quotedprintable
+      keywords: [encoding, email]
+    - name: regexp
+      keywords: [regex]
+    - name: regexp/syntax
+      keywords: [regex, parsing]
+    - name: text/scanner
+      keywords: [parsing, text]
+    - name: text/template
+      keywords: [templates]
+    - name: text/template/parse
+      keywords: [templates, parsing]
+  crypto:
     - name: crypto
       keywords: [crypto]
     - name: crypto/aes
@@ -46,7 +356,7 @@ modules:
     - name: crypto/mlkem/mlkemtest
       keywords: [crypto, testing]
     - name: crypto/pbkdf2
-      keywords: [auth, crypto, passwords]
+      keywords: [crypto, passwords]
     - name: crypto/rand
       keywords: [crypto, random]
     - name: crypto/rc4
@@ -64,213 +374,11 @@ modules:
     - name: crypto/subtle
       keywords: [crypto]
     - name: crypto/tls
-      keywords: [networking, crypto, tls, certificates]
+      keywords: [tls, certificates, networking]
     - name: crypto/x509
-      keywords: [crypto, certificates, tls]
+      keywords: [certificates, tls]
     - name: crypto/x509/pkix
-      keywords: [crypto, certificates]
-  storage:
-    - name: archive/tar
-      keywords: [archive, files]
-    - name: archive/zip
-      keywords: [archive, compression, files]
-    - name: bufio
-      keywords: [io]
-      summary: "Buffered readers, writers and line or token scanners on top of io.Reader and io.Writer."
-    - name: compress/bzip2
-      keywords: [compression]
-    - name: compress/flate
-      keywords: [compression]
-    - name: compress/gzip
-      keywords: [compression]
-    - name: compress/lzw
-      keywords: [compression]
-    - name: compress/zlib
-      keywords: [compression]
-    - name: embed
-      keywords: [files]
-    - name: io
-      keywords: [io]
-    - name: io/fs
-      keywords: [files, io]
-    - name: io/ioutil
-      keywords: [files, io]
-    - name: mime
-      keywords: [mime]
-    - name: mime/multipart
-      keywords: [mime, http]
-    - name: mime/quotedprintable
-      keywords: [mime, encoding]
-    - name: os
-      keywords: [files]
-    - name: path
-      keywords: [files]
-    - name: path/filepath
-      keywords: [files]
-  networking:
-    - name: net
-      keywords: [networking, tcp, dns]
-    - name: net/http
-      keywords: [networking, http, server]
-    - name: net/http/cgi
-      keywords: [http, server]
-    - name: net/http/cookiejar
-      keywords: [http]
-    - name: net/http/fcgi
-      keywords: [http, server]
-    - name: net/http/httptest
-      keywords: [http, testing]
-    - name: net/http/httptrace
-      keywords: [http, tracing]
-    - name: net/http/httputil
-      keywords: [http, proxy]
-    - name: net/http/pprof
-      keywords: [http, profiling]
-    - name: net/mail
-      keywords: [email, parsing]
-    - name: net/netip
-      keywords: [networking]
-    - name: net/rpc
-      keywords: [networking, rpc]
-    - name: net/rpc/jsonrpc
-      keywords: [networking, rpc, json]
-    - name: net/smtp
-      keywords: [email, networking]
-    - name: net/textproto
-      keywords: [networking, parsing]
-    - name: net/url
-      keywords: [networking, parsing]
-  persistence:
-    - name: database/sql
-      keywords: [persistence, database, sql]
-    - name: database/sql/driver
-      keywords: [persistence, database, sql]
-  queue:
-    - name: container/heap
-      keywords: [collections, queue]
-    - name: context
-      keywords: [concurrency]
-    - name: sync
-      keywords: [concurrency]
-    - name: sync/atomic
-      keywords: [concurrency]
-  config:
-    - name: flag
-      keywords: [config, cli]
-  logging:
-    - name: expvar
-      keywords: [metrics]
-    - name: log
-      keywords: [logging]
-    - name: log/slog
-      keywords: [logging]
-    - name: log/syslog
-      keywords: [logging]
-    - name: runtime/coverage
-      keywords: [testing]
-    - name: runtime/metrics
-      keywords: [metrics]
-    - name: runtime/pprof
-      keywords: [profiling]
-    - name: runtime/trace
-      keywords: [tracing, profiling]
-  search:
-    - name: index/suffixarray
-      keywords: [search, indexing]
-    - name: regexp
-      keywords: [regex, search, parsing]
-    - name: regexp/syntax
-      keywords: [regex, parsing]
-  ui:
-    - name: html
-      keywords: [html]
-    - name: html/template
-      keywords: [html, templates, web]
-  other:
-    - name: bytes
-      keywords: [text]
-    - name: cmp
-      keywords: [sorting]
-    - name: container/list
-      keywords: [collections]
-    - name: container/ring
-      keywords: [collections]
-    - name: debug/buildinfo
-      keywords: [debugging]
-    - name: debug/dwarf
-      keywords: [debugging]
-      summary: "Reads DWARF debugging information from executable files."
-    - name: debug/elf
-      keywords: [debugging]
-    - name: debug/gosym
-      keywords: [debugging]
-    - name: debug/macho
-      keywords: [debugging]
-    - name: debug/pe
-      keywords: [debugging]
-    - name: debug/plan9obj
-      keywords: [debugging]
-    - name: encoding
-      keywords: [serialization]
-    - name: encoding/ascii85
-      keywords: [encoding]
-    - name: encoding/asn1
-      keywords: [serialization, parsing]
-    - name: encoding/base32
-      keywords: [encoding]
-    - name: encoding/base64
-      keywords: [encoding]
-    - name: encoding/binary
-      keywords: [serialization, encoding]
-    - name: encoding/csv
-      keywords: [csv, parsing, serialization]
-    - name: encoding/gob
-      keywords: [serialization]
-    - name: encoding/hex
-      keywords: [encoding]
-    - name: encoding/json
-      keywords: [json, parsing, serialization]
-    - name: encoding/json/jsontext
-      keywords: [json, parsing, serialization]
-    - name: encoding/json/v2
-      keywords: [json, parsing, serialization]
-    - name: encoding/pem
-      keywords: [encoding, certificates]
-    - name: encoding/xml
-      keywords: [xml, parsing, serialization]
-    - name: errors
-      keywords: [errors]
-    - name: fmt
-      keywords: [text, formatting]
-    - name: go/ast
-      keywords: [codegen, parsing]
-    - name: go/build
-      keywords: [codegen]
-    - name: go/build/constraint
-      keywords: [codegen, parsing]
-    - name: go/constant
-      keywords: [codegen]
-    - name: go/doc
-      keywords: [codegen, docs]
-    - name: go/doc/comment
-      keywords: [codegen, docs, parsing]
-      summary: "Parses and reformats Go doc comments."
-    - name: go/format
-      keywords: [codegen, formatting]
-    - name: go/importer
-      keywords: [codegen]
-    - name: go/parser
-      keywords: [codegen, parsing]
-    - name: go/printer
-      keywords: [codegen, formatting]
-    - name: go/scanner
-      keywords: [codegen, parsing]
-    - name: go/token
-      keywords: [codegen]
-    - name: go/types
-      keywords: [codegen]
-    - name: go/version
-      keywords: [versioning]
+      keywords: [certificates]
     - name: hash
       keywords: [hashing]
     - name: hash/adler32
@@ -283,20 +391,40 @@ modules:
       keywords: [hashing]
     - name: hash/maphash
       keywords: [hashing]
-    - name: image
-      keywords: [images]
-    - name: image/color
-      keywords: [images]
-    - name: image/color/palette
-      keywords: [images]
-    - name: image/draw
-      keywords: [images]
-    - name: image/gif
-      keywords: [images]
-    - name: image/jpeg
-      keywords: [images]
-    - name: image/png
-      keywords: [images]
+  testing:
+    - name: net/http/httptest
+      keywords: [testing, http-stubs, test-services]
+    - name: runtime/coverage
+      keywords: [testing]
+    - name: testing
+      keywords: [testing]
+    - name: testing/cryptotest
+      keywords: [testing, crypto]
+    - name: testing/fstest
+      keywords: [testing, mocks, files]
+    - name: testing/iotest
+      keywords: [testing, mocks]
+    - name: testing/quick
+      keywords: [testing, test-data]
+    - name: testing/slogtest
+      keywords: [testing, logging]
+    - name: testing/synctest
+      keywords: [testing, concurrency]
+  utilities:
+    - name: bytes
+      keywords: [text]
+    - name: cmp
+      keywords: [collections]
+    - name: container/heap
+      keywords: [collections]
+    - name: container/list
+      keywords: [collections]
+    - name: container/ring
+      keywords: [collections]
+    - name: errors
+      keywords: [utilities]
+    - name: fmt
+      keywords: [text]
     - name: iter
       keywords: [collections]
     - name: maps
@@ -304,7 +432,7 @@ modules:
     - name: math
       keywords: [math]
     - name: math/big
-      keywords: [math]
+      keywords: [math, money]
     - name: math/bits
       keywords: [math]
     - name: math/cmplx
@@ -313,26 +441,24 @@ modules:
       keywords: [random]
     - name: math/rand/v2
       keywords: [random]
-    - name: os/exec
-      keywords: [process]
     - name: os/signal
-      keywords: [process]
+      keywords: [runtime]
     - name: os/user
-      keywords: [process]
+      keywords: [runtime]
     - name: plugin
-      keywords: [plugins]
+      keywords: [runtime]
     - name: reflect
-      keywords: [reflection]
+      keywords: [runtime]
     - name: runtime
       keywords: [runtime]
     - name: runtime/cgo
       keywords: [runtime]
     - name: runtime/debug
-      keywords: [runtime, debugging]
+      keywords: [runtime, diagnostics]
     - name: slices
-      keywords: [collections, sorting]
+      keywords: [collections]
     - name: sort
-      keywords: [collections, sorting]
+      keywords: [collections]
     - name: strconv
       keywords: [text, parsing]
     - name: strings
@@ -341,39 +467,25 @@ modules:
       keywords: [runtime]
     - name: syscall
       keywords: [runtime]
-    - name: testing
-      keywords: [testing]
-    - name: testing/cryptotest
-      keywords: [testing, crypto]
-    - name: testing/fstest
-      keywords: [testing, files]
-    - name: testing/iotest
-      keywords: [testing, io]
-    - name: testing/quick
-      keywords: [testing]
-    - name: testing/slogtest
-      keywords: [testing, logging]
-    - name: testing/synctest
-      keywords: [testing, concurrency]
-    - name: text/scanner
-      keywords: [parsing, text]
-    - name: text/tabwriter
-      keywords: [text, formatting]
-    - name: text/template
-      keywords: [templates, text]
-    - name: text/template/parse
-      keywords: [templates, parsing]
     - name: time
-      keywords: [datetime, scheduling]
+      keywords: [dates, scheduling]
+      guidance:
+        check: builtin/checks/go/time
+        pitfalls:
+          - "AddDate(0, 1, 0) overflows: January 31 plus a month is March 3. For month ends, use the smaller of the day and the target month's last day, time.Date(y, m+1, 0, ...).Day()"
+          - "Parse accepts an unknown zone abbreviation with offset 0: 09:00 EST becomes 09:00 UTC unless the local zone uses EST. Require numeric offsets, or map abbreviations yourself"
+          - "A Z in a layout such as 2006-01-02T15:04:05Z is copied, not converted, so a local time is labeled UTC. Use time.RFC3339, or call UTC() first"
+          - "Truncate(24*time.Hour) cuts at midnight UTC. For a local day, use t.Date() and time.Date with the location"
+          - "time.Date with a time skipped by daylight saving moves it either way: 02:30 becomes 01:30 in New York and 03:30 in Berlin. Compare Hour() with what you asked for"
     - name: unicode
-      keywords: [text, unicode]
+      keywords: [text]
     - name: unicode/utf16
-      keywords: [text, unicode]
+      keywords: [text, encoding]
     - name: unicode/utf8
-      keywords: [text, unicode]
+      keywords: [text, encoding]
     - name: unique
       keywords: [runtime]
     - name: uuid
-      keywords: [uuid]
+      keywords: [identifiers]
     - name: weak
       keywords: [runtime]

@@ -42,7 +42,7 @@ func wordStyle(word string) string {
 	switch word {
 	case "active":
 		return styleGreen
-	case "deprecated", "quiet", "guidance_stale", "overlay", "incubating":
+	case "deprecated", "quiet", "guidance_stale", "overlay", "incubating", "older_copy":
 		return styleYellow
 	case "yanked", "suspended":
 		return styleRed

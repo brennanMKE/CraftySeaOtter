@@ -1,4 +1,4 @@
-"""Validate the ledger's vocabulary and seed lists.
+"""Validate the ledger's vocabulary, seed lists and built-in cards.
 
     uv run --with pyyaml ledger/check.py [ledger-directory]
 
@@ -7,6 +7,7 @@ Prints every problem it finds and exits 1 if there is one.
 """
 
 import datetime as dt
+import json
 import re
 import sys
 from collections import Counter
@@ -23,6 +24,9 @@ MIN_STARS = 1000
 MIN_DEPENDENTS = 100
 MAX_PER_MODULE = 10
 MAX_LEVELS = 2
+CARD_KEYWORDS = 8
+# Vendors and languages whose built-in cards are generated (cmd/otto-builtin).
+CARDED = {"apple", "go"}
 
 SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 REPO = re.compile(r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+")
@@ -185,6 +189,34 @@ def check_modules(data, parents):
     return set(names)
 
 
+def check_builtins(root, parents, modules):
+    """Check the built-in cards' keywords, and that modules.yaml names real cards."""
+    ids = set()
+    for path in sorted((root / "builtin").rglob("*.json")):
+        where = str(path.relative_to(root))
+        try:
+            card = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            error(where, f"cannot read: {exc}")
+            continue
+        ids.add(card.get("package_id"))
+        keywords = card.get("keywords") or []
+        if not 0 < len(keywords) <= CARD_KEYWORDS:
+            error(where, f"{len(keywords)} keywords, needs 1 to {CARD_KEYWORDS}")
+        unique(where, keywords)
+        for k in keywords:
+            if k not in parents:
+                error(where, f"unknown keyword {k}")
+    if not ids:
+        error("builtin", "no cards found")
+    for entry in modules.get("modules") or []:
+        for key, wanted in (entry.get("builtins") or {}).items():
+            for bid in wanted or []:
+                if key in CARDED and bid not in ids:
+                    error(f"modules.yaml {entry.get('module')}", f"{bid} has no card in builtin")
+    print(f"{len(ids)} built-in cards")
+
+
 def check_blueprints(data, modules):
     if data.get("stages") != STAGES:
         error("blueprints.yaml", f"stages must be {STAGES}")
@@ -304,7 +336,9 @@ def check_seeds(path, modules, parents):
 def main():
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
     parents = check_keywords(load(root / "vocab/keywords.yaml"))
-    modules = check_modules(load(root / "vocab/modules.yaml"), parents)
+    catalogue = load(root / "vocab/modules.yaml")
+    modules = check_modules(catalogue, parents)
+    check_builtins(root, parents, catalogue)
     blueprints = check_blueprints(load(root / "vocab/blueprints.yaml"), modules)
     print(f"{len(parents)} keywords, {len(modules)} modules, {len(blueprints)} blueprints")
     seeds = sorted((root / "seeds").glob("*.yaml"))

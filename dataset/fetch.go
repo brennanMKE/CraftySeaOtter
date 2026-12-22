@@ -43,7 +43,8 @@ func (h HTTP) Fetch(ctx context.Context, path string) (io.ReadCloser, error) {
 	}
 	if res.StatusCode != http.StatusOK {
 		res.Body.Close()
-		return nil, fmt.Errorf("dataset: fetch %s: %s", path, res.Status)
+		// Not res.Status, whose text is the server's own.
+		return nil, fmt.Errorf("dataset: fetch %s: HTTP status %d", path, res.StatusCode)
 	}
 	return res.Body, nil
 }

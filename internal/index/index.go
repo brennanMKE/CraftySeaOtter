@@ -20,7 +20,7 @@ import (
 
 // formatVersion is stored in the database as user_version. Raise it when the
 // schema or the meaning of a column changes.
-const formatVersion = 1
+const formatVersion = 2
 
 // FileName is the name of the database in the home directory.
 const FileName = "index.sqlite"
@@ -33,6 +33,7 @@ var (
 )
 
 const schema = `
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE packages (
   id INTEGER PRIMARY KEY,           -- also the rowid in cards_fts
   package_id TEXT NOT NULL UNIQUE,
@@ -48,6 +49,7 @@ CREATE TABLE packages (
   kind TEXT NOT NULL,               -- package, platform or stdlib
   stage TEXT NOT NULL,              -- established, incubating, or '' for built-ins
   replaced_by TEXT,                 -- the company fork that replaces this card
+  fallback INTEGER NOT NULL,        -- another dataset's version of this card was refused
   detail TEXT NOT NULL              -- JSON shown in results, never searched
 );
 CREATE TABLE availability (package_id TEXT, platform TEXT, introduced TEXT, deprecated TEXT, obsoleted TEXT, replaced_by TEXT);

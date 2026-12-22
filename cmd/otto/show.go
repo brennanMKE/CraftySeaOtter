@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
 	"github.com/brennanMKE/CraftySeaOtter/internal/index"
@@ -13,10 +14,11 @@ import (
 const showHelp = `Prints the card as Markdown, then its signals, links and install command.
 
 The install command is checked again before it is printed: it must have the form
-of its ecosystem and name the package's own module, the card must be active or
-deprecated, and an incubating package must pin its release. A command that fails
-is withheld, with the reason. This command is offline, so it does not compare
-the release with the repo.
+of its ecosystem and name the package's own module, a version in it must be the
+card's release, the card must be active or deprecated, an incubating package must
+pin its release, and "{name} verify" must not have found a mismatch. A command that
+fails is withheld, with the reason. This command is offline: it says whether
+"{name} verify" has compared the release with the repo, but doesn't do it.
 `
 
 // withheld is an install command that is not shown.
@@ -49,6 +51,7 @@ type showResult struct {
 	Links           links           `json:"links"`
 	Install         []card.Install  `json:"install"`
 	InstallWithheld []withheld      `json:"install_withheld"`
+	Verified        *time.Time      `json:"release_verified_at"` // null if never compared with the repo
 }
 
 // lookup finds the package named by the only argument and reads its card.
@@ -92,7 +95,8 @@ func (a *app) show(args []string) error {
 	if err != nil {
 		return err
 	}
-	install, held := checkInstall(r, c)
+	at, mismatch, checked := a.releaseCheck(r, c)
+	install, held := checkInstall(r, c, mismatch)
 	rest := *c
 	rest.Install = nil
 	if a.json {
@@ -103,7 +107,7 @@ func (a *app) show(args []string) error {
 		return a.printJSON(showResult{
 			PackageID: r.PackageID, CardHash: r.CardHash, Source: sourceName(r), Status: r.Status, Activity: r.Activity,
 			Guidance: r.Guidance, Flags: rowFlags(r), ReplacedBy: r.ReplacedBy, Card: body, Signals: r.Signals,
-			Links: cardLinks(c), Install: install, InstallWithheld: held,
+			Links: cardLinks(c), Install: install, InstallWithheld: held, Verified: at,
 		})
 	}
 
@@ -126,7 +130,17 @@ func (a *app) show(args []string) error {
 	}
 	a.printf("Source: %s\nguidance: %s\n", sourceName(r), r.Guidance)
 	if r.Guidance == "none" {
-		a.printf("Read the repo's own documentation before integrating.\n")
+		if c.BuiltIn() {
+			a.printf("Read the vendor's documentation, linked below, before using it.\n")
+		} else {
+			a.printf("Read the repo's own documentation, linked below, before using it.\n")
+		}
+	}
+	if r.Fallback {
+		a.printf("%s: another dataset's version of this card was refused, and this one may be older. Run `%s sync`.\n", a.word("older_copy"), a.name)
+	}
+	if r.Source == "local" {
+		a.printf("This card was made on this machine. No registry has checked it.\n")
 	}
 	if r.GuidanceStale {
 		a.printf("%s: the guidance was written for an older release.\n", a.word("guidance_stale"))
@@ -169,11 +183,12 @@ func (a *app) show(args []string) error {
 		return nil
 	}
 	a.heading("Install")
+	a.printf("%s\n", checked)
 	if len(c.Install) == 0 {
 		a.printf("The card has no install command.\n")
 	}
 	if len(install) > 0 {
-		a.printf("From the card. The release was not compared with the repo.\n\n")
+		a.printf("\n")
 		var lines []string
 		for _, in := range install {
 			lines = append(lines, in.Command)
@@ -187,8 +202,9 @@ func (a *app) show(args []string) error {
 }
 
 // checkInstall separates the install commands that are safe to print from those
-// that are not (spec section 11). The reasons hold no card text.
-func checkInstall(r *index.Row, c *card.Card) (ok []card.Install, held []withheld) {
+// that are not (spec section 11). mismatch says that the release is known not to
+// match its repo. The reasons hold no card text.
+func checkInstall(r *index.Row, c *card.Card, mismatch bool) (ok []card.Install, held []withheld) {
 	ok, held = []card.Install{}, []withheld{}
 	for _, in := range c.Install {
 		one := *c
@@ -197,11 +213,15 @@ func checkInstall(r *index.Row, c *card.Card) (ok []card.Install, held []withhel
 		switch {
 		case r.Status != string(card.StatusActive) && r.Status != string(card.StatusDeprecated):
 			reason = "the package is " + r.Status
+		case mismatch:
+			reason = "the release did not match its repo"
 		default:
 			if ps := one.CheckInstall(nil); len(ps) > 0 {
 				reason = "it " + ps[0].Message
 			} else if c.Stage == card.StageIncubating && !pinned(in, c.Release) {
 				reason = "the package is incubating and the command does not pin the card's release"
+			} else if !namesRelease(in, c.Release) {
+				reason = "it names a version that is not the card's release"
 			}
 		}
 		if reason == "" {
@@ -228,6 +248,22 @@ func pinned(in card.Install, rel *card.Release) bool {
 		return version == strings.TrimPrefix(rel.Tag, "v")
 	}
 	return false
+}
+
+// namesRelease reports whether a command that passed CheckInstall names no version
+// or the card's release. A Go command can also name a branch or a commit, and
+// forges serve the commits of a fork under the original's path.
+func namesRelease(in card.Install, rel *card.Release) bool {
+	version, prefix := "", ""
+	switch in.Ecosystem {
+	case "go":
+		_, version, _ = strings.Cut(in.Command, "@")
+	case "swift":
+		if f := strings.Fields(in.Command); len(f) > 5 {
+			version, prefix = f[5], "v"
+		}
+	}
+	return version == "" || rel != nil && version == strings.TrimPrefix(rel.Tag, prefix)
 }
 
 // githubRepo returns the URL of a repo on GitHub without a trailing slash, or "".

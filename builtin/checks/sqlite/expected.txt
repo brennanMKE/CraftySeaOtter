@@ -1,0 +1,29 @@
+ok   sqlite3_bind_text with a nil destructor stores freed memory
+       got other text
+ok   with SQLITE_TRANSIENT it stores the string
+       got same text
+ok   the system library is built with THREADSAFE=2
+       got 2
+ok   a connection from sqlite3_open has no mutex
+       got none
+ok   with SQLITE_OPEN_FULLMUTEX it has one
+       got mutex
+ok   a misspelled column in double quotes is a string
+       got nmae
+ok   so a filter on it matches nothing, without an error
+       got no row
+ok   in square brackets or bare it is an error
+       got error
+ok   foreign keys are not enforced
+       got orphan row stored
+ok   after PRAGMA foreign_keys = ON they are
+       got refused
+ok   the busy timeout is 0
+       got 0
+ok   in WAL mode, BEGIN, read, then write fails with SQLITE_BUSY after another connection wrote
+       got 5, extended 517
+ok   the busy timeout does not help
+       got failed at once
+ok   with BEGIN IMMEDIATE it works
+       got 0, 0, 0
+macOS Version 27.0 (Build 26A428)

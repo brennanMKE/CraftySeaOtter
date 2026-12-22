@@ -1,0 +1,19 @@
+ok   the right key decrypts
+       got same text
+ok   CCCrypt returns kCCSuccess for 1000 of 1000 wrong keys
+       got 1000 successes, 1000 wrong texts
+ok   changing one IV byte changes the text without an error
+       got transfer 900 to bob
+ok   AES.GCM in CryptoKit throws for a wrong key
+       got true
+ok   a nil IV encrypts like an all-zero IV
+       got same bytes
+ok   with password.count as length, the end of a non-ASCII passphrase is ignored
+       got same key
+ok   with utf8.count, the keys differ
+       got different keys
+ok   equal Swift strings can give different keys
+       got different keys
+ok   after precomposedStringWithCanonicalMapping the keys match
+       got same key
+macOS Version 27.0 (Build 26A428)

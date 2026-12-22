@@ -1,0 +1,17 @@
+ok   without an entitlement, kSecUseDataProtectionKeychain gives errSecMissingEntitlement (-34018)
+       got -34018
+ok   without that key, adding with kSecAttrAccessible succeeds
+       got 0
+ok   the stored item has no accessibility class
+       got ["acct", "cdat", "class", "labl", "mdat", "svce"]
+ok   adding the same account again gives errSecDuplicateItem (-25299)
+       got -25299
+ok   SecItemUpdate replaces the value
+       got 0
+ok   SecItemDelete with three matches deletes one
+       got 3 then 2
+ok   kSecMatchLimitAll with kSecReturnData gives errSecParam (-50)
+       got -50
+ok   SecItemDelete with kSecMatchLimitAll deletes the rest
+       got 0
+macOS Version 27.0 (Build 26A428)

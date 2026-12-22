@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -102,10 +103,18 @@ func Read(root string) (*Plan, error) {
 	}
 	var p Plan
 	if err := yaml.Unmarshal(data, &p); err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
+		// The parser's message can quote the file, and callers print errors as
+		// their own words.
+		where := ""
+		if m := lineRE.FindString(err.Error()); m != "" {
+			where = "; see " + m
+		}
+		return nil, fmt.Errorf("%s is not a valid plan%s", path, where)
 	}
 	return &p, nil
 }
+
+var lineRE = regexp.MustCompile(`\bline [0-9]+`)
 
 // New makes a plan from a blueprint, for the project to complete.
 func New(b index.Blueprint, lang []string, targets map[string]string) *Plan {
@@ -134,7 +143,8 @@ const header = `# The project's module plan. Complete it, then run the plan chec
 # Delete optional modules the project doesn't need.
 `
 
-// Write creates the plan of the project at root. It never replaces one.
+// Write creates the plan of the project at root. It never replaces one, and never
+// follows a link out of the project.
 func (p *Plan) Write(root string) (path string, err error) {
 	var buf bytes.Buffer
 	buf.WriteString(header)
@@ -144,10 +154,15 @@ func (p *Plan) Write(root string) (path string, err error) {
 		return "", err
 	}
 	path = filepath.Join(root, Path)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	dir, err := os.OpenRoot(root)
+	if err != nil {
 		return path, err
 	}
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	defer dir.Close()
+	if err := dir.MkdirAll(filepath.Dir(Path), 0o755); err != nil {
+		return path, err
+	}
+	f, err := dir.OpenFile(Path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
 		return path, err
 	}

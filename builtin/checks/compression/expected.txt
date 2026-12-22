@@ -1,0 +1,25 @@
+ok   compression_decode_buffer fills a small buffer and reports no error
+       got 5000 of 10000 bytes
+ok   growing the buffer while the result fills it gives everything
+       got 10000 bytes
+ok   NSData.decompressed(using:) needs no size
+       got 10000 bytes
+ok   it does not decode gzip data
+       got 0 bytes
+ok   gunzip refuses its output
+       got error status
+ok   adding 78 9c and Adler-32 gives data that zlib reads
+       got 23 bytes
+ok   it does not decode data with a zlib header
+       got 11 bytes, no error
+ok   without the first 2 and last 4 bytes it does
+       got 23 bytes
+ok   decompressed(using: .zlib) often returns wrong data for a changed bit, without an error
+       got 258 of 350 changes
+ok   decompressed(using: .lz4) often returns wrong data for a changed bit, without an error
+       got 376 of 432 changes
+ok   decompressed(using: .lzfse) often returns wrong data for a changed bit, without an error
+       got 240 of 470 changes
+ok   with .lzma it never does
+       got 0 of 364 changes
+macOS Version 27.0 (Build 26A428)

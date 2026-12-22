@@ -1,0 +1,23 @@
+ok   with 65536 unread bytes in a pipe the child exits
+       got exited
+ok   with 65537 unread bytes in a pipe the child never exits, so waitUntilExit() hangs
+       got still running
+ok   reading all of stdout first hangs if the child fills stderr
+       got still reading
+ok   reading both at once, then waiting, works
+       got 5 and 200000 bytes
+ok   when the child has exited, reading still waits for a background process it started
+       got more than 1 second
+ok   interrupt() stops only the child, so reading waits
+       got more than 1 second
+ok   on macOS 27 terminate() stops the background process as well
+       got less than 1 second
+ok   writing to the stdin of a child that has exited kills your process with SIGPIPE
+       got signal 13
+ok   after signal(SIGPIPE, SIG_IGN) the write throws instead
+       got caught
+ok   a bare command name is a path in the current directory, so run() throws
+       got error
+ok   /usr/bin/env looks it up in PATH
+       got found
+macOS Version 27.0 (Build 26A428)

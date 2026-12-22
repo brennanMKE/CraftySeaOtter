@@ -42,3 +42,18 @@ func TestJSON(t *testing.T) {
 		t.Errorf("round trip: %q, %v", back["s"], err)
 	}
 }
+
+// Characters with no glyph can carry text that a person doesn't see and a model
+// does. Some are letters or unassigned, not format characters.
+func TestInvisibleCharacters(t *testing.T) {
+	for _, r := range []rune{0x034F, 0x115F, 0x1160, 0x17B4, 0x2065, 0x3164, 0xFFA0, 0xFFF0, 0xE0002, 0xE0080, 0xE01F0, 0xE0FFF} {
+		if !Hidden(r) {
+			t.Errorf("%U is not hidden", r)
+		}
+	}
+	for _, r := range "é가 ‑∀👍\uFE0F" {
+		if Hidden(r) {
+			t.Errorf("%U is hidden", r)
+		}
+	}
+}

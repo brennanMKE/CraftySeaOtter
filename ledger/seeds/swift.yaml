@@ -327,7 +327,7 @@ seeds:
   - module: queue
     repo: apple/swift-async-algorithms
     repo_id: 446595498
-    keywords: [worker-pool]
+    keywords: [concurrency]
     license: Apache-2.0
     created: 2022-01-10
     stars: 3722
@@ -354,7 +354,7 @@ seeds:
   - module: queue
     repo: swift-server/swift-service-lifecycle
     repo_id: 246219919
-    keywords: [worker-pool]
+    keywords: [concurrency]
     license: Apache-2.0
     created: 2020-03-10
     stars: 548

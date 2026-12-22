@@ -158,3 +158,29 @@ func TestSizeCap(t *testing.T) {
 		t.Errorf("card of 8193 bytes: got %v", ps)
 	}
 }
+
+func TestInvisibleCharacters(t *testing.T) {
+	for _, r := range []rune{0x034F, 0x115F, 0x17B4, 0x3164, 0xFFA0, 0xE0080, 0xE0FFF} {
+		c := load(t, "package")
+		c.Summary = "a" + string(r) + "b"
+		if ps := c.Validate(); len(ps) != 1 {
+			t.Errorf("%U: %v", r, ps)
+		}
+		if md, err := c.Markdown(); err != nil || strings.ContainsRune(string(md), r) {
+			t.Errorf("%U is in the Markdown, %v", r, err)
+		}
+	}
+}
+
+func TestModuleOnTheReposHost(t *testing.T) {
+	for module, ok := range map[string]bool{
+		"github.com/x/y": false, "GitHub.com/x/y": false, "github.com": false, "github.com/Kolonnade": false,
+		"github.com/Kolonnade/Portiko/v2": true, "go.example.com/portiko": true,
+	} {
+		c := load(t, "package")
+		c.Install = []Install{{Ecosystem: "go", Command: "go get " + module + "@v1.5.0", Module: module}}
+		if ps := c.CheckInstall(nil); (len(ps) == 0) != ok {
+			t.Errorf("%s: %v, want ok=%v", module, ps, ok)
+		}
+	}
+}

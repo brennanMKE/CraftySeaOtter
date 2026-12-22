@@ -1,0 +1,21 @@
+ok   &nbsp; without a declaration stops the parser
+       got (ok: false, text: "5", pieces: 1)
+ok   with an external DOCTYPE it is dropped without an error
+       got (ok: true, text: "5km", pieces: 2)
+ok   an entity declared in the document is dropped as well
+       got (ok: true, text: "[]", pieces: 2)
+ok   replaced by a numeric reference before parsing, it is kept
+       got (ok: true, text: "5 km", pieces: 3)
+ok   foundCharacters is called several times for one text
+       got (ok: true, text: "Tom & Ann", pieces: 3)
+ok   a blank line before the XML declaration is an error
+       got (ok: false, text: "", pieces: 0)
+ok   XMLParser does not read a local file named by an entity
+       got [
+ok   XMLDocument does, by default
+       got [SECRET]
+ok   with .nodeLoadExternalEntitiesNever it does not
+       got []
+ok   and it still expands entities declared in the document
+       got [Acme]
+macOS Version 27.0 (Build 26A428)

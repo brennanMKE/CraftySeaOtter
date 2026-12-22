@@ -3,10 +3,11 @@
 # name is the path in Apple's documentation: developer.apple.com/documentation/<name>.
 # Facts (availability, deprecation, module name, summary) come from Apple's index
 # and the installed SDKs, never from this file. Guidance needs a check: the
-# program in this repo that verifies every claim.
+# program in this repo that verifies every claim. sdk_module names a C library
+# that Apple's index lacks: its facts come from the SDKs alone, and it needs a
+# summary here.
 #
-# Entries are grouped by the module of spec section 3.3 they serve first; "other"
-# holds the rest.
+# Entries are grouped by the module of spec section 3.3 they serve first.
 vendor: apple
 modules:
   auth:
@@ -15,7 +16,18 @@ modules:
     - name: localauthentication
       keywords: [auth, biometrics]
     - name: security
-      keywords: [auth, keychain, crypto, certificates]
+      keywords: [secrets, certificates, encryption, signing, tls]
+      guidance:
+        check: builtin/checks/keychain
+        pitfalls:
+          - "On macOS a tool without a keychain entitlement (an unsigned command-line tool) can't use the data protection keychain: kSecUseDataProtectionKeychain gives errSecMissingEntitlement (-34018). Without that key, items go to the file-based login keychain"
+          - "The file-based keychain ignores kSecAttrAccessible without an error. An accessibility class protects an item only in the data protection keychain"
+          - "SecItemAdd never replaces: a second save gives errSecDuplicateItem (-25299). Call SecItemUpdate first and add on errSecItemNotFound, or the other way round. Check every OSStatus"
+          - "On macOS's file-based keychain SecItemDelete deletes only one match. To delete all items of a service, add kSecMatchLimit: kSecMatchLimitAll"
+          - "On the file-based keychain kSecMatchLimitAll with kSecReturnData gives errSecParam (-50). List the attributes first, then read each item's data"
+    - name: devicecheck
+      keywords: [auth, hardware-keys]
+  crypto:
     - name: cryptokit
       keywords: [crypto, encryption, hashing, signing]
       guidance:
@@ -23,114 +35,243 @@ modules:
         avoid_when:
           - "Deriving a key from a passphrase: CryptoKit has no password-based key derivation, and HKDF has no work factor to slow guessing"
         alternatives:
-          - "CCKeyDerivationPBKDF in CommonCrypto, to derive a key from a passphrase"
-    - name: devicecheck
-      keywords: [auth, attestation]
+          - "CCKeyDerivationPBKDF in platform:apple/commoncrypto, to derive a key from a passphrase"
+    - name: cryptotokenkit
+      keywords: [hardware-keys]
+    - name: commoncrypto
+      sdk_module: CommonCrypto
+      summary: "C library in the system: hashes, HMAC, symmetric ciphers and password-based key derivation (PBKDF2)."
+      keywords: [crypto, encryption, hashing, passwords]
+      guidance:
+        check: builtin/checks/commoncrypto
+        avoid_when:
+          - "Encrypting data: CCCrypt has no authenticated mode. With AES-CBC, changed data decrypts without an error"
+        alternatives:
+          - "AES.GCM or ChaChaPoly in platform:apple/cryptokit, to encrypt data; they throw for a wrong key or changed data"
+        pitfalls:
+          - "CCCrypt doesn't detect a wrong key, even with kCCOptionPKCS7Padding: it returned kCCSuccess for 1000 of 1000 wrong keys on macOS 27. Never use its status to check a passphrase"
+          - "A nil iv means an all-zero IV, without a warning. Create a random IV for each message and store it with the message"
+          - "CCKeyDerivationPBKDF takes the password's length in bytes: pass password.utf8.count. With password.count the end of a non-ASCII passphrase is ignored"
+          - "The same passphrase typed on another system can have other bytes (é as one or two code points) and give another key, although Swift's == says equal. Normalize with precomposedStringWithCanonicalMapping before deriving"
   storage:
     - name: cloudkit
-      keywords: [storage, sync]
+      keywords: [persistence, data-sync]
     - name: fileprovider
-      keywords: [storage, files, sync]
+      keywords: [files, remote-files, data-sync]
     - name: photos/phphotolibrary # PhotoKit; its own page names no module
-      keywords: [storage, photos]
+      keywords: [images]
     - name: uniformtypeidentifiers
-      keywords: [storage, files, mime]
+      keywords: [files]
     - name: compression
       keywords: [compression]
+      guidance:
+        check: builtin/checks/compression
+        pitfalls:
+          - "compression_decode_buffer reports no error when the output buffer is too small: it returns the buffer's size and the rest is lost. If the result equals the capacity, retry with a larger buffer, or use NSData.decompressed(using:)"
+          - "COMPRESSION_ZLIB and NSData's .zlib are raw deflate (RFC 1951), not zlib or gzip. gunzip and zlib refuse the output. To exchange data, add the header and checksum yourself"
+          - "Decoding data that has a zlib header (78 9c) returned 11 of 23 bytes and no error. Remove the first 2 and last 4 bytes first. gzip data has a longer header of variable size"
+          - "zlib, LZ4 and LZFSE here have no checksum: one changed bit often gives wrong data and no error. Store a hash with the data, or use .lzma, which detected every change"
     - name: applearchive
-      keywords: [compression, archive, files]
+      keywords: [compression, files]
     - name: foundation/filemanager
-      keywords: [storage, files]
+      keywords: [files]
+      guidance:
+        check: builtin/checks/files
+        pitfalls:
+          - "Data.write(to:options: .atomic) on a symbolic link replaces the link with a file and leaves the target unchanged. For files people link, such as dotfiles, write to url.resolvingSymlinksInPath()"
+          - "To keep a path inside a directory, neither standardizedFileURL nor resolvingSymlinksInPath is enough: if the file doesn't exist yet, links in its parent stay unresolved. Resolve the existing parent directory, then compare with the resolved base path plus \"/\""
+          - "enumerator(at:) without an errorHandler skips directories it can't read, and gives an empty enumerator for a missing directory. Pass an errorHandler for backups, sizes and searches"
+          - "enumerator(at:) on a symbolic link to a directory finds nothing. Resolve the URL first"
+          - "moveItem and copyItem throw if the destination exists. Use replaceItemAt(_:withItemAt:); don't delete the old file first"
   networking:
     - name: network
-      keywords: [networking, tcp, tls, websocket]
+      keywords: [networking, sockets, websockets, tls]
     - name: foundation/urlsession
-      keywords: [networking, http, websocket]
+      keywords: [networking, http-client, websockets]
+      guidance:
+        check: builtin/checks/urlsession
+        pitfalls:
+          - "A redirect drops the request's Authorization header, even on the same host, so an authenticated call can end in a 401. Set it again in urlSession(_:task:willPerformHTTPRedirection:newRequest:) if scheme, host and port are the same"
+          - "Other credentials follow a redirect to any host: headers such as X-Api-Key, and Authorization itself when it is set in httpAdditionalHeaders. Return nil from that delegate method for another host"
+          - "A cancelled task throws URLError with code .cancelled, not CancellationError. Handle both, or a cancelled load shows an error to the user or is tried again"
+          - "A response without cache headers but with Last-Modified is served from the cache without asking the server. To poll or refresh, set cachePolicy to .reloadIgnoringLocalCacheData"
+    - name: foundation/urlcomponents
+      keywords: [networking, encoding]
+      guidance:
+        check: builtin/checks/url
+        pitfalls:
+          - "queryItems and URL.appending(queryItems:) leave + as it is, and form decoding on the server reads + as a space (\"a+b\", phone numbers, base64). After setting queryItems, replace + with %2B in percentEncodedQuery"
+          - "Reading queryItems doesn't turn + into a space either. For form-encoded queries, replace + with %20 in percentEncodedQuery first"
+          - "URL(string:relativeTo:) drops the last part of a base without a final slash (/api/v1 + users gives /api/users), and a string that starts with // or has a scheme replaces the host. Use base.appending(path:)"
+          - "appending(path:) keeps .. and encodes % again. For one path part from a user, use appending(component:) with unencoded text; it encodes slashes"
+          - "URL(string:) doesn't validate: \"not a url\" gives not%20a%20url. Check scheme and host, or pass encodingInvalidCharacters: false"
     - name: networkextension
-      keywords: [networking, vpn]
+      keywords: [networking]
     - name: multipeerconnectivity
-      keywords: [networking, p2p]
-    - name: corebluetooth
-      keywords: [networking, bluetooth]
+      keywords: [networking, sockets]
     - name: webkit
-      keywords: [ui, web, html]
+      keywords: [web-ui, html]
+    - name: foundationmodels
+      keywords: [llm-client, machine-learning]
   persistence:
     - name: swiftdata
-      keywords: [persistence, database, orm]
+      keywords: [persistence, orm]
+      guidance:
+        check: builtin/checks/swiftdata
+        pitfalls:
+          - "A to-many array comes back in another order after a save. Store a position property and sort by it"
+          - "Saving a second model with the same @Attribute(.unique) value overwrites the first one, without an error. To refuse duplicates, fetch by that value before inserting"
+          - "Deleting a parent keeps its children by default, with no parent. Use @Relationship(deleteRule: .cascade) for parts that belong to it"
+          - "A new property that is neither optional nor has a default value in its declaration makes ModelContainer throw on an existing store, so the shipped app fails after the update. A default in init() is not enough. Test with a store made by the old version"
     - name: coredata
-      keywords: [persistence, database, orm]
+      keywords: [persistence, orm]
+    - name: sqlite3
+      sdk_module: SQLite3
+      summary: "The copy of the SQLite database library that ships with the system, with its C interface."
+      keywords: [sqlite, sql]
+      guidance:
+        check: builtin/checks/sqlite
+        pitfalls:
+          - "sqlite3_bind_text with a Swift String and a nil destructor stores freed memory. Pass SQLITE_TRANSIENT, which Swift doesn't import: unsafeBitCast(-1, to: sqlite3_destructor_type.self)"
+          - "The system library is built with THREADSAFE=2 on macOS 27: a connection from sqlite3_open has no lock. Use it from one thread at a time, or open it with SQLITE_OPEN_FULLMUTEX"
+          - "A misspelled column in double quotes is a string, not an error, so a filter on it matches nothing. Leave names bare, or quote them with [ ]"
+          - "Each new connection has foreign keys off and a busy timeout of 0. Run PRAGMA foreign_keys = ON and call sqlite3_busy_timeout"
+          - "In WAL mode a transaction that reads and then writes fails with SQLITE_BUSY if another connection wrote in between, and the busy timeout doesn't help. Start it with BEGIN IMMEDIATE"
   notifications:
     - name: usernotifications
-      keywords: [notifications, push]
+      keywords: [local-notifications, push]
     - name: usernotificationsui
-      keywords: [notifications, ui]
+      keywords: [local-notifications, push, components]
     - name: pushkit
-      keywords: [notifications, push, voip]
+      keywords: [push]
     - name: activitykit
-      keywords: [notifications, ui]
+      keywords: [notifications, push, components]
   queue:
     - name: dispatch
-      keywords: [queue, concurrency]
+      keywords: [concurrency, worker-pool]
     - name: backgroundtasks
-      keywords: [queue, scheduling]
+      keywords: [background-jobs, scheduling]
     - name: combine
-      keywords: [concurrency, events]
+      keywords: [concurrency, state-management]
     - name: xpc
-      keywords: [ipc]
+      keywords: [rpc]
     - name: servicemanagement
-      keywords: [scheduling, daemon]
+      keywords: [scheduling]
     - name: foundation/operationqueue
-      keywords: [queue, concurrency]
+      keywords: [concurrency, worker-pool]
   config:
     - name: foundation/userdefaults
-      keywords: [config, persistence]
+      keywords: [preferences]
     - name: foundation/propertylistdecoder
-      keywords: [config, parsing, serialization]
+      keywords: [config-files, serialization]
   logging:
     - name: oslog
       keywords: [logging]
+    - name: os
+      keywords: [logging, concurrency]
     - name: os/logger
       keywords: [logging]
     - name: metrickit
-      keywords: [metrics, diagnostics]
+      keywords: [metrics, diagnostics, crash-reporting]
   payments:
     - name: storekit
-      keywords: [payments, subscriptions]
+      keywords: [in-app-purchase, subscriptions]
     - name: passkit
-      keywords: [payments, wallet]
+      keywords: [checkout]
   search:
     - name: corespotlight
-      keywords: [search, indexing]
+      keywords: [search, full-text]
     - name: naturallanguage
-      keywords: [search, nlp]
+      keywords: [search, text, machine-learning]
     - name: appintents
-      keywords: [search, automation]
+      keywords: [search, ui]
   ui:
     - name: swiftui
-      keywords: [ui]
+      keywords: [ui, desktop-ui, mobile-ui]
     - name: appkit
-      keywords: [ui]
+      keywords: [ui, desktop-ui]
     - name: uikit
-      keywords: [ui]
+      keywords: [ui, mobile-ui]
     - name: widgetkit
-      keywords: [ui, widgets]
+      keywords: [components]
     - name: charts
-      keywords: [ui, charts]
-    - name: pdfkit
-      keywords: [ui, pdf]
+      keywords: [charts]
     - name: mapkit
-      keywords: [ui, maps, geocoding]
+      keywords: [location, components]
     - name: quicklook
-      keywords: [ui, files]
+      keywords: [components, files]
     - name: tipkit
-      keywords: [ui]
-  other:
-    - name: foundation
-      keywords: [datetime, files, networking, serialization]
+      keywords: [components]
     - name: observation
-      keywords: [ui, events]
+      keywords: [state-management]
+  testing:
+    - name: testing
+      keywords: [testing, assertions]
+    - name: xctest
+      keywords: [testing, assertions]
+    - name: xcuiautomation
+      keywords: [ui-testing]
+  cli:
+    - name: foundation/process
+      keywords: [subprocess]
+      guidance:
+        check: builtin/checks/process
+        pitfalls:
+          - "A pipe holds 64 KB. If the child writes more before you read, it never exits and waitUntilExit() hangs. Read to the end first, then wait"
+          - "With separate pipes for stdout and stderr, read both at the same time. Reading one to its end hangs when the child fills the other"
+          - "Writing to the stdin of a child that has exited kills your own process with SIGPIPE. Call signal(SIGPIPE, SIG_IGN) at startup; the write then throws"
+          - "readDataToEndOfFile() returns only when every process that holds the pipe has closed it, including background processes the child started. For a timeout use terminate(), which stopped those too on macOS 27; interrupt() did not"
+          - "executableURL is not looked up in PATH: \"ls\" is a file in the current directory. Use /usr/bin/env with the name as first argument. Pass user input as separate arguments, never inside a command string for a shell"
+  content:
+    - name: pdfkit
+      keywords: [pdf]
+    - name: tabulardata
+      keywords: [csv]
+      guidance:
+        check: builtin/checks/csv
+        avoid_when:
+          - "Files with uneven rows: one row with a missing or extra column makes DataFrame throw for the whole file"
+        pitfalls:
+          - "DataFrame guesses column types and changes identifiers: the zip code 01234 becomes 1234, +1555... loses its +, and a column with one very long number becomes Double and rounds the others. Pass types: [\"zip\": .string] for every identifier"
+          - "The text NA becomes nil, so Namibia's country code is lost. Set CSVReadingOptions.nilEncodings = [\"\"]"
+    - name: regexbuilder
+      keywords: [regex]
+      guidance:
+        check: builtin/checks/regex
+        pitfalls:
+          - "CRLF is one Character in Swift. On text with \\r\\n line ends, split(separator: \"\\n\") returns one piece, contains(\"\\n\") is false, and the regexes \\n and \\r?\\n match nothing. Use split(whereSeparator: \\.isNewline) or \\R"
+          - "\\d and .digit match digits of every script, which Int() refuses, so a force-unwrap crashes. Use [0-9] or asciiOnlyDigits()"
+          - "In NSRegularExpression the end anchor also matches before a final newline, so ^[a-z]+$ accepts \"admin\\n\". Validate with wholeMatch(of:), or end the pattern with \\z"
+          - "Swift's Regex backtracks and has no time limit: (a+)+ on 6 more characters took over 20 times as long. Don't nest repeats, and limit the length of untrusted input"
+    - name: foundation/xmlparser
+      keywords: [xml, parsing]
+      guidance:
+        check: builtin/checks/xml
+        pitfalls:
+          - "Named HTML entities such as &nbsp; stop the parser. If the document has an external DOCTYPE, as XHTML does, they disappear without an error (\"5&nbsp;km\" gives \"5km\"). Replace them with numeric references before parsing"
+          - "Entities declared in the document's own DTD are dropped without an error on macOS 27. XMLDocument expands them"
+          - "foundCharacters is called several times for one text, at every entity. Append to a buffer and use it in didEndElement"
+          - "White space before <?xml is an error. Trim the data first"
+    - name: foundation/xmldocument
+      keywords: [xml, parsing]
+      guidance:
+        check: builtin/checks/xml
+        pitfalls:
+          - "XMLDocument reads external entities by default: untrusted XML can put a local file's content into the result (macOS 27). Always pass .nodeLoadExternalEntitiesNever for input you didn't write; XMLParser didn't read the file"
+    - name: foundation/jsondecoder
+      keywords: [json]
+      guidance:
+        check: builtin/checks/json
+        pitfalls:
+          - ".convertFromSnakeCase turns avatar_url into avatarUrl, so an optional property avatarURL or userID stays nil without an error. Add CodingKeys with the raw values avatarUrl and userId"
+          - "A dictionary whose key is an enum or UUID encodes as an array ([\"small\",1]), not an object. Use String keys, or make the key type CodingKeyRepresentable"
+          - "JSONEncoder's .iso8601 drops fractions of a second, so a date changes when it is saved and read. Use .custom if the order or equality of dates matters"
+          - ".iso8601 accepts days that don't exist: February 30 becomes March 2. Compare with the re-encoded text if the input must be valid"
+  device:
+    - name: corebluetooth
+      keywords: [bluetooth]
     - name: eventkit
-      keywords: [calendar, reminders]
+      keywords: [calendar]
     - name: contacts
       keywords: [contacts]
     - name: corelocation
@@ -138,19 +279,16 @@ modules:
     - name: avfoundation
       keywords: [audio, video]
     - name: vision/recognizetextrequest # the Vision page gives no versions
-      keywords: [ocr, images, ml]
+      keywords: [machine-learning, images]
     - name: coreml
-      keywords: [ml]
-    - name: foundationmodels
-      keywords: [ml, llm]
+      keywords: [machine-learning]
     - name: speech
-      keywords: [speech, audio]
-    - name: foundation/xmlparser
-      keywords: [parsing, xml]
-    - name: foundation/jsondecoder
-      keywords: [parsing, json, serialization]
+      keywords: [speech]
+  utilities:
+    - name: foundation
+      keywords: [networking, files, dates, text, json, preferences, localization]
     - name: foundation/calendar/recurrencerule
-      keywords: [calendar, recurrence, rrule, datetime]
+      keywords: [recurrence, dates, calendar]
       guidance:
         check: builtin/checks/recurrence
         use_when:
@@ -163,3 +301,15 @@ modules:
           - "With .strict, a time skipped by daylight saving is dropped as well. RFC 5545 keeps it, shifted by the gap (02:30 becomes 03:30)"
           - "Negative setPositions with plain weekdays give wrong dates: the last workday of February 2026 came back as March 6. Expand the period and pick the position yourself"
           - "The week start (WKST) is calendar.firstWeekday. RFC 5545 defaults to Monday; a Gregorian calendar can default to Sunday. It changes results when the interval is above 1"
+    - name: foundation/dateformatter
+      keywords: [dates, localization]
+      guidance:
+        check: builtin/checks/dates
+        alternatives:
+          - "Date(_:strategy: .iso8601) and Date.ISO8601FormatStyle, for ISO 8601 text; on macOS 27 they accept dates with and without fractions of a second"
+        pitfalls:
+          - "A date without a time (yyyy-MM-dd) gives nil on days when daylight saving starts at midnight, such as 2026-04-24 in Cairo. Parse it with Date.ISO8601FormatStyle(timeZone:).year().month().day(), or keep it as DateComponents"
+          - "A fixed dateFormat follows the user's locale: 2026 becomes 2569 in Thai, and Saudi Arabia gets another calendar and other digits. Set locale to en_US_POSIX for files and APIs"
+          - "ISO8601DateFormatter gives nil for fractions of a second by default, and with .withFractionalSeconds gives nil for dates without them. Try both, or use the alternative above"
+          - "ISO8601DateFormatter accepts days that don't exist: February 30 becomes March 2. DateFormatter gives nil"
+          - "yyyy accepts two digits: 26-02-03 is the year 26. Check the range of the result"

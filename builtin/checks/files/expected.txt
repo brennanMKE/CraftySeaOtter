@@ -1,0 +1,27 @@
+ok   an atomic write to a link replaces the link and leaves its target
+       got target is old
+ok   resolving the link first updates the target
+       got target is new
+ok   moveItem to an existing file throws fileWriteFileExists
+       got 516
+ok   so does copyItem
+       got 516
+ok   replaceItemAt replaces it
+       got next
+ok   without an errorHandler an unreadable directory is skipped
+       got 1 of 3 items
+ok   the errorHandler reports it
+       got 1 error
+ok   a missing directory gives an empty enumerator, not nil
+       got empty
+ok   enumerator(at:) on a link to a directory finds nothing
+       got 0
+ok   after resolvingSymlinksInPath it finds the items
+       got 3
+ok   standardizedFileURL accepts a path that leaves through a link
+       got accepted
+ok   so does resolvingSymlinksInPath while the file does not exist
+       got accepted
+ok   resolving the existing parent directory shows it is outside
+       got refused
+macOS Version 27.0 (Build 26A428)

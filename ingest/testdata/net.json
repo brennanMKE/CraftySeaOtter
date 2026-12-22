@@ -1,0 +1,27 @@
+{
+ "/golang/net": {
+  "node_id": "R_kgDOAaP03w",
+  "name": "net",
+  "full_name": "golang/net",
+  "private": false,
+  "owner": {
+   "login": "golang",
+   "node_id": "O_kgDOAEHT7A",
+   "type": "Organization"
+  },
+  "description": "[mirror] Go supplementary network libraries",
+  "created_at": "2014-12-04T04:03:57Z",
+  "pushed_at": "2026-12-17T20:20:21Z",
+  "stargazers_count": 3045,
+  "forks_count": 1647,
+  "archived": false,
+  "open_issues_count": 93,
+  "license": {
+   "name": "BSD 3-Clause \"New\" or \"Revised\" License",
+   "spdx_id": "BSD-3-Clause",
+   "node_id": "L_kgCsYnNkLTMtY2xhdXNl"
+  },
+  "topics": []
+ },
+ "/golang/net/releases?per_page=50&page=1": []
+}

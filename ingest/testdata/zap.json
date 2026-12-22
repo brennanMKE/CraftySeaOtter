@@ -1,0 +1,855 @@
+{
+ "/uber-go/zap": {
+  "node_id": "R_kgDOAxn7BQ",
+  "name": "zap",
+  "full_name": "uber-go/zap",
+  "private": false,
+  "owner": {
+   "login": "uber-go",
+   "node_id": "O_kgDOASXshg",
+   "type": "Organization"
+  },
+  "description": "Blazing fast, structured, leveled logging in Go.",
+  "created_at": "2016-02-18T19:52:56Z",
+  "pushed_at": "2026-09-16T19:17:34Z",
+  "stargazers_count": 24716,
+  "forks_count": 1603,
+  "archived": false,
+  "open_issues_count": 219,
+  "license": {
+   "name": "MIT License",
+   "spdx_id": "MIT",
+   "node_id": "L_kgCjbWl0"
+  },
+  "topics": [
+   "golang",
+   "logging",
+   "structured-logging",
+   "zap"
+  ]
+ },
+ "/uber-go/zap/releases?per_page=50&page=1": [
+  {
+   "node_id": "RE_kwDOAxn7Bc4SvHhm",
+   "tag_name": "v1.28.0",
+   "name": "v1.28.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2026-04-28T02:15:28Z",
+   "published_at": "2026-04-28T02:17:33Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4PuSTS",
+   "tag_name": "v1.27.1",
+   "name": "v1.27.1",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2025-11-19T21:22:08Z",
+   "published_at": "2025-11-19T21:24:12Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4KzfFQ",
+   "tag_name": "exp/v0.3.0",
+   "name": "exp/v0.3.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2024-10-22T15:54:21Z",
+   "published_at": "2024-10-22T16:07:29Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4Ig-BO",
+   "tag_name": "v1.27.0",
+   "name": "",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2024-02-20T20:56:44Z",
+   "published_at": "2024-02-20T20:57:47Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4HOZPT",
+   "tag_name": "v1.26.0",
+   "name": "v1.26.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2023-09-14T20:30:47Z",
+   "published_at": "2023-09-14T20:36:11Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4G1xU4",
+   "tag_name": "v1.25.0",
+   "name": "v1.25.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2023-08-02T05:51:32Z",
+   "published_at": "2023-08-02T05:52:44Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4FCxUc",
+   "tag_name": "v1.24.0",
+   "name": "v1.24.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2022-11-30T18:30:33Z",
+   "published_at": "2022-11-30T18:33:24Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4EfBTl",
+   "tag_name": "v1.23.0",
+   "name": "v1.23.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2022-08-24T15:40:28Z",
+   "published_at": "2022-08-24T15:40:51Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4EZ_Q8",
+   "tag_name": "v1.22.0",
+   "name": "v1.22.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2022-08-08T19:16:51Z",
+   "published_at": "2022-08-08T19:17:18Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4DgvKx",
+   "tag_name": "v1.21.0",
+   "name": "v1.21.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2022-02-07T16:54:17Z",
+   "published_at": "2022-02-07T16:55:11Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4DXKFM",
+   "tag_name": "v1.20.0",
+   "name": "v1.20.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2022-01-04T19:15:23Z",
+   "published_at": "2022-01-04T19:16:19Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4C71N7",
+   "tag_name": "v1.19.1",
+   "name": "v1.19.1",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2021-09-08T21:33:07Z",
+   "published_at": "2021-09-08T23:48:24Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4C1ZMA",
+   "tag_name": "v1.19.0",
+   "name": "v1.19.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2021-08-09T16:35:44Z",
+   "published_at": "2021-08-09T16:36:27Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4CtGpx",
+   "tag_name": "v1.18.1",
+   "name": "v1.18.1",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2021-06-28T19:13:07Z",
+   "published_at": "2021-06-28T19:13:37Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4CtFti",
+   "tag_name": "v1.18.0",
+   "name": "v1.18.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2021-06-28T17:58:47Z",
+   "published_at": "2021-06-28T17:59:27Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4CmLN6",
+   "tag_name": "v1.17.0",
+   "name": "v1.17.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2021-05-25T21:55:00Z",
+   "published_at": "2021-05-25T21:56:47Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4B0foh",
+   "tag_name": "v1.16.0",
+   "name": "v1.16.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2020-09-01T21:19:59Z",
+   "published_at": "2020-09-01T21:21:39Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4Bih13",
+   "tag_name": "v1.15.0",
+   "name": "v1.15.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2020-04-23T21:40:26Z",
+   "published_at": "2020-04-24T16:49:43Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4Bdm6Y",
+   "tag_name": "v1.14.1",
+   "name": "v1.14.1",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2020-03-15T15:46:42Z",
+   "published_at": "2020-03-15T15:47:33Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4Ba-rb",
+   "tag_name": "v1.14.0",
+   "name": "v1.14.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2020-02-20T16:57:03Z",
+   "published_at": "2020-02-20T16:58:30Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4BR2io",
+   "tag_name": "v1.13.0",
+   "name": "v1.13.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2019-11-13T22:25:40Z",
+   "published_at": "2019-11-13T22:26:12Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4BQYyi",
+   "tag_name": "v1.12.0",
+   "name": "v1.12.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2019-10-30T01:34:16Z",
+   "published_at": "2019-10-30T01:34:45Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4BPlrr",
+   "tag_name": "v1.11.0",
+   "name": "v1.11.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2019-10-21T20:36:59Z",
+   "published_at": "2019-10-21T20:37:46Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4BBEBs",
+   "tag_name": "v1.10.0",
+   "name": "v1.10.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2019-04-30T01:49:49Z",
+   "published_at": "2019-04-30T01:51:23Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4Au04U",
+   "tag_name": "v1.9.1",
+   "name": "v1.9.1",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2018-08-06T18:06:22Z",
+   "published_at": "2018-08-06T18:07:06Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4At1z7",
+   "tag_name": "v1.9.0",
+   "name": "v1.9.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2018-07-19T21:35:11Z",
+   "published_at": "2018-07-19T21:46:24Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4AoONk",
+   "tag_name": "v1.8.0",
+   "name": "v1.8.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2018-04-13T23:02:07Z",
+   "published_at": "2018-04-13T23:09:09Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4AeEtb",
+   "tag_name": "v1.7.1",
+   "name": "v1.7.1",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2017-09-25T19:56:55Z",
+   "published_at": "2017-09-25T19:56:53Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4Ad7Qy",
+   "tag_name": "v1.7.0",
+   "name": "v1.7.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2017-09-21T19:08:14Z",
+   "published_at": "2017-09-21T19:10:55Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4Ac70H",
+   "tag_name": "v1.6.0",
+   "name": "v1.6.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2017-08-31T06:45:26Z",
+   "published_at": "2017-08-31T06:47:04Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4AbNzg",
+   "tag_name": "v1.5.0",
+   "name": "v1.5.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2017-07-23T00:16:03Z",
+   "published_at": "2017-07-23T00:17:36Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4AZXsE",
+   "tag_name": "v1.4.1",
+   "name": "v1.4.1",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2017-06-08T15:36:15Z",
+   "published_at": "2017-06-08T15:37:20Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4AYTqP",
+   "tag_name": "v1.4.0",
+   "name": "v1.4.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2017-05-12T21:13:22Z",
+   "published_at": "2017-05-12T21:14:54Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4AXlm6",
+   "tag_name": "v1.3.0",
+   "name": "v1.3.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2017-04-25T15:39:44Z",
+   "published_at": "2017-04-25T15:40:52Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4AXMaf",
+   "tag_name": "v1.2.0",
+   "name": "v1.2.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2017-04-14T05:12:42Z",
+   "published_at": "2017-04-14T05:14:01Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4AWq3g",
+   "tag_name": "v1.1.0",
+   "name": "v1.1.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2017-03-31T23:04:27Z",
+   "published_at": "2017-03-31T23:06:07Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4AV63v",
+   "tag_name": "v1.0.0",
+   "name": "v1.0.0",
+   "draft": false,
+   "prerelease": false,
+   "created_at": "2017-03-15T00:02:06Z",
+   "published_at": "2017-03-15T00:05:27Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4AVoM5",
+   "tag_name": "v1.0.0-rc.3",
+   "name": "v1.0.0-rc.3",
+   "draft": false,
+   "prerelease": true,
+   "created_at": "2017-03-07T21:47:39Z",
+   "published_at": "2017-03-07T21:49:32Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4AVMdn",
+   "tag_name": "v1.0.0-rc.2",
+   "name": "v1.0.0-rc.2",
+   "draft": false,
+   "prerelease": true,
+   "created_at": "2017-02-23T21:59:04Z",
+   "published_at": "2017-02-23T22:53:52Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4AU08B",
+   "tag_name": "v1.0.0-rc.1",
+   "name": "v1.0.0-rc.1",
+   "draft": false,
+   "prerelease": true,
+   "created_at": "2017-02-15T02:07:04Z",
+   "published_at": "2017-02-15T02:09:43Z"
+  },
+  {
+   "node_id": "RE_kwDOAxn7Bc4AUyE6",
+   "tag_name": "v0.1.0-beta.1",
+   "name": "v0.1.0-beta.1",
+   "draft": false,
+   "prerelease": true,
+   "created_at": "2017-02-07T04:17:37Z",
+   "published_at": "2017-02-14T04:49:12Z"
+  }
+ ],
+ "/uber-go/zap/languages": {
+  "Go": 751869,
+  "Shell": 294
+ },
+ "/uber-go/zap/contents?ref=5b81b37b81b8e2ed447a6f57991e372ee4fa5c8f": [
+  {
+   "name": ".codecov.yml",
+   "sha": "8e5ca7d3e2b2c9e150793628a85bbbc996c1a81f",
+   "type": "file"
+  },
+  {
+   "name": ".github",
+   "sha": "13fead17deb1bd0ff2236b242648a2d42133b1d1",
+   "type": "dir"
+  },
+  {
+   "name": ".gitignore",
+   "sha": "da9d9d00b47404f4294e00466a94af21caf7dc04",
+   "type": "file"
+  },
+  {
+   "name": ".golangci.yml",
+   "sha": "74faaa71d8cc23f1d0129933a4951b0c8805c0b1",
+   "type": "file"
+  },
+  {
+   "name": ".readme.tmpl",
+   "sha": "4fea3027af3002f14183e53d756de5fca3182592",
+   "type": "file"
+  },
+  {
+   "name": "CHANGELOG.md",
+   "sha": "53848733cb83ad23766315f7b502ecc99f580468",
+   "type": "file"
+  },
+  {
+   "name": "CODE_OF_CONDUCT.md",
+   "sha": "bc988b72ed0cebc0a437f73ac749d9e24d056d60",
+   "type": "file"
+  },
+  {
+   "name": "CONTRIBUTING.md",
+   "sha": "ea02f3cae2d68df7c27e5e6b0fbc22808b9f0cfe",
+   "type": "file"
+  },
+  {
+   "name": "FAQ.md",
+   "sha": "b183b20bc13926872f592a036d269d3e855bd95e",
+   "type": "file"
+  },
+  {
+   "name": "LICENSE",
+   "sha": "3883b9a7eab61471c6121f42ea412d4085564cbd",
+   "type": "file"
+  },
+  {
+   "name": "Makefile",
+   "sha": "f9db385b34c80b4d89f5395dd0284901b572c96f",
+   "type": "file"
+  },
+  {
+   "name": "README.md",
+   "sha": "a17035cb6f724b35d1f53a7eb9ca7ba2e0e72a72",
+   "type": "file"
+  },
+  {
+   "name": "array.go",
+   "sha": "abfccb566d58463afefbe9c6a7c36d311bb43cf6",
+   "type": "file"
+  },
+  {
+   "name": "array_test.go",
+   "sha": "97738c99ab55bbc142afe09c48fe5d65d433cd52",
+   "type": "file"
+  },
+  {
+   "name": "assets",
+   "sha": "ca7290636ad238e506ba80556a78326731f55145",
+   "type": "dir"
+  },
+  {
+   "name": "benchmarks",
+   "sha": "0f683df21d0fd3b75d858f7499cd6c8debf767f4",
+   "type": "dir"
+  },
+  {
+   "name": "buffer",
+   "sha": "c702559ed8e8639f207b93925b357eb3c691f839",
+   "type": "dir"
+  },
+  {
+   "name": "checklicense.sh",
+   "sha": "345ac8b89abf03cec38412620f7ff7818caaf809",
+   "type": "file"
+  },
+  {
+   "name": "clock_test.go",
+   "sha": "29825fc2fbe18b7f639797d06e50591c31ab0229",
+   "type": "file"
+  },
+  {
+   "name": "common_test.go",
+   "sha": "b0a4a2e5209578f3c7619e46cef329d1b517a8ec",
+   "type": "file"
+  },
+  {
+   "name": "config.go",
+   "sha": "e76e4e64fbecc46808f83a1ef2e8d788702b668d",
+   "type": "file"
+  },
+  {
+   "name": "config_test.go",
+   "sha": "4badd1beecd4b044d176819b5fb5dc4ceaccc6ad",
+   "type": "file"
+  },
+  {
+   "name": "doc.go",
+   "sha": "3c50d7b4d3ffd9298c7272007a71285565fadd85",
+   "type": "file"
+  },
+  {
+   "name": "encoder.go",
+   "sha": "caa04ceefd81af9c9876b0e00fc3c545b1ebcde8",
+   "type": "file"
+  },
+  {
+   "name": "encoder_test.go",
+   "sha": "b71eb654b73b7051f989ea61ac5dd9e9eae021e8",
+   "type": "file"
+  },
+  {
+   "name": "error.go",
+   "sha": "45f7b838dc1714a4d9e5fe63573d7231de3e33f2",
+   "type": "file"
+  },
+  {
+   "name": "error_test.go",
+   "sha": "4bfa370d2aa29b191380f3320617b876d458febd",
+   "type": "file"
+  },
+  {
+   "name": "example_test.go",
+   "sha": "c479a0aed9947508e9778e1bf642ec4d576263e2",
+   "type": "file"
+  },
+  {
+   "name": "exp",
+   "sha": "e6a984f90383274aa829f6d26478b5ae77275c04",
+   "type": "dir"
+  },
+  {
+   "name": "field.go",
+   "sha": "1884afabcd3ba0ea4a14c01adb4d31e2872bd573",
+   "type": "file"
+  },
+  {
+   "name": "field_test.go",
+   "sha": "6b4d391c426cbb059f1326c29fa4098c0b234cc4",
+   "type": "file"
+  },
+  {
+   "name": "flag.go",
+   "sha": "1312875072f90cbe9ac6bb14346a5546866ed1a4",
+   "type": "file"
+  },
+  {
+   "name": "flag_test.go",
+   "sha": "9ff5444d561b6098aae069195ddefd888c28941c",
+   "type": "file"
+  },
+  {
+   "name": "glide.yaml",
+   "sha": "8e1d05e9abdfd555902701023829ec19d1b79e21",
+   "type": "file"
+  },
+  {
+   "name": "global.go",
+   "sha": "3cb46c9e0ac5687b01ceede5affc1c50708fb29b",
+   "type": "file"
+  },
+  {
+   "name": "global_test.go",
+   "sha": "17fa225e629fd6e19f1a878a94f606b5772ac2b2",
+   "type": "file"
+  },
+  {
+   "name": "go.mod",
+   "sha": "dc707b202c1be72a08aafe2396d70a02af090014",
+   "type": "file"
+  },
+  {
+   "name": "go.sum",
+   "sha": "36bad2ada8958bdc8cc48fcdf2484ee71d6e061a",
+   "type": "file"
+  },
+  {
+   "name": "http_handler.go",
+   "sha": "1cae2c164b5771eac7f7e6496c1c1dc9efa48df3",
+   "type": "file"
+  },
+  {
+   "name": "http_handler_test.go",
+   "sha": "a4e9bcdf74055143a1898ecb165a9db1b3920651",
+   "type": "file"
+  },
+  {
+   "name": "increase_level_test.go",
+   "sha": "2d883807e9fd1e0e2b27c7a1f3f098d4e530032a",
+   "type": "file"
+  },
+  {
+   "name": "internal",
+   "sha": "6c611a289f780b922f582eea9ba11e849660d450",
+   "type": "dir"
+  },
+  {
+   "name": "leak_test.go",
+   "sha": "474ed2f2e375b6706d6d4772b884cc8905eb2db2",
+   "type": "file"
+  },
+  {
+   "name": "level.go",
+   "sha": "155b208bd3c824b9a1b85b33f98c4cd2fad65e5c",
+   "type": "file"
+  },
+  {
+   "name": "level_test.go",
+   "sha": "db7391d9bb39d37ff3f1c2de6a3e22b3bc4839ef",
+   "type": "file"
+  },
+  {
+   "name": "logger.go",
+   "sha": "2d0ef141bcf2acd14594502876e05b0fbc3e0da0",
+   "type": "file"
+  },
+  {
+   "name": "logger_bench_test.go",
+   "sha": "9d4129826bc3f16f7183fd21ee89f5f4cb38f2ad",
+   "type": "file"
+  },
+  {
+   "name": "logger_test.go",
+   "sha": "4a953b6c9ad67d9eb31acb84f843044e9237f1c2",
+   "type": "file"
+  },
+  {
+   "name": "options.go",
+   "sha": "04a3c1e6357ae37aed9532894971b912d7055f19",
+   "type": "file"
+  },
+  {
+   "name": "sink.go",
+   "sha": "92202280f137af8e43379d47ea1fa8435d940c19",
+   "type": "file"
+  },
+  {
+   "name": "sink_test.go",
+   "sha": "5fc37be9186434655342a8baf6b91f0e5a1eee64",
+   "type": "file"
+  },
+  {
+   "name": "sink_windows_test.go",
+   "sha": "fd6a475955b86c81a9cd5e16e36b3eff14c659af",
+   "type": "file"
+  },
+  {
+   "name": "stacktrace_ext_test.go",
+   "sha": "9f018aa9beb716c2dc7e7e7715cc229e8f22daa2",
+   "type": "file"
+  },
+  {
+   "name": "sugar.go",
+   "sha": "8904cd0871e73de5ee9cc7f343ee7f171a76337e",
+   "type": "file"
+  },
+  {
+   "name": "sugar_test.go",
+   "sha": "8ca2bddfa1e02a96a811e018d100a17e5f05bc37",
+   "type": "file"
+  },
+  {
+   "name": "time.go",
+   "sha": "c5a1f162259eef9f0d8d8d60ab5879f0b44fed2b",
+   "type": "file"
+  },
+  {
+   "name": "time_test.go",
+   "sha": "cb993ab1fb79c86a7d65685233640c43eeee11b1",
+   "type": "file"
+  },
+  {
+   "name": "tools",
+   "sha": "17691960ae3672756f3e2896794e1abbcca96c77",
+   "type": "dir"
+  },
+  {
+   "name": "writer.go",
+   "sha": "06768c679198d13db00faf1cf7caed62a3127dd6",
+   "type": "file"
+  },
+  {
+   "name": "writer_test.go",
+   "sha": "ac1291a17750745127f2663d633c1e3d07d604aa",
+   "type": "file"
+  },
+  {
+   "name": "zapcore",
+   "sha": "0d3ab85ab5f8ef6b3b5928316127cc80faaf66bc",
+   "type": "dir"
+  },
+  {
+   "name": "zapgrpc",
+   "sha": "5617c0383f5710621938995ebd07d6bfbba2bdce",
+   "type": "dir"
+  },
+  {
+   "name": "zapio",
+   "sha": "3102b73a82ccaba826fa6cdbed459a563489600e",
+   "type": "dir"
+  },
+  {
+   "name": "zaptest",
+   "sha": "2464e8b337798ac5f25658b296dfd8b0137a2281",
+   "type": "dir"
+  }
+ ],
+ "/uber-go/zap/contents/go.mod?ref=5b81b37b81b8e2ed447a6f57991e372ee4fa5c8f": {
+  "name": "go.mod",
+  "sha": "dc707b202c1be72a08aafe2396d70a02af090014",
+  "type": "file",
+  "content": "bW9kdWxlIGdvLnViZXIub3JnL3phcAoKZ28gMS4xOQoKcmVxdWlyZSAoCgln\naXRodWIuY29tL3N0cmV0Y2hyL3Rlc3RpZnkgdjEuOC4xCglnby51YmVyLm9y\nZy9nb2xlYWsgdjEuMy4wCglnby51YmVyLm9yZy9tdWx0aWVyciB2MS4xMC4w\nCglnby55YW1sLmluL3lhbWwvdjMgdjMuMC40CikKCnJlcXVpcmUgKAoJZ2l0\naHViLmNvbS9kYXZlY2doL2dvLXNwZXcgdjEuMS4xIC8vIGluZGlyZWN0Cgln\naXRodWIuY29tL2tyL3RleHQgdjAuMi4wIC8vIGluZGlyZWN0CglnaXRodWIu\nY29tL3BtZXphcmQvZ28tZGlmZmxpYiB2MS4wLjAgLy8gaW5kaXJlY3QKCWdv\ncGtnLmluL3lhbWwudjMgdjMuMC4xIC8vIGluZGlyZWN0CikK\n",
+  "encoding": "base64"
+ },
+ "/uber-go/zap/git/ref/tags/v1.28.0": {
+  "ref": "refs/tags/v1.28.0",
+  "node_id": "REF_kwDOAxn7BbFyZWZzL3RhZ3MvdjEuMjguMA",
+  "object": {
+   "sha": "1e9c10b2193a6de35f0b93f28f3f52b68f1e3b3e",
+   "type": "tag"
+  }
+ },
+ "/uber-go/zap/git/tags/1e9c10b2193a6de35f0b93f28f3f52b68f1e3b3e": {
+  "node_id": "TA_kwDOAxn7BdoAKDFlOWMxMGIyMTkzYTZkZTM1ZjBiOTNmMjhmM2Y1MmI2OGYxZTNiM2U",
+  "sha": "1e9c10b2193a6de35f0b93f28f3f52b68f1e3b3e",
+  "tagger": {
+   "name": "sungyoon",
+   "date": "2026-04-28T02:15:28Z"
+  },
+  "object": {
+   "sha": "5b81b37b81b8e2ed447a6f57991e372ee4fa5c8f",
+   "type": "commit"
+  }
+ },
+ "/uber-go/zap/git/ref/tags/v1.27.1": {
+  "ref": "refs/tags/v1.27.1",
+  "node_id": "REF_kwDOAxn7BbFyZWZzL3RhZ3MvdjEuMjcuMQ",
+  "object": {
+   "sha": "60d2b2073fcb575c54246f45ca93863bcec7b954",
+   "type": "tag"
+  }
+ },
+ "/uber-go/zap/git/tags/60d2b2073fcb575c54246f45ca93863bcec7b954": {
+  "node_id": "TA_kwDOAxn7BdoAKDYwZDJiMjA3M2ZjYjU3NWM1NDI0NmY0NWNhOTM4NjNiY2VjN2I5NTQ",
+  "sha": "60d2b2073fcb575c54246f45ca93863bcec7b954",
+  "tagger": {
+   "name": "Sung Yoon Whang",
+   "date": "2025-11-19T21:22:08Z"
+  },
+  "object": {
+   "sha": "7b755a3910491932656b01f2013b8bf41e74d4e8",
+   "type": "commit"
+  }
+ },
+ "/uber-go/zap/git/ref/tags/v1.27.0": {
+  "ref": "refs/tags/v1.27.0",
+  "node_id": "REF_kwDOAxn7BbFyZWZzL3RhZ3MvdjEuMjcuMA",
+  "object": {
+   "sha": "b4401e67fac4fc22fb348311230ae7df221da553",
+   "type": "tag"
+  }
+ },
+ "/uber-go/zap/git/tags/b4401e67fac4fc22fb348311230ae7df221da553": {
+  "node_id": "TA_kwDOAxn7BdoAKGI0NDAxZTY3ZmFjNGZjMjJmYjM0ODMxMTIzMGFlN2RmMjIxZGE1NTM",
+  "sha": "b4401e67fac4fc22fb348311230ae7df221da553",
+  "tagger": {
+   "name": "Sung Yoon Whang",
+   "date": "2024-02-20T20:56:44Z"
+  },
+  "object": {
+   "sha": "fcf8ee58669e358bbd6460bef5c2ee7a53c0803a",
+   "type": "commit"
+  }
+ },
+ "/uber-go/zap/git/ref/tags/v1.26.0": {
+  "ref": "refs/tags/v1.26.0",
+  "node_id": "REF_kwDOAxn7BbFyZWZzL3RhZ3MvdjEuMjYuMA",
+  "object": {
+   "sha": "ed19d16419a33a596048f7465ce60021b7711dc9",
+   "type": "tag"
+  }
+ },
+ "/uber-go/zap/git/tags/ed19d16419a33a596048f7465ce60021b7711dc9": {
+  "node_id": "TA_kwDOAxn7BdoAKGVkMTlkMTY0MTlhMzNhNTk2MDQ4Zjc0NjVjZTYwMDIxYjc3MTFkYzk",
+  "sha": "ed19d16419a33a596048f7465ce60021b7711dc9",
+  "tagger": {
+   "name": "Sung Yoon Whang",
+   "date": "2023-09-14T20:30:47Z"
+  },
+  "object": {
+   "sha": "96038b71a7d96b8c14fedb3aeddcb3d0d7605b2d",
+   "type": "commit"
+  }
+ },
+ "/uber-go/zap/git/ref/tags/v1.25.0": {
+  "ref": "refs/tags/v1.25.0",
+  "node_id": "REF_kwDOAxn7BbFyZWZzL3RhZ3MvdjEuMjUuMA",
+  "object": {
+   "sha": "6b4643c1fc2d922a3db5a3420e9d154eafbd64de",
+   "type": "tag"
+  }
+ },
+ "/uber-go/zap/git/tags/6b4643c1fc2d922a3db5a3420e9d154eafbd64de": {
+  "node_id": "TA_kwDOAxn7BdoAKDZiNDY0M2MxZmMyZDkyMmEzZGI1YTM0MjBlOWQxNTRlYWZiZDY0ZGU",
+  "sha": "6b4643c1fc2d922a3db5a3420e9d154eafbd64de",
+  "tagger": {
+   "name": "Sung Yoon Whang",
+   "date": "2023-08-02T05:51:32Z"
+  },
+  "object": {
+   "sha": "56468e797f1dbf3905ad7c34b5513928206244bf",
+   "type": "commit"
+  }
+ },
+ "/uber-go/zap/git/ref/tags/v1.24.0": {
+  "ref": "refs/tags/v1.24.0",
+  "node_id": "REF_kwDOAxn7BbFyZWZzL3RhZ3MvdjEuMjQuMA",
+  "object": {
+   "sha": "b9fdca0b67a7c170fb100a2867b02bc2af65e189",
+   "type": "tag"
+  }
+ },
+ "/uber-go/zap/git/tags/b9fdca0b67a7c170fb100a2867b02bc2af65e189": {
+  "node_id": "TA_kwDOAxn7BdoAKGI5ZmRjYTBiNjdhN2MxNzBmYjEwMGEyODY3YjAyYmMyYWY2NWUxODk",
+  "sha": "b9fdca0b67a7c170fb100a2867b02bc2af65e189",
+  "tagger": {
+   "name": "Sung Yoon Whang",
+   "date": "2022-11-30T18:30:33Z"
+  },
+  "object": {
+   "sha": "a55bdc32f526699c3b4cc51a2cc97e944d02fbbf",
+   "type": "commit"
+  }
+ }
+}

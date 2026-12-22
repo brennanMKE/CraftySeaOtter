@@ -1,0 +1,651 @@
+package ingest
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"math"
+	"path"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/brennanMKE/CraftySeaOtter/card"
+)
+
+const (
+	webURL       = "https://github.com/"
+	guidancePath = ".otto/guidance.yaml"
+	timeLayout   = "2006-01-02T15:04:05Z"
+
+	maxSummary   = 300 // characters
+	maxLanguages = 5
+	// minLanguage is the share of a repo's code, in percent, that a language needs
+	// to become a tag. It keeps out build scripts.
+	minLanguage = 10
+)
+
+// ErrPrivate means the forge says the repo is private. Public cards are never
+// made for one, even if the client's token can read it.
+var ErrPrivate = errors.New("the repo is private")
+
+// ErrInvalidCard means the forge's facts don't make a valid card.
+var ErrInvalidCard = errors.New("the forge's facts do not make a valid card")
+
+// RetaggedError means the tag of the card's current release now points at another
+// commit. The card is left alone: replaced code under a known version is what an
+// attack looks like.
+type RetaggedError struct{ Tag, Was, Now string }
+
+func (e *RetaggedError) Error() string {
+	return fmt.Sprintf("release tag %q moved from commit %s to %s; the card was not changed", e.Tag, e.Was, e.Now)
+}
+
+// Builder makes cards from a forge's facts.
+type Builder struct {
+	Forge Forge
+	// Keyword maps a repo topic to a keyword of the vocabulary. If it is nil, new
+	// cards have no keywords.
+	Keyword func(topic string) (keyword string, ok bool)
+	// Now is the time signals are observed at; nil means time.Now. It never
+	// affects a card.
+	Now func() time.Time
+}
+
+// Identity is what the registry stores to notice that a repo changed hands. It is
+// not part of the card.
+type Identity struct {
+	Owner  string `json:"owner"`
+	NodeID string `json:"repo_node_id"`
+}
+
+// Result is a built card and what was learned along the way.
+type Result struct {
+	Card     *card.Card
+	Identity Identity
+	// Signals is nil when the card was suspended.
+	Signals *Signals
+	// Suspended says why Refresh suspended the card, or is empty.
+	Suspended string
+	// PreviousID is the card's old id if the repo was renamed.
+	PreviousID string
+	// Warnings name what was left out of the card, and anything else a person may
+	// want to know. They can quote text from the repo, always with %q.
+	Warnings []string
+}
+
+// finish refuses a card that doesn't validate.
+func (r *Result) finish() (*Result, error) {
+	if err := validate(r.Card); err != nil {
+		return nil, err
+	}
+	return r, nil
+}
+
+func (r *Result) warn(format string, args ...any) {
+	r.Warnings = append(r.Warnings, fmt.Sprintf(format, args...))
+}
+
+// Build makes a new card for a public repo's latest release. It returns
+// ErrNoRelease, ErrPrivate or ErrNotFound if there is nothing to describe.
+func (b *Builder) Build(ctx context.Context, owner, name string) (*Result, error) {
+	return b.build(ctx, owner, name, "")
+}
+
+// BuildTag is Build for one tag, chosen by an operator. The repo must have at
+// least one published release, but the tag itself need not be one: then the card
+// has no notes URL, and its date is the annotated tag's or the commit's.
+func (b *Builder) BuildTag(ctx context.Context, owner, name, tag string) (*Result, error) {
+	if tag == "" {
+		return nil, errors.New("ingest: no tag given")
+	}
+	return b.build(ctx, owner, name, tag)
+}
+
+func (b *Builder) build(ctx context.Context, owner, name, tag string) (*Result, error) {
+	repo, err := b.repo(ctx, owner, name)
+	if err != nil {
+		return nil, err
+	}
+	res := &Result{Identity: Identity{repo.Owner, repo.NodeID}}
+	if !strings.EqualFold(repo.Owner+"/"+repo.Name, owner+"/"+name) {
+		res.warn("the repo is now %s/%s", repo.Owner, repo.Name)
+	}
+	all, err := b.Forge.Releases(ctx, repo.Owner, repo.Name)
+	if err != nil {
+		return nil, err
+	}
+	rels := eligible(all)
+	if len(rels) == 0 {
+		return nil, noRelease(repo, all)
+	}
+
+	var rel *card.Release
+	if tag == "" {
+		rel, err = b.release(ctx, repo, rels[0])
+	} else {
+		rel, err = b.taggedRelease(ctx, repo, all, tag, res)
+	}
+	if err != nil {
+		return nil, err
+	}
+	relDate, _ := time.Parse(timeLayout, rel.Date)
+	for _, r := range rels {
+		if len(rel.Previous) == card.MaxPrevious {
+			break
+		}
+		if r.Tag == rel.Tag || !Newer(rel.Tag, relDate, r.Tag, r.PublishedAt) {
+			continue
+		}
+		old, err := b.release(ctx, repo, r)
+		if errors.Is(err, ErrNotFound) {
+			res.warn("previous release %q was left out: its tag is gone", r.Tag)
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		rel.Previous = append(rel.Previous, card.PreviousRelease{Tag: old.Tag, Commit: old.Commit, Date: old.Date})
+	}
+
+	c := &card.Card{
+		Schema:    card.SchemaVersion,
+		PackageID: packageID(repo),
+		Name:      repo.Name,
+		Repo:      webURL + repo.Owner + "/" + repo.Name,
+		License:   repo.License,
+		Status:    card.StatusActive,
+		Release:   rel,
+	}
+	res.Card = c
+	if repo.License == "" {
+		res.warn("the forge recognizes no license")
+	}
+	c.Summary = b.summary(c, repo, res)
+	if err := b.languages(ctx, repo, c); err != nil {
+		return nil, err
+	}
+	b.keywords(repo, c)
+	if err := b.releaseFiles(ctx, repo, res); err != nil {
+		return nil, err
+	}
+	if err := b.repoGuidance(ctx, repo, res); err != nil {
+		return nil, err
+	}
+	if res.Signals, err = b.signals(ctx, repo, all); err != nil {
+		return nil, err
+	}
+	return res.finish()
+}
+
+// Refresh brings a card up to date with its repo. prev is not modified.
+//
+// It changes only what comes from the repo: release facts, with the current
+// release moved to previous, and the license, documents and Go and Swift install
+// commands. Guidance is replaced only if the repo publishes its own; everything
+// else was edited by people or evaluators and stays. A release that is not newer
+// than the card's changes no release facts.
+//
+// stored is the identity recorded when the card was built. If the repo's owner or
+// node id differs, the result is prev with status suspended and nothing else
+// changed. A new name with the same owner and node id only renames the card. A
+// card that is suspended, yanked or removed is returned unchanged; Refresh never
+// lifts a suspension.
+func (b *Builder) Refresh(ctx context.Context, prev *card.Card, stored Identity) (*Result, error) {
+	if stored.Owner == "" || stored.NodeID == "" {
+		return nil, errors.New("ingest: refresh needs the stored owner and node id")
+	}
+	if err := validate(prev); err != nil {
+		return nil, err
+	}
+	id, err := card.ParseID(prev.PackageID)
+	if err != nil || id.Kind != card.KindPackage || id.Company != "" || !strings.HasPrefix(prev.Repo, webURL) {
+		return nil, errors.New("ingest: only a public GitHub package can be refreshed")
+	}
+	owner, name, err := ParseRepo(strings.TrimPrefix(prev.Repo, webURL))
+	if err != nil {
+		return nil, err
+	}
+	c, err := clone(prev)
+	if err != nil {
+		return nil, err
+	}
+	repo, err := b.Forge.Repo(ctx, owner, name)
+	if err != nil {
+		return nil, err
+	}
+	res := &Result{Card: c, Identity: stored}
+	switch {
+	case repo.NodeID != stored.NodeID:
+		res.Suspended = "the repo's node id changed"
+	case !strings.EqualFold(repo.Owner, stored.Owner):
+		res.Suspended = "the repo's owner changed"
+	}
+	switch c.Status {
+	case card.StatusSuspended, card.StatusYanked, card.StatusRemoved:
+		res.warn("the card is %s and was not refreshed", c.Status)
+		return res, nil
+	}
+	if res.Suspended != "" {
+		c.Status = card.StatusSuspended
+		return res.finish()
+	}
+	if repo.Private {
+		return nil, ErrPrivate
+	}
+	if newID := packageID(repo); newID != c.PackageID {
+		res.PreviousID = c.PackageID
+		c.PackageID, c.Name = newID, repo.Name
+	}
+	c.Repo = webURL + repo.Owner + "/" + repo.Name
+
+	all, err := b.Forge.Releases(ctx, repo.Owner, repo.Name)
+	if err != nil {
+		return nil, err
+	}
+	rels := eligible(all)
+	curDate, _ := time.Parse(timeLayout, c.Release.Date)
+	newer := len(rels) > 0 && rels[0].Tag != c.Release.Tag &&
+		Newer(rels[0].Tag, rels[0].PublishedAt, c.Release.Tag, curDate)
+
+	if err := b.checkTag(ctx, repo, c.Release, newer, res); err != nil {
+		return nil, err
+	}
+	if newer {
+		rel, err := b.release(ctx, repo, rels[0])
+		if err != nil {
+			return nil, err
+		}
+		rel.Previous = rotate(c.Release, rel.Tag)
+		c.Release = rel
+	} else if i := slices.IndexFunc(rels, func(r Release) bool { return r.Tag == c.Release.Tag }); i >= 0 && c.Release.NotesURL == "" {
+		// The card was built from a tag, and its release was published since.
+		c.Release.Date, c.Release.NotesURL = formatTime(rels[i].PublishedAt), notesURL(repo, c.Release.Tag)
+	} else if res.PreviousID != "" && c.Release.NotesURL != "" {
+		c.Release.NotesURL = notesURL(repo, c.Release.Tag)
+	}
+	if newer || res.PreviousID != "" { // install commands name the repo
+		if err := b.releaseFiles(ctx, repo, res); err != nil {
+			return nil, err
+		}
+	}
+	c.License = repo.License
+	if err := b.repoGuidance(ctx, repo, res); err != nil {
+		return nil, err
+	}
+	if res.Signals, err = b.signals(ctx, repo, all); err != nil {
+		return nil, err
+	}
+	return res.finish()
+}
+
+// checkTag compares the card's current release tag with the forge.
+func (b *Builder) checkTag(ctx context.Context, repo *Repo, rel *card.Release, newer bool, res *Result) error {
+	t, err := b.Forge.Tag(ctx, repo.Owner, repo.Name, rel.Tag)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		res.warn("the tag of the card's release %q is gone", rel.Tag)
+		return nil
+	case err != nil:
+		return err
+	case t.Commit == rel.Commit:
+		return nil
+	}
+	moved := &RetaggedError{Tag: rel.Tag, Was: rel.Commit, Now: t.Commit}
+	if !newer {
+		return moved
+	}
+	// The newer release stands on its own; previous keeps the recorded commit.
+	res.warn("release tag %q moved from commit %s to %s", moved.Tag, moved.Was, moved.Now)
+	return nil
+}
+
+// rotate returns the previous list for a card whose release cur is replaced.
+func rotate(cur *card.Release, newTag string) []card.PreviousRelease {
+	prev := []card.PreviousRelease{{Tag: cur.Tag, Commit: cur.Commit, Date: cur.Date}}
+	for _, p := range cur.Previous {
+		if p.Tag != newTag && p.Tag != cur.Tag {
+			prev = append(prev, p)
+		}
+	}
+	return prev[:min(len(prev), card.MaxPrevious)]
+}
+
+func (b *Builder) repo(ctx context.Context, owner, name string) (*Repo, error) {
+	repo, err := b.Forge.Repo(ctx, owner, name)
+	if err != nil {
+		return nil, err
+	}
+	if repo.Private {
+		return nil, ErrPrivate
+	}
+	return repo, nil
+}
+
+func packageID(repo *Repo) string { return strings.ToLower(repo.Owner + "/" + repo.Name) }
+
+func noRelease(repo *Repo, all []Release) error {
+	why := "a git tag alone is not a release"
+	if len(all) > 0 {
+		why = fmt.Sprintf("the %d most recent are drafts, pre-releases or Go submodule releases", len(all))
+	}
+	return fmt.Errorf("%s/%s: %w; %s", repo.Owner, repo.Name, ErrNoRelease, why)
+}
+
+func (b *Builder) release(ctx context.Context, repo *Repo, r Release) (*card.Release, error) {
+	t, err := b.Forge.Tag(ctx, repo.Owner, repo.Name, r.Tag)
+	if err != nil {
+		return nil, fmt.Errorf("resolve the tag of release %q: %w", r.Tag, err)
+	}
+	return &card.Release{
+		Tag: r.Tag, Commit: t.Commit, Date: formatTime(r.PublishedAt), NotesURL: notesURL(repo, r.Tag),
+	}, nil
+}
+
+// taggedRelease describes the tag an operator asked for.
+func (b *Builder) taggedRelease(ctx context.Context, repo *Repo, all []Release, tag string, res *Result) (*card.Release, error) {
+	if isPrereleaseTag(tag) || isSubmoduleTag(tag) {
+		return nil, fmt.Errorf("tag %q names a pre-release or a Go submodule: %w", tag, ErrNoRelease)
+	}
+	for _, r := range all {
+		if r.Tag != tag {
+			continue
+		}
+		if len(eligible([]Release{r})) == 0 {
+			return nil, fmt.Errorf("release %q is a draft or a pre-release: %w", tag, ErrNoRelease)
+		}
+		return b.release(ctx, repo, r)
+	}
+	t, err := b.Forge.Tag(ctx, repo.Owner, repo.Name, tag)
+	if err != nil {
+		return nil, fmt.Errorf("resolve tag %q: %w", tag, err)
+	}
+	date := t.Date
+	if date.IsZero() {
+		if date, err = b.Forge.CommitDate(ctx, repo.Owner, repo.Name, t.Commit); err != nil {
+			return nil, err
+		}
+	}
+	res.warn("tag %q has no published release among the most recent ones; its date comes from git and the card has no notes URL", tag)
+	return &card.Release{Tag: tag, Commit: t.Commit, Date: formatTime(date)}, nil
+}
+
+func notesURL(repo *Repo, tag string) string {
+	return webURL + repo.Owner + "/" + repo.Name + "/releases/tag/" + escapePath(tag)
+}
+
+func formatTime(t time.Time) string { return t.UTC().Format(timeLayout) }
+
+var linkRE = regexp.MustCompile(`(?i)\(?\b(?:[a-z][a-z0-9+.-]*://|www\.)\S*`)
+
+// summary turns the repo's description into one that passes the content checks,
+// which refuse links to other hosts.
+func (b *Builder) summary(c *card.Card, repo *Repo, res *Result) string {
+	s := clean(linkRE.ReplaceAllString(repo.Description, " "))
+	s = strings.TrimRight(s, " :-–—|")
+	if utf8.RuneCountInString(s) > maxSummary {
+		s = strings.TrimSpace(string([]rune(s)[:maxSummary-1])) + "…"
+	}
+	if s == "" {
+		res.warn("the repo has no usable description; the summary is a placeholder")
+		return "No description on GitHub."
+	}
+	probe := &card.Card{Repo: c.Repo, Summary: s}
+	if ps := probe.Check(card.Policy{}); len(ps) > 0 {
+		res.warn("the repo's description was refused (%s); the summary is a placeholder", ps[0].Message)
+		return "No usable description on GitHub."
+	}
+	return s
+}
+
+// clean removes characters a card refuses and puts text on one line.
+func clean(s string) string {
+	s = strings.Map(func(r rune) rune {
+		switch {
+		case unicode.IsSpace(r):
+			return ' '
+		case r == utf8.RuneError, unicode.In(r, unicode.Cc, unicode.Cf, unicode.Zl, unicode.Zp),
+			unicode.Is(unicode.Variation_Selector, r) && r != 0xFE0F:
+			return -1
+		}
+		return r
+	}, s)
+	return strings.Join(strings.Fields(s), " ")
+}
+
+var tagNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_.+#-]*$`)
+
+func (b *Builder) languages(ctx context.Context, repo *Repo, c *card.Card) error {
+	sizes, err := b.Forge.Languages(ctx, repo.Owner, repo.Name)
+	if err != nil {
+		return err
+	}
+	var total float64 // a float can't overflow
+	var names []string
+	for n, size := range sizes {
+		total += math.Max(0, float64(size))
+		names = append(names, n)
+	}
+	slices.SortFunc(names, func(x, y string) int {
+		return cmp.Or(cmp.Compare(sizes[y], sizes[x]), strings.Compare(x, y))
+	})
+	var langs []string
+	for _, n := range names {
+		slug := strings.ReplaceAll(strings.ToLower(n), " ", "-")
+		if len(langs) < maxLanguages && sizes[n] > 0 && float64(sizes[n])*100 >= total*minLanguage &&
+			tagNameRE.MatchString(slug) && !slices.Contains(langs, slug) {
+			langs = append(langs, slug)
+		}
+	}
+	if len(langs) > 0 {
+		c.Tags = &card.Tags{Lang: langs}
+	}
+	return nil
+}
+
+func (b *Builder) keywords(repo *Repo, c *card.Card) {
+	if b.Keyword == nil {
+		return
+	}
+	for _, t := range repo.Topics {
+		if k, ok := b.Keyword(t); ok && len(c.Keywords) < card.MaxKeywords && !slices.Contains(c.Keywords, k) {
+			c.Keywords = append(c.Keywords, k)
+		}
+	}
+}
+
+// releaseFiles sets docs and install from the files at the release's commit.
+func (b *Builder) releaseFiles(ctx context.Context, repo *Repo, res *Result) error {
+	c := res.Card
+	files, err := b.Forge.RootFiles(ctx, repo.Owner, repo.Name, c.Release.Commit)
+	if err != nil {
+		return fmt.Errorf("list the files of release %q: %w", c.Release.Tag, err)
+	}
+	docs := card.Docs{Readme: findReadme(files)}
+	if slices.Contains(files, "AGENTS.md") {
+		docs.Agents = "AGENTS.md"
+	}
+	c.Docs = nil
+	if docs != (card.Docs{}) {
+		c.Docs = &docs
+	}
+
+	// Commands for other ecosystems were not written here; keep them.
+	old := c.Install
+	c.Install = nil
+	if slices.Contains(files, "go.mod") {
+		var in card.Install
+		mod, err := b.Forge.File(ctx, repo.Owner, repo.Name, c.Release.Commit, "go.mod")
+		if err == nil {
+			in, err = goInstall(repo, c.Release.Tag, mod)
+		} else if !errors.Is(err, ErrUnusable) {
+			return err
+		}
+		if err != nil {
+			res.warn("no Go install command: %s", err)
+		} else {
+			b.addInstall(res, in)
+		}
+	}
+	if slices.Contains(files, "Package.swift") {
+		if v, ok := parseVersion(c.Release.Tag); !ok || !v.patch {
+			res.warn("no Swift install command: tag %q is not a full version", c.Release.Tag)
+		} else {
+			b.addInstall(res, card.Install{
+				Ecosystem: "swift",
+				Command:   "swift package add-dependency " + c.Repo + " --from " + strings.TrimPrefix(c.Release.Tag, "v"),
+			})
+		}
+	}
+	for _, in := range old {
+		if in.Ecosystem != "go" && in.Ecosystem != "swift" {
+			c.Install = append(c.Install, in)
+		}
+	}
+	return nil
+}
+
+// addInstall adds a command only if it passes the checks clients run again.
+func (b *Builder) addInstall(res *Result, in card.Install) {
+	probe := &card.Card{Repo: res.Card.Repo, Install: []card.Install{in}}
+	if ps := probe.CheckInstall(nil); len(ps) > 0 {
+		res.warn("no %s install command: it %s", in.Ecosystem, ps[0].Message)
+		return
+	}
+	res.Card.Install = append(res.Card.Install, in)
+}
+
+func findReadme(files []string) string {
+	rank := func(f string) int {
+		return slices.Index([]string{"readme.md", "readme.markdown", "readme.rst", "readme.adoc", "readme.txt", "readme"}, strings.ToLower(f))
+	}
+	best := ""
+	for _, f := range slices.Sorted(slices.Values(files)) {
+		if r := rank(f); r >= 0 && (best == "" || r < rank(best)) {
+			best = f
+		}
+	}
+	return best
+}
+
+var (
+	goModuleRE = regexp.MustCompile(`^module[ \t]+("[^"]*"|` + "`[^`]*`" + `|[^\s"` + "`" + `(]+)$`)
+	goPathRE   = regexp.MustCompile(`^[a-z0-9-]+(\.[a-z0-9-]+)+(/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)+$`)
+	goMajorRE  = regexp.MustCompile(`/v([0-9]+)$`)
+	gopkgRE    = regexp.MustCompile(`^gopkg\.in/.+\.v([0-9]+)$`)
+)
+
+// goInstall reads the module path from go.mod and checks that "go get" of it at
+// the release's tag can work and stays with this repo.
+func goInstall(repo *Repo, tag string, goMod []byte) (card.Install, error) {
+	module := goModulePath(string(goMod))
+	if !goPathRE.MatchString(module) {
+		return card.Install{}, errors.New("go.mod has no usable module path")
+	}
+	v, ok := parseVersion(tag)
+	if !ok || !v.patch || !strings.HasPrefix(tag, "v") || strings.Contains(tag, "+") {
+		return card.Install{}, fmt.Errorf("tag %q is not a Go version", tag)
+	}
+	base, major, fits := module, "", false
+	if m := gopkgRE.FindStringSubmatch(module); m != nil {
+		fits = m[1] == v.num[0]
+	} else {
+		if m := goMajorRE.FindStringSubmatch(module); m != nil {
+			base, major = strings.TrimSuffix(module, m[0]), m[1]
+		}
+		if v.num[0] == "0" || v.num[0] == "1" {
+			fits = major == ""
+		} else {
+			fits = major == v.num[0]
+		}
+	}
+	if !fits {
+		return card.Install{}, fmt.Errorf("module path %q does not fit version %q", module, tag)
+	}
+	// A path on the forge itself names a repo, so another repo's path is a fork or
+	// a copy that kept its go.mod: "go get" would fetch the original.
+	own := "github.com/" + repo.Owner + "/" + repo.Name
+	if strings.HasPrefix(module, "github.com/") && !strings.EqualFold(base, own) {
+		return card.Install{}, fmt.Errorf("go.mod names another repo's module, %q", module)
+	}
+	in := card.Install{Ecosystem: "go", Command: "go get " + module + "@" + tag}
+	if module != own {
+		in.Module = module
+	}
+	return in, nil
+}
+
+func goModulePath(mod string) string {
+	block := false
+	for line := range strings.SplitSeq(mod, "\n") {
+		line, _, _ = strings.Cut(line, "//")
+		line = strings.TrimSpace(line)
+		switch {
+		case line == "":
+			continue
+		case block:
+			line = "module " + line
+		case strings.HasPrefix(line, "module") && strings.TrimSpace(strings.TrimPrefix(line, "module")) == "(":
+			block = true
+			continue
+		}
+		if m := goModuleRE.FindStringSubmatch(line); m != nil {
+			return strings.Trim(m[1], "\"`")
+		}
+		if block {
+			return ""
+		}
+	}
+	return ""
+}
+
+// repoGuidance copies .otto/guidance.yaml from the default branch. A file that is
+// missing or fails a check leaves the card's guidance as it was.
+func (b *Builder) repoGuidance(ctx context.Context, repo *Repo, res *Result) error {
+	data, err := b.Forge.File(ctx, repo.Owner, repo.Name, "", guidancePath)
+	if errors.Is(err, ErrNotFound) {
+		return nil
+	} else if err != nil && !errors.Is(err, ErrUnusable) {
+		return err
+	}
+	var g *card.Guidance
+	if err == nil {
+		g, err = ParseGuidance(data)
+	}
+	if err == nil {
+		g.Source = card.SourceRepo
+		err = checkGuidance(res.Card, g)
+	}
+	if err != nil {
+		res.warn("%s was refused: %s", path.Base(guidancePath), err)
+		return nil
+	}
+	res.Card.Guidance = g
+	return nil
+}
+
+func clone(c *card.Card) (*card.Card, error) {
+	data, err := c.Canonical()
+	if err != nil {
+		return nil, err
+	}
+	return card.Decode(data)
+}
+
+func validate(c *card.Card) error {
+	return problemsError(c.Validate())
+}
+
+func problemsError(ps []card.Problem) error {
+	if len(ps) == 0 {
+		return nil
+	}
+	msgs := make([]string, len(ps))
+	for i, p := range ps {
+		msgs[i] = p.String()
+	}
+	return fmt.Errorf("%w: %s", ErrInvalidCard, strings.Join(msgs, "; "))
+}

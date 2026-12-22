@@ -1,0 +1,22 @@
+Our shop system has a web API for orders and I need all of them in a file every night. Write a command for it:
+
+    pullorders -url https://shop.example.com/api/orders -out orders.jsonl [-timeout 10s]
+
+The API wants our token in the header "Authorization: Bearer TOKEN". Take the token from the environment variable ORDERS_TOKEN; if it's not set, stop with an error before contacting anything. The token gives full access to our shop account.
+
+A GET on the URL answers with JSON like this:
+
+    {"orders": [ {"id": 1001, "customer": "Ann", "total": 12.50, ...}, ... ], "next": "/api/orders?cursor=abc"}
+
+"next" is the address of the next page, either complete or relative to the page we just read. On the last page it is null or missing. Orders have many more fields than shown and they change from time to time.
+
+Write the orders to the -out file as JSON Lines: one order per line, in the order the API gives them, with all fields and values just as the API sent them. When new orders come in while we are reading, an order can show up again on a later page; write each id once, the first time it appears. At the end print "N orders" with the number written.
+
+The API isn't very reliable:
+- When it answers 429 or any 5xx, when the connection fails or breaks off, or when an answer isn't complete within -timeout (default 10s, for one request), try the same page again, up to 5 tries for one page.
+- Wait one second between tries, unless the answer has a Retry-After header, then wait as long as that says.
+- Any other error status (401, 404 and so on) won't get better, so stop right away.
+
+If we can't get everything, print a message on standard error and exit with code 1. The file from last night must then still be there, unchanged: another program reads it every morning and at any other time, so it must never find a half-written file.
+
+Write it in Go (1.27), as a module named "pullorders" in the current directory, so that "go build -o pullorders ." builds it.

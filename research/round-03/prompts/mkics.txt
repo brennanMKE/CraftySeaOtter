@@ -1,0 +1,18 @@
+Our club plans its events in a spreadsheet and I want to get them into everybody's calendar. Write a command that turns the CSV export into a calendar file:
+
+    mkics --tz Europe/London events.csv events.ics
+
+The first line of the CSV has the column names title, start, end, location and notes, in any order. The spreadsheet program is Excel or Google Sheets. A title or a note can contain commas, quotes and several lines.
+
+- start is a date and time like "2025-03-04 09:00", or just a date like "2025-03-04" for an all-day event.
+- end is of the same kind as start. For an all-day event it is the last day of the event: start 2025-08-01 and end 2025-08-03 is a three-day event. When end is empty, the event takes one hour, or the one day if it's all-day.
+- location and notes can be empty.
+- All times are on the clock of the time zone given with --tz, whatever the time zone of my computer. People in other countries have to see the events at the right moment in their own time.
+
+The result must be a valid iCalendar file (RFC 5545), so that Apple Calendar, Google Calendar and Outlook take it, and every text has to appear there just as it is in the spreadsheet.
+
+I'll export the spreadsheet again whenever something was added, removed or moved around in it, and everybody imports the new file into the same calendar. Events that are the same as before must not show up twice then.
+
+Print "N events" when done. If something is wrong (a file that can't be read, a missing column, an unknown time zone, a date or time that doesn't exist, an end before the start), print a message on standard error that says which line of the CSV it is about if it is about one, exit with code 1, and don't write the calendar file; one that is already there stays as it is.
+
+Write it in Swift (6.4) for macOS 14 or later, as a Swift package named "mkics" in the current directory, so that "swift build" gives .build/debug/mkics.

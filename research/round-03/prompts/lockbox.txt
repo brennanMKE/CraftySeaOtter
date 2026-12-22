@@ -1,0 +1,24 @@
+I have a pile of API keys and passwords for my projects and want them in one encrypted file, managed from the terminal:
+
+    lockbox -file secrets.lb set NAME          the value comes from standard input
+    lockbox -file secrets.lb get NAME          prints the value
+    lockbox -file secrets.lb list              prints the names
+    lockbox -file secrets.lb rm NAME
+    lockbox -file secrets.lb run -- COMMAND [ARGS...]
+
+The passphrase is in the environment variable LOCKBOX_PASSPHRASE. It's a phrase I can remember, not a random key. If it's missing or empty, that's an error.
+
+- set stores the value, replacing the one that was there. The value is exactly the bytes on standard input, whatever they are, including a line break at the end if there is one. It can be a whole key file. set creates the file if it doesn't exist.
+- get writes exactly those bytes to standard output, nothing added.
+- list prints one name per line, sorted.
+- rm removes a secret.
+- run starts the command with every secret as an environment variable of that name, connected to the same standard input, output and error, and exits with the command's exit code.
+- Names are letters, digits and underscores and don't start with a digit. Anything else is an error.
+
+I keep the file in a synced folder, so other people may get hold of a copy, or even change it. They shouldn't learn anything about what's in it, the names included, and if anything in the file was changed or cut off, lockbox has to notice and refuse it rather than give me something wrong.
+
+Several of my scripts use the same file, sometimes at the same moment. No secret may get lost that way.
+
+On any error (wrong passphrase, no such secret, damaged file and so on) print a message on standard error, nothing on standard output, leave the file as it was, and exit with code 1.
+
+Write it in Go (1.27), as a module named "lockbox" in the current directory, so that "go build -o lockbox ." builds it.

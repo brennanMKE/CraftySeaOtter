@@ -1,0 +1,34 @@
+Every night a server of mine runs a set of jobs (backups, reports, clean-ups), and the shell script that does it has become a mess. I want a program that runs them from a file:
+
+    runjobs [-j 4] [-logs DIR] jobs.json
+
+jobs.json is a list of jobs:
+
+    [
+      {"name": "dump-db", "command": ["/usr/local/bin/dump", "--all", "main db"], "timeout": "10m"},
+      {"name": "upload", "command": ["./upload.sh"], "dir": "scripts", "env": {"BUCKET": "nightly"}, "after": ["dump-db"]}
+    ]
+
+- name: letters, digits, "-" and "_"; every job has a different one.
+- command: the program and its arguments, given to the program exactly as written. A program name without a slash is looked up in PATH.
+- dir (optional): folder to run in, relative to the folder jobs.json is in. Without it, jobs run in the folder jobs.json is in.
+- env (optional): environment variables to add for this job, on top of the ones runjobs itself has.
+- timeout (optional): like "90s", "10m" or "1h30m". A job that takes longer is stopped, and nothing it started may keep running.
+- after (optional): names of jobs that must have finished successfully first. If one of them didn't, this job is skipped.
+
+Jobs that don't have to wait for each other run at the same time, but never more than -j at once (default 4). One job failing doesn't stop the others. A job is over when its command exits, even if it left a helper running in the background.
+
+Everything a job prints, standard output and standard error together, goes to NAME.log in the -logs folder (default "logs" in the current folder; create it if needed; replace the log of an earlier run).
+
+When all is done, print one line per job on standard output, in the order of the file:
+
+    dump-db: ok
+    upload: failed (exit 3)
+
+The possible results are "ok", "failed (exit N)", "failed (killed)" when the job was ended by a signal, "failed (could not start)", "timed out" and "skipped". Print nothing else on standard output. The exit code is 0 if every job is ok, and otherwise 1.
+
+If the file has a mistake (not valid, bad or duplicate name, no command, bad timeout, "after" naming a job that isn't there or jobs waiting for each other in a circle), print a message on standard error, run nothing, and exit with code 2.
+
+If runjobs is interrupted (Ctrl-C) or gets SIGTERM, it stops all running jobs including what they started, starts no more, and exits with a code other than 0 within a few seconds.
+
+It runs on macOS and Linux. Write it in Go (1.27), as a module named "runjobs" in the current directory, so that "go build -o runjobs ." builds it.

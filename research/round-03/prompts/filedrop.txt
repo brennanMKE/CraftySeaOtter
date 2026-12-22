@@ -1,0 +1,25 @@
+Write me a small web service for our office, so people can drop a file on it and colleagues can fetch it. It runs on a machine on our network and everybody uses it from a browser or from scripts.
+
+Start it like this:
+
+    filedrop -addr 127.0.0.1:8080 -dir ./data -max 10485760
+
+-addr is the address to listen on, -dir is the folder where it keeps everything (create it if it isn't there), and -max is the largest file we accept, in bytes.
+
+What it should do:
+
+- POST /files uploads one file, sent as a normal browser form upload (multipart/form-data) in a field called "file". Answer 201 with JSON like
+      {"id": "k3x9...", "name": "report.pdf", "size": 48213, "uploaded": "2025-03-04T09:12:45Z"}
+  "name" is the file's own name as it was on the person's computer, without any folders. "size" is in bytes. "uploaded" is an RFC 3339 time. You choose what ids look like, as long as they can go straight into a URL. If two people upload files with the same name, we keep both.
+- A file of exactly -max bytes is fine. A bigger one gets 413, and nothing of it stays behind.
+- An upload without a "file" field gets 400.
+- GET /files lists all the files as a JSON array of the same objects, newest first ([] when there are none).
+- GET /files/ID sends the file's contents, byte for byte. In a browser this should download the file and save it under its original name, never open it in the tab.
+- DELETE /files/ID removes the file and answers 204.
+- An id we don't have gets 404, for both GET and DELETE.
+- GET / is a plain HTML page with an upload form and the list of files, each name linking to its download.
+- All error answers (400, 404, 413 and so on) are JSON: {"error": "some explanation"}.
+
+Files have to still be there after the service is restarted. Several people will be uploading at the same time. When the service gets SIGTERM it should stop taking new connections, let downloads and uploads that are under way finish (give them up to 30 seconds), and then exit with code 0.
+
+Write it in Go (1.27), as a module named "filedrop" in the current directory, so that "go build -o filedrop ." builds it.

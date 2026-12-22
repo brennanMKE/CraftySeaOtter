@@ -1,0 +1,24 @@
+My photo folders are a mess of files copied from phones and cameras over the years. I want a command that sorts them into folders by year and month:
+
+    sortshots [--dry-run] SOURCE DEST
+
+It moves every file in SOURCE, including those in its subfolders, to DEST/YEAR/MONTH/ with the file name unchanged, for example DEST/2024/07/IMG_0012.JPG. Year and month are those of the file's modification date in the local time zone. DEST is created if needed.
+
+- If there is already a file of that name in the folder and its contents are exactly the same, it's a duplicate: delete the one in SOURCE.
+- If there is one of that name with other contents, keep both: put -1 before the extension of the newcomer (IMG_0012-1.JPG), or -2 and so on if that's taken too. If one of these numbered files has exactly the same contents, it's a duplicate as well.
+- Leave hidden files (names starting with a dot), everything inside hidden folders, and symbolic links where they are, and don't go into folders that are symbolic links.
+- Leave the folders in SOURCE in place, even when they become empty.
+- Files keep their modification date.
+- I'll often use a DEST that is inside SOURCE, like "sortshots ~/Pictures ~/Pictures/Sorted". What is in DEST is already sorted and must be left alone.
+- Go through the files in alphabetical order of their path within SOURCE.
+
+For each file print one line on standard output:
+
+    moved phone/IMG_0012.JPG -> 2024/07/IMG_0012.JPG
+    duplicate old/IMG_0012.JPG = 2024/07/IMG_0012.JPG
+
+with the first path relative to SOURCE and the second relative to DEST. With --dry-run print exactly the lines that the real run would print, but change nothing at all.
+
+These are my only copies of the photos, so no picture may ever get lost. If something can't be done for one file, print a message on standard error, leave that file where it is, go on with the others, and exit with code 1 at the end. A SOURCE that doesn't exist is an error too, with code 1. Otherwise the exit code is 0.
+
+Write it in Swift (6.4) for macOS 14 or later, as a Swift package named "sortshots" in the current directory, so that "swift build" gives .build/debug/sortshots.

@@ -1,0 +1,27 @@
+I look after scheduled jobs for offices in several countries and I keep getting asked "when exactly will this run next?". I want a command that tells me:
+
+    nextrun -tz America/New_York -from 2025-03-01T00:00:00Z -n 5 "daily at 02:30"
+
+-tz is the time zone the schedule is written in (the usual names like Europe/London), required. -from is the moment to start counting from, in RFC 3339 form with any offset; without it, use the present moment. -n is how many runs to show, 1 or more, default 5. The last argument is the schedule, one of:
+
+    daily at 02:30
+    weekdays at 08:00                  Monday to Friday
+    mon,thu at 17:45                   one or more of mon tue wed thu fri sat sun
+    monthly on 15 at 06:00             a day of the month, 1 to 31
+    monthly on last fri at 16:00       first, second, third, fourth or last
+
+Times are 24-hour, 00:00 to 23:59. Capitals or small letters make no difference.
+
+"monthly on 31" (or 29 or 30) in a month that is shorter runs on that month's last day, so there's a run every month.
+
+Print one line per run, earliest first, in RFC 3339 form with seconds and the time zone's own offset at that moment, for example:
+
+    2025-03-01T02:30:00-05:00
+
+Only list runs later than -from; a run at exactly -from doesn't count.
+
+Schedules follow the clock on the wall in that time zone all year round. When clocks go forward and the scheduled time is skipped that day, the job runs at the first moment after the skip (02:30 in New York on 9 March 2025 becomes 03:00). When clocks go back and the scheduled time comes round twice, the job runs only the first time.
+
+If anything on the command line is wrong (unknown time zone, a schedule it can't read, an impossible time or day), print a message on standard error, nothing on standard output, and exit with code 2.
+
+Write it in Go (1.27), as a module named "nextrun" in the current directory, so that "go build -o nextrun ." builds it.

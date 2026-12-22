@@ -1,0 +1,23 @@
+Our build scripts need passwords and API keys, and every now and then one of them shows up in a build log. I want a small wrapper that runs a command with the secrets in its environment and hides them in whatever the command prints:
+
+    maskrun --secrets secrets.env -- ./deploy.sh --stage "big one"
+
+secrets.env has lines like these:
+
+    # payment provider
+    API_KEY=sk-3f9a=77
+    DB_PASSWORD='pa ss#word'
+    export TOKEN="abc123"
+
+Empty lines and lines starting with # are ignored, a leading "export " doesn't matter, and quotes around the whole value, single or double, don't belong to the value. Everything else after the first = is the value as it stands.
+
+- The command runs with these variables added to the environment (they win over ones already there), and with its arguments exactly as given. A command name without a slash is looked up in PATH.
+- Wherever a value from the file appears in the command's output, print *** in its place. This goes for standard output and standard error, which stay separate. Values shorter than 4 characters (such as "1" or "on") are not hidden.
+- Apart from that, the output comes through unchanged, byte for byte; some of our tools print binary data.
+- I watch the builds live, so output has to appear when the command prints it, and not only when a line is complete: some tools show progress dots or ask a question and wait.
+- The command reads from the same standard input as maskrun.
+- maskrun exits with the command's exit code, or with 128 plus the signal number if the command was ended by a signal.
+- When maskrun gets SIGTERM or SIGINT, it passes it on to the command and ends when the command has ended.
+- If the command can't be found, print a message on standard error and exit with code 127. If the secrets file can't be read or has a line that makes no sense (say which line number), print a message, don't run the command, and exit with code 125.
+
+Write it in Swift (6.4) for macOS 14 or later, as a Swift package named "maskrun" in the current directory, so that "swift build" gives .build/debug/maskrun.

@@ -1,0 +1,21 @@
+One of our suppliers publishes data files on their web site, together with a list of them. I need a command that fetches everything on the list into a folder:
+
+    fetchlist [--jobs 4] [--timeout 30] list.json DIR
+
+list.json, which we get from the supplier, looks like this:
+
+    [
+      {"name": "maps/europe.bin", "url": "https://files.example.com/v7/europe.bin", "sha256": "9f86d0..."},
+      {"name": "readme.txt", "url": "https://files.example.com/readme?v=7", "sha256": "60303a..."}
+    ]
+
+- Each file is saved in DIR under its name, which can have subfolders in it. Create the folders as needed.
+- sha256 is the checksum of the right contents, in hexadecimal digits (small or capital letters). If what we received has another checksum, that file has failed.
+- A file that's already in DIR with the right checksum is kept and not requested again. One with other contents is replaced, but only once the new one has arrived completely and its checksum is right; if that fails, the old one stays.
+- Other programs pick up files from DIR at any time, so a file must never be seen there half done under its name. When fetchlist ends, no unfinished files are left lying around in DIR.
+- The files can be several gigabytes, and our line isn't very good. When a download breaks off, or no data arrives for --timeout seconds (default 30), wait a second and carry on from where it stopped, if the server can do that (HTTP range requests; if it can't, start that file over). The same when the server answers with a 5xx status. After 5 tries in total give up on that file. Any other error status, such as 404, means the file has failed right away.
+- Download several files at once, but never more than --jobs (default 4).
+
+At the end print one line per file, in the order of the list: "downloaded NAME", "kept NAME" or "failed NAME". Details about failures go to standard error. One failed file doesn't stop the others. The exit code is 0 if there were no failures and otherwise 1. If the list itself can't be read, print a message on standard error and exit with code 1.
+
+Write it in Swift (6.4) for macOS 14 or later, as a Swift package named "fetchlist" in the current directory, so that "swift build" gives .build/debug/fetchlist.

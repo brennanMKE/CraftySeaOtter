@@ -160,11 +160,11 @@ Each package gets an `activity` label, computed by the CLI from the signals with
 | Label | Rule |
 |---|---|
 | `active` | A release in the last 6 months, or 10+ commits in the last 90 days |
-| `quiet` | Not `active`, but a release or commits in the last 18 months |
-| `stale` | No release and no commits in 18 months |
+| `quiet` | Not `active`, but a release or commits in the last 18 months; or a release in the last 36 months and at least 10,000 stars or 1,000 public dependents |
+| `stale` | None of these |
 | `archived` | The repo is archived on the forge |
 
-The label is a hint, not a verdict: a finished, stable library can be `quiet` and still the right choice. Agents see the numbers behind it too.
+The label is a hint, not a verdict: a finished, stable library can be `quiet` and still the right choice. That is why a widely used package stays `quiet` for longer, with the same limits as in section 6.4.1. Agents see the numbers behind the label too, the date of the latest release among them.
 
 `dependents_public` is the number of public packages that depend on it, from deps.dev where it covers the ecosystem and otherwise from ecosyste.ms. On 2026-12-21 deps.dev returned no dependents for Go modules, so Go and Swift both use ecosyste.ms (which reads the Swift Package Index for Swift). Its Swift coverage is partial: treat a low count as unknown, not as unused. `owner` and `repo_node_id` are what GitHub reports; the registry compares them on every run (section 6.3).
 
@@ -425,7 +425,8 @@ The registry launches with well-known packages for every module, so a search usu
 
 - Seed lists live in the ledger as `seeds/<ecosystem>.yaml`: for each module, the candidate repos, the public source of the ranking (GitHub, deps.dev, ecosyste.ms, the ecosystem's registry) and the date.
 - A seeded package must meet the reputation route's criteria at a higher bar: repo at least 12 months old, at least 100 public dependents or 1,000 stars, a release in the last 12 months. It is exempt only from the nomination count.
-- Target before public launch: the top 5 to 10 packages per module per ecosystem, Go and Swift first, then others.
+- **Finished packages.** With 10 times that adoption, at least 1,000 public dependents or 10,000 stars, the latest release may be up to 36 months old. Everything else still applies. A package whose maintainers say that it is unmaintained or replaced is not listed, however widely it is used.
+- Target before public launch: the top 5 to 10 packages per module per ecosystem, Go and Swift first, then others. A list holds at most 10 packages per module with a release in the last 12 months; finished packages come on top of those, so neither kind pushes out the other.
 - A seed's facts are compared with the forge's when it is built, and never copied to the card: a repo with another id than the list records is refused, and any other difference is reported. An optional `platform` list replaces the default of section 3.
 - Until deps.dev is read, `dependents_public` is the count recorded in the seed list.
 - Seeding is deterministic and repeatable, passes section 6.8 like any card, and admits at most 500 cards a day so a bad list is noticed before it spreads.

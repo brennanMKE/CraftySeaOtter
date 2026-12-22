@@ -77,6 +77,7 @@ func TestActivity(t *testing.T) {
 		Cards: []*card.Card{
 			old("a/release", "2026-07-01"), old("a/commits", "2020-01-01"), old("a/quiet-release", "2025-07-01"),
 			old("a/quiet-commit", "2020-01-01"), old("a/quiet-push", "2020-01-01"), old("a/stale", "2025-06-01"),
+			old("a/used", "2023-12-20"), old("a/starred", "2023-12-20"), old("a/less-used", "2023-12-20"), old("a/used-old", "2023-12-19"),
 			old("a/archived", "2026-12-01"), old("a/no-signals-new", "2026-12-01"), old("a/no-signals-old", "2020-01-01"),
 		},
 		Signals: []string{
@@ -86,6 +87,10 @@ func TestActivity(t *testing.T) {
 			sig("a/quiet-commit", 1, 1, 9, "2020-01-01", "2020-01-01", false),
 			sig("a/quiet-push", 1, 1, 0, "2020-01-01", "2026-01-01", false),
 			sig("a/stale", 1, 1, 0, "2025-06-01", "2025-06-01", false),
+			sig("a/used", 1, 1000, 0, "2023-12-20", "2023-12-20", false),
+			sig("a/starred", 10000, 1, 0, "2023-12-20", "2023-12-20", false),
+			sig("a/less-used", 9999, 999, 0, "2023-12-20", "2023-12-20", false),
+			sig("a/used-old", 10000, 1000, 0, "2023-12-19", "2023-12-19", false),
 			sig("a/archived", 1, 1, 50, "2026-12-01", "2026-12-01", true),
 		},
 	})
@@ -93,6 +98,7 @@ func TestActivity(t *testing.T) {
 	db := open(t, home)
 	for id, want := range map[string]string{
 		"a/release": "active", "a/commits": "active", "a/quiet-release": "quiet", "a/quiet-commit": "quiet", "a/quiet-push": "quiet",
+		"a/used": "quiet", "a/starred": "quiet", "a/less-used": "stale", "a/used-old": "stale",
 		"a/stale": "stale", "a/archived": "archived", "a/no-signals-new": "active", "a/no-signals-old": "unknown",
 	} {
 		if r, err := db.Get(id); err != nil || r == nil || r.Activity != want {

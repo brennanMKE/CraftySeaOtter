@@ -22,6 +22,11 @@ ECOSYSTEMS = {"go", "swift"}
 PLATFORMS = {"ios", "ipados", "linux", "macos", "tvos", "visionos", "watchos", "windows"}
 MIN_STARS = 1000
 MIN_DEPENDENTS = 100
+RELEASE_MONTHS = 12
+# A package with this many times the usual adoption may have an older release.
+WIDELY_USED = 10
+WIDELY_USED_RELEASE_MONTHS = 36
+# Seeds admitted by an older release come on top of these.
 MAX_PER_MODULE = 10
 MAX_LEVELS = 2
 CARD_KEYWORDS = 8
@@ -257,11 +262,13 @@ def check_blueprints(data, modules):
     return entries
 
 
-def year_before(day):
+def years_before(day, months):
+    """The same day a number of whole years, given in months, earlier."""
+    year = day.year - months // 12
     try:
-        return day.replace(year=day.year - 1)
+        return day.replace(year=year)
     except ValueError:  # 29 February
-        return day.replace(year=day.year - 1, day=28)
+        return day.replace(year=year, day=28)
 
 
 def check_seeds(path, modules, parents):
@@ -269,7 +276,7 @@ def check_seeds(path, modules, parents):
     eco = data.get("ecosystem")
     if eco not in ECOSYSTEMS or eco != path.stem:
         error(path.name, f"ecosystem {eco} must match the file name")
-    seen, counts = [], Counter()
+    seen, counts, older = [], Counter(), Counter()
     for seed in data.get("seeds") or []:
         where = f"{path.name} {seed.get('repo')}"
         required = ["module", "repo", "repo_id", "keywords", "license", "created", "stars",
@@ -279,7 +286,6 @@ def check_seeds(path, modules, parents):
         if not fields(where, seed, required, ["dependents", "platform"]):
             continue
         seen.append(seed["repo"].lower())
-        counts[seed["module"]] += 1
         if not REPO.fullmatch(seed["repo"]):
             error(where, "repo must be owner/name")
         if seed["module"] not in modules:
@@ -303,10 +309,8 @@ def check_seeds(path, modules, parents):
             error(where, "created, latest_tag_date and checked must be dates")
             continue
         created, tagged, checked = dates
-        if created > year_before(checked):
+        if created > years_before(checked, 12):
             error(where, f"created {created}, less than 12 months before {checked}")
-        if not year_before(checked) <= tagged <= checked:
-            error(where, f"latest tag {tagged} is not in the 12 months before {checked}")
         used = 0
         if "dependents" in seed:
             dep = seed["dependents"]
@@ -314,12 +318,24 @@ def check_seeds(path, modules, parents):
                 used = dep["count"]
         if not (type(seed["stars"]) is int and type(used) is int):
             error(where, "stars and dependents.count must be whole numbers")
-        elif seed["stars"] < MIN_STARS and used < MIN_DEPENDENTS:
+            continue
+        if seed["stars"] < MIN_STARS and used < MIN_DEPENDENTS:
             error(where, f"{seed['stars']} stars and {used} dependents: "
                          f"needs {MIN_STARS} stars or {MIN_DEPENDENTS} dependents")
+        widely = (seed["stars"] >= WIDELY_USED * MIN_STARS
+                  or used >= WIDELY_USED * MIN_DEPENDENTS)
+        months = WIDELY_USED_RELEASE_MONTHS if widely else RELEASE_MONTHS
+        if not years_before(checked, months) <= tagged <= checked:
+            error(where, f"latest tag {tagged} is not in the {months} months before {checked}")
+        if tagged < years_before(checked, RELEASE_MONTHS):
+            older[seed["module"]] += 1
+        else:
+            counts[seed["module"]] += 1
     for module, count in counts.items():
         if count > MAX_PER_MODULE:
-            error(path.name, f"{module} has {count} seeds, at most {MAX_PER_MODULE}")
+            error(path.name, f"{module} has {count} seeds with a release in the last "
+                             f"{RELEASE_MONTHS} months, at most {MAX_PER_MODULE}")
+    counts += older
     for item in data.get("rejected") or []:
         where = f"{path.name} rejected {item.get('repo')}"
         if fields(where, item, ["module", "repo", "stars", "reason", "checked"]):
@@ -329,7 +345,8 @@ def check_seeds(path, modules, parents):
     unique(path.name, seen)
     gaps = [m for m in sorted(modules) if not counts[m]]
     few = [f"{m} {counts[m]}" for m in sorted(modules) if 0 < counts[m] < 5]
-    print(f"{path.name}: {sum(counts.values())} seeds, {len(data.get('rejected') or [])} rejected; "
+    print(f"{path.name}: {sum(counts.values())} seeds "
+          f"({sum(older.values())} by the older-release rule), {len(data.get('rejected') or [])} rejected; "
           f"under 5: {', '.join(few) or 'none'}; empty: {', '.join(gaps) or 'none'}")
 
 

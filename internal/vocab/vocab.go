@@ -69,8 +69,8 @@ func NormalizeName(s string) string {
 }
 
 // entries reads the list under key. It accepts a bare list too, and ignores every
-// key it doesn't know, so an older client can read a newer file. An empty file has
-// no entries. Errors never quote the file, since callers print them as their own
+// key it doesn't know, so an older client can read a newer file. An empty file, or
+// one with only its schema number, has no entries. Errors never quote the file, since callers print them as their own
 // words.
 func entries(data []byte, key string) ([]yamlMap, error) {
 	if len(data) > MaxFile {
@@ -85,7 +85,11 @@ func entries(data []byte, key string) ([]yamlMap, error) {
 	}
 	list := doc.Content[0]
 	if list.Kind == yaml.MappingNode {
-		list = yamlMap{list}.get(key)
+		m := yamlMap{list}
+		if len(list.Content) == 2 && m.get("schema") != nil {
+			return nil, nil // a header and nothing else; any other key could be a typo
+		}
+		list = m.get(key)
 	}
 	if list == nil || list.Kind != yaml.SequenceNode {
 		return nil, fmt.Errorf("it has no list of %s", key)

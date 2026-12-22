@@ -131,7 +131,7 @@ func TestSelectChecksVocabulary(t *testing.T) {
 		return err
 	}
 	for _, bad := range [][2]string{
-		{KeywordsFile, "keywords: {"}, {KeywordsFile, "keywords: 5"}, {KeywordsFile, "words: []"}, {KeywordsFile, "- auth"},
+		{KeywordsFile, "keywords: {"}, {KeywordsFile, "keywords: 5"}, {KeywordsFile, "words: []"}, {KeywordsFile, "schema: 1\nkeyword: []"}, {KeywordsFile, "- auth"},
 		{KeywordsFile, "- keyword: Not A Name"}, {KeywordsFile, "- { keyword: a, parent: '../x' }"}, {KeywordsFile, "- keyword: auth\n#" + strings.Repeat("x", 1<<20)},
 		{ModulesFile, "modules: *nope"}, {ModulesFile, "- { module: '' }"},
 		{BlueprintsFile, "\t- id: x"}, {BlueprintsFile, "- { id: x, modules: [{ module: auth, stage: attic }] }"}, {BlueprintsFile, "- { id: x, modules: [auth] }"},
@@ -148,8 +148,10 @@ func TestSelectChecksVocabulary(t *testing.T) {
 		if err := try(name+".yaml", string(data)); err != nil {
 			t.Errorf("the ledger's own file: %v", err)
 		}
-		if err := try(name+".yaml", ""); err != nil {
-			t.Errorf("an empty file: %v", err)
+		for _, empty := range []string{"", "# nothing\n", "schema: 1\n", "schema: 1\n" + name + ": []\n"} {
+			if err := try(name+".yaml", empty); err != nil {
+				t.Errorf("no entries, %q: %v", empty, err)
+			}
 		}
 	}
 }

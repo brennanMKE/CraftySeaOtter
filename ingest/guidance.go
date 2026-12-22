@@ -36,34 +36,36 @@ func ParseGuidance(data []byte) (*card.Guidance, error) {
 var checkDirRE = regexp.MustCompile(`^checks/packages/[a-z]+/[a-z0-9][a-z0-9_-]*(\.[a-z0-9_-]+)*$`)
 
 // ParseReviewed reads guidance/<owner>/<name>.yaml of the ledger: guidance that the
-// registry's reviewers wrote for a package that publishes none. The file has the
-// fields of a card's guidance except source, needs written_for_release, and names in
-// check the directory with the program that verifies it.
+// registry's reviewers wrote for a package that publishes none. The file has three
+// fields, all required: check, the directory with the program that verifies the
+// guidance; written_for_release; and guidance, as in an [Edit]. The guidance may not
+// repeat written_for_release or name a source.
 func ParseReviewed(data []byte) (g *card.Guidance, check string, err error) {
 	m, err := parseYAML(data)
 	if err != nil {
 		return nil, "", err
 	}
-	check, _ = m["check"].(string)
-	if !checkDirRE.MatchString(check) {
-		return nil, "", errors.New("check must be a directory checks/packages/<ecosystem>/<name>")
+	var f struct {
+		Check             string        `json:"check"`
+		WrittenForRelease string        `json:"written_for_release"`
+		Guidance          card.Guidance `json:"guidance"`
 	}
-	delete(m, "check")
-	if _, ok := m["source"]; ok {
-		return nil, "", errors.New("source is not allowed; reviewed guidance is always the evaluator's")
-	}
-	g = new(card.Guidance)
-	if err := decodeInto(m, g); err != nil {
+	if err := decodeInto(m, &f); err != nil {
 		return nil, "", err
 	}
-	if g.WrittenForRelease == "" {
+	g = &f.Guidance
+	switch {
+	case !checkDirRE.MatchString(f.Check):
+		return nil, "", errors.New("check must be a directory checks/packages/<ecosystem>/<name>")
+	case f.WrittenForRelease == "":
 		return nil, "", errors.New("written_for_release is missing")
+	case g.WrittenForRelease != "" || g.Source != "":
+		return nil, "", errors.New("written_for_release goes beside guidance, and source is always the evaluator")
+	case len(g.UseWhen)+len(g.AvoidWhen)+len(g.Alternatives)+len(g.Pitfalls) == 0 && g.Integration == nil:
+		return nil, "", errors.New("the guidance is empty")
 	}
-	if len(g.UseWhen) == 0 {
-		return nil, "", errors.New("use_when is missing")
-	}
-	g.Source = card.SourceEvaluator
-	return g, check, nil
+	g.WrittenForRelease, g.Source = f.WrittenForRelease, card.SourceEvaluator
+	return g, f.Check, nil
 }
 
 // decodeInto fills a struct from parsed YAML and refuses unknown fields. Blocks

@@ -239,16 +239,16 @@ func TestGoRetractions(t *testing.T) {
 }
 
 func TestParseReviewed(t *testing.T) {
-	const good = "check: checks/packages/go/widget\nwritten_for_release: v1.0.0\nuse_when: [Always]\n"
-	g, check, err := ParseReviewed([]byte(good))
-	if err != nil || check != "checks/packages/go/widget" || g.Source != card.SourceEvaluator || g.WrittenForRelease != "v1.0.0" {
-		t.Errorf("%+v, %q, %v", g, check, err)
+	const check, release, guidance = "check: checks/packages/go/widget\n", "written_for_release: v1.0.0\n", "guidance: { pitfalls: [Careful] }\n"
+	g, dir, err := ParseReviewed([]byte(check + release + guidance))
+	if err != nil || dir != "checks/packages/go/widget" || g.Source != card.SourceEvaluator || g.WrittenForRelease != "v1.0.0" || len(g.Pitfalls) != 1 {
+		t.Errorf("%+v, %q, %v", g, dir, err)
 	}
 	for _, bad := range []string{
-		"written_for_release: v1.0.0\nuse_when: [x]", "check: ../x\nwritten_for_release: v1.0.0\nuse_when: [x]",
-		"check: checks/packages/go/..\nwritten_for_release: v1.0.0\nuse_when: [x]",
-		"check: checks/packages/go/x\nuse_when: [x]", "check: checks/packages/go/x\nwritten_for_release: v1.0.0",
-		good + "source: repo", good + "summary: x",
+		release + guidance, check + guidance, check + release,
+		"check: ../x\n" + release + guidance, "check: checks/packages/go/..\n" + release + guidance,
+		check + release + "guidance: { source: repo, pitfalls: [x] }", check + release + "guidance: { written_for_release: v2.0.0, pitfalls: [x] }",
+		check + release + "guidance: {}", check + release + guidance + "summary: x",
 	} {
 		if _, _, err := ParseReviewed([]byte(bad)); err == nil {
 			t.Errorf("accepted %q", bad)

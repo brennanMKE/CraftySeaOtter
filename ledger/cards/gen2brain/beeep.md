@@ -1,6 +1,6 @@
 # `gen2brain/beeep`
 
-Card `4ed5d8cb5acee71895d492b42969a7c15fe9ebd2cea89c486b6d0aa25648bb62`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `03ccf4322dcbee472b6654ccc941e07014163d6a472bdfe1f226ca4177cc343a`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - local-notifications
-  - notifications
 ```
 
 ## Release

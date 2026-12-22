@@ -1,6 +1,6 @@
 # `kareman/swiftshell`
 
-Card `b3b7f462ee3d28766de8fb647d8ff8cdd4b5c084a03c3be075f6fa61048a2902`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `82cfd80a274987fcf61cf307f0b97277d0872bd5546c73fc5a41cb5594f9b036`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -24,7 +24,6 @@ tags:
     - macos
 keywords:
   - subprocess
-  - cli
 ```
 
 ## Release

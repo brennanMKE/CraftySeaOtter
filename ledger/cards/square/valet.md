@@ -1,6 +1,6 @@
 # `square/valet`
 
-Card `250d69d0cc24d7c0cf0473a4f6d9c5fdacf80623b2ab1c146f06c330c610431b`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `9cec7db69d4631151fb9c50dfb412cd9d471277a2c9531efa851721fe1b13d70`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -29,8 +29,6 @@ tags:
     - watchos
 keywords:
   - secrets
-  - crypto
-  - biometrics
 ```
 
 ## Release

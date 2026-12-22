@@ -1,6 +1,6 @@
 # `hummingbird-project/hummingbird`
 
-Card `07bd10d5023754f028416531457dc4b1dd76c786a7e0b29bed0128c69844d259`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `ebb500abfdc966ad659404304b2a0c666887432cf33c9347967db38f1fbc06c5`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -29,7 +29,6 @@ tags:
 keywords:
   - http-server
   - routing
-  - networking
 ```
 
 ## Release

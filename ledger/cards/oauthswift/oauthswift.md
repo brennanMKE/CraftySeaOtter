@@ -1,6 +1,6 @@
 # `oauthswift/oauthswift`
 
-Card `eb4b582ed80420bae6eb5774f3d52d5c43d32330357c60235d166b6776175663`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `74283e605757217483639e83f2f72e3b2418082111a6d21b17717ca476f645a7`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -29,7 +29,6 @@ tags:
     - watchos
 keywords:
   - oauth
-  - auth
 ```
 
 ## Release

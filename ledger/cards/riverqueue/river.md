@@ -1,6 +1,6 @@
 # `riverqueue/river`
 
-Card `5f1f3ad5968d3719d54224c8fa378078c00a481d598f30b8620be7cbd1b769ea`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `7c6ee8003c53b10b7eaef01549908886c1d7796a4d28798e91e8118f04610e17`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -30,7 +30,6 @@ keywords:
   - background-jobs
   - scheduling
   - postgres
-  - queue
   - sqlite
 ```
 

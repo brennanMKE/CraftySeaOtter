@@ -1,6 +1,6 @@
 # `awa/go-iap`
 
-Card `ee84f7264c3dbc0b2c173ac2b0f1de27331c710d074c87527420e8611c1137cb`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `28cc6cf2df58c3df2f4e4b0a826020f757250b74014b832c9b3f52a086439416`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - in-app-purchase
-  - payments
 ```
 
 ## Release

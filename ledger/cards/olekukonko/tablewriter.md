@@ -1,6 +1,6 @@
 # `olekukonko/tablewriter`
 
-Card `a278836b40a1d49ad66e941d25bfb834bb377339915b55302b52fd8d9d9385c2`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `5f6f8fd57489ebedcdf9cac64beb1036a14c18090eb6f69ce7ec2085c083ea6c`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -43,6 +43,18 @@ previous:
     commit: ce018e68e15e5e438cd6cd0e75ed78d3b4903f6e
     date: 2026-01-16T18:35:15Z
     tag: v1.1.3
+  -
+    commit: c64d84b3ecc64a18cfc8ba10cdd8c52cc13a7d23
+    date: 2025-11-30T10:52:00Z
+    tag: v1.1.2
+  -
+    commit: c687484e87c8d5d22ac7150dc491eb95085591a4
+    date: 2025-11-09T05:32:43Z
+    tag: v1.1.1
+  -
+    commit: afe12b2f18a0afcbec1a4372df7a1f226a2be808
+    date: 2025-09-21T13:42:22Z
+    tag: v1.1.0
 tag: v1.1.5
 ```
 

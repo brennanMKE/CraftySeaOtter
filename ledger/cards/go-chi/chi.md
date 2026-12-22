@@ -1,6 +1,6 @@
 # `go-chi/chi`
 
-Card `ce9edfdb09048b057a8db3ccbd8c0330c9a209704ef17170a9eef9fdd3b64431`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `7ba36ba4f6a764822f5399e2efe3c0973a72a02f913c3396ff0446df1116b251`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,7 +27,6 @@ tags:
 keywords:
   - routing
   - http-server
-  - networking
 ```
 
 ## Release

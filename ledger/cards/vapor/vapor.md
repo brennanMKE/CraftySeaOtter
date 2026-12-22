@@ -1,6 +1,6 @@
 # `vapor/vapor`
 
-Card `f56dbdf4ff55718e5a6180f292005cffa746412fe0252b0221793ccf62d0e77e`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `e05191ec5d552d3a7f9c1e4e588507c770a5267561022e51bab64e683776ebb3`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -30,7 +30,6 @@ tags:
 keywords:
   - http-server
   - routing
-  - networking
 ```
 
 ## Release

@@ -1,6 +1,6 @@
 # `mergesort/boutique`
 
-Card `2c7ff47a43d63b32021b46a712072c21e9d2a564083b97f4da2006d6ce8017a0`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `7eecea02d9f83c40e7a5d4361cd8660f20dd19b2a4fb7214de17dfe78fc00657`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,8 +26,6 @@ tags:
     - macos
 keywords:
   - cache
-  - persistence
-  - data-sync
 ```
 
 ## Release

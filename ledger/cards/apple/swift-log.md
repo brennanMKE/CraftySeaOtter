@@ -1,6 +1,6 @@
 # `apple/swift-log`
 
-Card `34cc1cc639e87dcb29ad206674caf926839ebf8b9bf5b554952b0be3b3619aad`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `8ebb09069982c5f618c00b4fd6b60e14be061110f6ad40004beb4ecb65afb5cc`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -29,7 +29,6 @@ tags:
     - watchos
 keywords:
   - structured-logging
-  - logging
 ```
 
 ## Release

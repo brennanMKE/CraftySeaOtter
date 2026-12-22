@@ -1,6 +1,6 @@
 # `dgraph-io/badger`
 
-Card `41f27a28c883ea32f47186d5a038b67f9c13815100714adff4ff80616333e379`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `35e127e278f9a57bbfd8a1b908dd59bf0802e401420bbd5749299d128ba9937c`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - key-value
-  - persistence
 ```
 
 ## Release

@@ -1,6 +1,6 @@
 # `apple/swift-nio`
 
-Card `a42ebf10fdc02bba9283efbe3e71dfffbbe1149c9c4c8358df42f043dbb3469c`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `49020e36f92ef95406f392e3f647a96e1f65117e00711bf79a50c793c00587dd`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -29,7 +29,6 @@ tags:
     - watchos
 keywords:
   - sockets
-  - networking
 ```
 
 ## Release

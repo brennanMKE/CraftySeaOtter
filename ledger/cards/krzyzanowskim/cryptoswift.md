@@ -1,6 +1,6 @@
 # `krzyzanowskim/cryptoswift`
 
-Card `de868749bc1b88db22ccc26601e79f6ef3192fcb484912429141a1a927ea0504`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `2c29accd74b2b367fbba948036516d0f3507c5083768a6dae43e1f6d2b6e21e3`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -28,8 +28,6 @@ tags:
 keywords:
   - hashing
   - encryption
-  - crypto
-  - signing
 ```
 
 ## Release

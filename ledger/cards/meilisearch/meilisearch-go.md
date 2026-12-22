@@ -1,6 +1,6 @@
 # `meilisearch/meilisearch-go`
 
-Card `d2d44c52b3fd6e7325bdb0bf8d02a416640724af70b3812cfe7d8e23e41e0433`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `301acca6236db9aab7f123766d88c9f557565c327fcc2f4f35491eda781fed47`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,7 +27,6 @@ tags:
 keywords:
   - hosted-search
   - full-text
-  - api-client
 ```
 
 ## Release

@@ -1,6 +1,6 @@
 # `brianvoe/gofakeit`
 
-Card `ed54114e17437944f3a81eb7e39705e2695feb6602a9e62cf9d0382a4df8a30e`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `f08171db929b59600587b27af1f5eeba7853278064ac1ae8f8e7f0f52cb88607`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -32,38 +32,37 @@ keywords:
 ## Release
 
 ```text
-commit: 93c1858df281da0d43482ac8186a21aafe60c75a
-date: 2025-11-08T03:42:01Z
-notes_url: https://github.com/brianvoe/gofakeit/releases/tag/v7.9.0
+commit: 48aa367feae78e228301e2958cafbde1bce801d4
+date: 2026-12-21T00:43:52Z
 previous:
   -
-    commit: 72122bf3bbaa972e2ff8cd63c11b290cfa099604
-    date: 2025-06-26T11:25:22Z
-    tag: v7.3.0
+    commit: 75087d06df8962c5e5e449593cd159af8216c216
+    date: 2026-12-18T20:34:27Z
+    tag: v7.19.1
   -
-    commit: a4c56650903873df01a36783328e0056a59ac2d6
-    date: 2024-02-18T02:12:08Z
-    tag: v7.0.0
+    commit: db2fb1d91f43d2f045b969294439dd5566479a02
+    date: 2026-12-16T17:38:49Z
+    tag: v7.19.0
   -
-    commit: a5e6a8913e2926f59dd945e79f1298d9d18eb6ae
-    date: 2024-01-20T01:00:06Z
-    tag: v6.28.0
+    commit: 9455fa5ce01eef60faa0094717784ccfb1c485e0
+    date: 2026-12-07T21:30:03Z
+    tag: v7.18.12
   -
-    commit: dbc05191b493668dae2c36748956b0e10b00ab8f
-    date: 2023-12-05T23:06:21Z
-    tag: v6.26.0
+    commit: 50ec08ded412ca86be167ec234d8463cd7e300ea
+    date: 2026-11-22T15:37:10Z
+    tag: v7.18.11
   -
-    commit: c450282d3aa762760689fb29bd4758606fc8bc37
-    date: 2023-11-26T22:43:07Z
-    tag: v6.25.0
-tag: v7.9.0
+    commit: bfcf17270d742b4e671bd10350486d121a4147dc
+    date: 2026-11-20T16:16:09Z
+    tag: v7.18.10
+tag: v7.19.2
 ```
 
 ## Install
 
 ```text
 -
-  command: go get github.com/brianvoe/gofakeit/v7@v7.9.0
+  command: go get github.com/brianvoe/gofakeit/v7@v7.19.2
   ecosystem: go
   module: github.com/brianvoe/gofakeit/v7
 ```

@@ -1,6 +1,6 @@
 # `fyne-io/fyne`
 
-Card `1990cdf7c0b7584b8b1040346270eb6584a58fdb05f6f3c73e83dd5ee9c38a34`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `959ff6a321ce554cb6d432823f99b67e7f6198548e494637c1bf3555ff672e81`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -28,7 +28,6 @@ keywords:
   - desktop-ui
   - mobile-ui
   - components
-  - ui
 ```
 
 ## Release

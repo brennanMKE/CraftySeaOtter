@@ -1,6 +1,6 @@
 # `stretchr/testify`
 
-Card `efc78b5c318332a8d1782d8682ab8d7cb8a04e621dae003e9eea35e562e60911`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `6b893b7f1b3ed4bbad5edff1a20a28b828d7241e074dfcc2be96d59082c4ff48`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,7 +27,6 @@ tags:
 keywords:
   - assertions
   - mocks
-  - testing
 ```
 
 ## Release

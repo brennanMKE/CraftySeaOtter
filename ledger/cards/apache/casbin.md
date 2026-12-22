@@ -1,6 +1,6 @@
 # `apache/casbin`
 
-Card `53bcbb60ef1bf6b98fade8a3fcefdd95ad76b07ad6b424d14feec9d2ff12f645`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `468ea38eeb5bf9ae98d588ae6c32c70edb0be3762fa631597aaedc22cd21b3fb`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,10 +26,6 @@ tags:
     - windows
 keywords:
   - authorization
-  - auth
-  - oauth
-  - oidc
-  - saml
 ```
 
 ## Release

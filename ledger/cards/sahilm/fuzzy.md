@@ -1,6 +1,6 @@
 # `sahilm/fuzzy`
 
-Card `68b0ff90a5df20cd0929b366b73a1b4d509adf33072c818d5429d648216547ab`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `ff3f737e9bf4fea45e43a4cca8eae735bc2730f14410ff9b14dd324c305b7960`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -43,6 +43,18 @@ previous:
     commit: c48e322e2a8f19bbd962faf82eee4cf11dbf81ba
     date: 2024-02-28T11:29:25Z
     tag: v0.1.1
+  -
+    commit: 0ca8ec0fccc8cd7d336a6d6dec490a327a8d5cb0
+    date: 2018-09-01T21:45:48Z
+    tag: v0.1.0
+  -
+    commit: df93d96a0fd86b97655b90f63c70802b4e793afb
+    date: 2018-05-09T11:31:42Z
+    tag: v0.0.5
+  -
+    commit: 94492734e8e55ca8e4152e3b0f7c4af24b54392c
+    date: 2018-04-30T21:50:41Z
+    tag: v0.0.4
 tag: v0.1.3
 ```
 

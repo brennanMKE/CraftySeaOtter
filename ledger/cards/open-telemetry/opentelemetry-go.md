@@ -1,6 +1,6 @@
 # `open-telemetry/opentelemetry-go`
 
-Card `977fa70be0911758851643255514d3aa3fb89567914ed8abf6a3304e10a8805c`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `248db62b11008ed7db2048e536c524a874b98fc64e2382d3de00db8f76870d6f`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -28,7 +28,6 @@ tags:
 keywords:
   - tracing
   - metrics
-  - logging
 ```
 
 ## Release

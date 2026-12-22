@@ -1,6 +1,6 @@
 # `vektra/mockery`
 
-Card `bea4c6cc609a7e46772a530abc02f4045e323f0d6efce2af8bd9f2051e7ff281`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `7e364211b553dcd398ca7ab05f9fa42bb6f21274a92370ab23c45db33ea41f60`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - mocks
-  - testing
 ```
 
 ## Release

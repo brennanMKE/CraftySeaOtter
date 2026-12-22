@@ -1,6 +1,6 @@
 # `go-acme/lego`
 
-Card `000bfea561c88572a334877a33e5d1d00d7c9f37eda0ecee81f029a5934f39a9`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `fbd030460fe4d393fdb6fc2716ef31c8672b83b9298bc2164d9a106210dbb00f`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,8 +26,6 @@ tags:
     - windows
 keywords:
   - certificates
-  - dns
-  - tls
 ```
 
 ## Release

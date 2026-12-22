@@ -1,6 +1,6 @@
 # `labstack/echo`
 
-Card `bfa7c5ffee94db5566becd05ff8c8a6af1fc9e7940b8faec838294a4e3c52766`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `0cddee47eb57fb2bc15c667c61b2bdd4073201cd574ee87800728420e358e1fa`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,8 +27,6 @@ tags:
 keywords:
   - http-server
   - routing
-  - tls
-  - websockets
 ```
 
 ## Release

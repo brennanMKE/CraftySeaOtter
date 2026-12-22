@@ -1,6 +1,6 @@
 # `cloudflare/circl`
 
-Card `df88d4e6862817de315119f645789394e2d2a041fcc5a9fec9f924978292c964`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `dab472d3fd66b198fb73099c15570ee790a86e6ef55f415cbedeb99eeac43996`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -28,8 +28,6 @@ tags:
 keywords:
   - signing
   - encryption
-  - crypto
-  - certificates
 ```
 
 ## Release

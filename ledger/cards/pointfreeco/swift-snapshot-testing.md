@@ -1,6 +1,6 @@
 # `pointfreeco/swift-snapshot-testing`
 
-Card `6061c04570e298392d404164de32a0bbfbb84e2f5c2a84a2d3fc2ca6f6f95abf`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `ef25aa72e24b8557a7fac768d22c7a6777835d79bc6a777a0ea85a7beacda428`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -28,7 +28,6 @@ tags:
     - watchos
 keywords:
   - snapshot-testing
-  - testing
 ```
 
 ## Release

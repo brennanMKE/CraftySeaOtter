@@ -1,6 +1,6 @@
 # `chromedp/chromedp`
 
-Card `188c9644727ff42429ab31b61c795f75246a15e87e553e50cf14abd789f73bba`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `589bc41984a58552f6801a87d075e153a7bb5a53f6137ce951e09dd22555f216`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -29,7 +29,6 @@ keywords:
   - browser-testing
   - pdf
   - html
-  - testing
 ```
 
 ## Release

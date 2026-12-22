@@ -1,6 +1,6 @@
 # `caarlos0/env`
 
-Card `5ba97d977a3c0c61c487e5c8acc446cd3abd258987efefd3147f4d1649148ec7`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `c1df252ac084335d467430a74b2a6a9c758a0ec5108a2c90a1259a28d64ddad3`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - environment
-  - config
 ```
 
 ## Release
@@ -49,13 +48,13 @@ previous:
     date: 2024-12-20T11:46:48Z
     tag: v11.3.1
   -
-    commit: 0cbf40b610ab14c412290b84eb55f716154ec1ac
-    date: 2024-12-16T11:22:32Z
-    tag: v11.3.0
-  -
     commit: aa50469e805430de3f1c8a2b633872e9f4b0f56d
     date: 2024-08-07T12:57:42Z
     tag: v11.2.2
+  -
+    commit: 3d8627f0b884abb58f27046d2d118d4acfaf7777
+    date: 2024-08-07T12:52:22Z
+    tag: v11.2.1
 tag: v11.4.2
 ```
 

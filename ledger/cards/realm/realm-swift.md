@@ -1,6 +1,6 @@
 # `realm/realm-swift`
 
-Card `45edfee84981a7423d2b3b1e397a5739246ecfd6e6d511b4e0a8b8834a6730eb`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `d25516804bfce53c4e68722b8ad078d7739adbc8e02b10647f91d3ac073d5ccd`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -29,8 +29,6 @@ tags:
     - watchos
 keywords:
   - document-db
-  - persistence
-  - websockets
 ```
 
 ## Release

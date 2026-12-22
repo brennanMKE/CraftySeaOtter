@@ -1,6 +1,6 @@
 # `pointfreeco/sqlite-data`
 
-Card `e2818d437c98271a09f3e29a9764db002c5ee2f14e2d3a0ce4fa5374d75084cf`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `71d26773d34e316a7226d051bebb41cfd114a64dfa13f6d5147a40366107fa2f`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -29,7 +29,6 @@ tags:
 keywords:
   - sqlite
   - data-sync
-  - persistence
   - sql
 ```
 

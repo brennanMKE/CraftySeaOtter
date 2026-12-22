@@ -1,6 +1,6 @@
 # `supabase/supabase-swift`
 
-Card `44f076fb076ec13c56d6bac86b0ac68cde4e95cfac9ef855a872b8233adf3965`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `394c6495d8afb02d72d2b927ac51f28c26d0d9d6fe898af68b7c9b7d3d5edcf2`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -31,7 +31,6 @@ keywords:
   - auth
   - document-db
   - api-client
-  - persistence
 ```
 
 ## Release

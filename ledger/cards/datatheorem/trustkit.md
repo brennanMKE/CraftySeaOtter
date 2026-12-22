@@ -1,6 +1,6 @@
 # `datatheorem/trustkit`
 
-Card `9296b270080660dbd85bd904ba609424081069229b6f02cc9f82574d39420ec8`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `0745e6b334a2e2e0722a3a66695c457315b756676d123726b5be85c1e8476632`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -52,13 +52,13 @@ previous:
     date: 2025-05-27T19:57:07Z
     tag: 3.0.6
   -
+    commit: d009bab582513e029924f394c2a3b974f10a44a6
+    date: 2024-10-02T12:50:17Z
+    tag: 3.0.5
+  -
     commit: 2fb6ce731fd51f745f6cc3393462865b95c3df3c
     date: 2024-03-27T19:20:31Z
     tag: 3.0.4
-  -
-    commit: 5718ba8720b4dafc5360aebfbc9762e2d5f2615e
-    date: 2023-08-24T15:39:13Z
-    tag: 3.0.3
 tag: 4.0.0
 ```
 

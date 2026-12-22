@@ -1,6 +1,6 @@
 # `apple/swift-crypto`
 
-Card `3e817a8b82da8310cc3c4d09f07bf767b728e6d2122bf2a4b8e4246840b16c58`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `8016c7bee2f19fadab441fba15f1350d0c15aa858fd8237811c9bed00b392722`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -34,7 +34,6 @@ keywords:
   - hashing
   - signing
   - encryption
-  - crypto
 ```
 
 ## Release

@@ -1,6 +1,6 @@
 # `cocoalumberjack/cocoalumberjack`
 
-Card `14e3a989701cb2540c253a9083357b5fa254ed26dde5efa7a1656405d5769850`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `15f0071fc96e9217b9d70111344ca0f19e6f3f51c81007514863c8e81bb41217`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -30,7 +30,6 @@ tags:
     - watchos
 keywords:
   - structured-logging
-  - logging
 ```
 
 ## Release

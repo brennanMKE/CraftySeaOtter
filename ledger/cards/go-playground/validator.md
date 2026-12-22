@@ -1,6 +1,6 @@
 # `go-playground/validator`
 
-Card `32c5182be2f794f978cb499564b32192678bcc019d1fca9f5380e4c8aec343d5`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `5691ed16ab9481689f8aee8d701b06ebab64a44f89d58018c2c379766b225360`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - validation
-  - localization
 ```
 
 ## Release

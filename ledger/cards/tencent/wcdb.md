@@ -1,6 +1,6 @@
 # `tencent/wcdb`
 
-Card `7867081e12b046a9ed0b9e5b4ed21a8d77d5668cb22a75fe26536eb8e3cde58d`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `2a9ee2abaacda106a2f8d6add6a523d15c43f86b7ee58a8763a45d7dadf56977`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -30,7 +30,6 @@ tags:
 keywords:
   - sqlite
   - orm
-  - persistence
 ```
 
 ## Release

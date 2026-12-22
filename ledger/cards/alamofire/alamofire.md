@@ -1,6 +1,6 @@
 # `alamofire/alamofire`
 
-Card `a9312dede8f57c7ba51b1102be73c906d723ded077f25b2af81accba71aec551`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `c6b0bbc46df5356a0f34ae65679164c0cd16db4ed24699c71c3a6955a67fa47b`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -28,8 +28,6 @@ tags:
     - watchos
 keywords:
   - http-client
-  - tls
-  - networking
 ```
 
 ## Release

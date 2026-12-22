@@ -1,6 +1,6 @@
 # `lmittmann/tint`
 
-Card `0b212483cf3ba862969842272772f9ff743a2b571fd68d11cfa5e08f2229bb73`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `9ffc48ca573d32daf51d94c13426dd087dec0833ecdcdd41e30336f97366ab3e`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,7 +27,6 @@ tags:
 keywords:
   - structured-logging
   - terminal-styling
-  - logging
 ```
 
 ## Release

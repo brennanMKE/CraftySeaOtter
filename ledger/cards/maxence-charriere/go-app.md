@@ -1,6 +1,6 @@
 # `maxence-charriere/go-app`
 
-Card `08ffd9e0d6241eacc32162de59959941646e4a851dfaf8332e1c11b37aae0991`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `f66011c6a0e15666c87c0dab8f04a8c2b7c1f641634b1eb7c01197becfe4b80b`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - web-ui
-  - ui
 ```
 
 ## Release

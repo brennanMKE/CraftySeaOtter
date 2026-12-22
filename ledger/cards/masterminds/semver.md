@@ -1,6 +1,6 @@
 # `masterminds/semver`
 
-Card `7d8163e84076697c81e3721d04974d8ce2de5f4a198c211f14ebc391c51717e4`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `48b54db3d7a0c910716eacbd32ea99670fea5d757815cc258235aea2d5b79cfc`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - versioning
-  - layout
 ```
 
 ## Release

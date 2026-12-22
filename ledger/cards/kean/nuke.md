@@ -1,6 +1,6 @@
 # `kean/nuke`
 
-Card `4ae73fae9423d3434107b0e0e3783b537cc97b5e06429872223ee99d27704184`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `3861b1c9e0ecdbfccb0d63ed264eb916efdc372c58813d6484b7322c62113af5`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -30,7 +30,6 @@ tags:
     - watchos
 keywords:
   - images
-  - cache
 ```
 
 ## Release

@@ -1,6 +1,6 @@
 # `charmbracelet/huh`
 
-Card `11dcac56d3eb5d7c6ee83ea247540fe3d930dc0fc4a84b16a38536c587d668ed`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `a013c6b662934b0c0c3e75cdd4b495e5b49c742325563b650e450e77ba1f4076`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -48,13 +48,13 @@ previous:
     date: 2026-03-09T10:52:34Z
     tag: v2.0.0
   -
-    commit: a01a1e304532439005751947bb08ce2460d94733
-    date: 2025-10-14T17:19:51Z
-    tag: v0.8.0
+    commit: a9eb744c08ec98b4b254217073d5ae93bfbc726b
+    date: 2026-11-30T07:52:16Z
+    tag: v1.0.1
   -
-    commit: 151ba059f6eac7337a6e0292eac243246a99d6f9
-    date: 2025-04-16T19:33:30Z
-    tag: v0.7.0
+    commit: 9dc45e34a40badf1dc3e68a5b06573e815324024
+    date: 2026-03-09T10:26:35Z
+    tag: v1.0.0
 tag: v2.0.3
 ```
 

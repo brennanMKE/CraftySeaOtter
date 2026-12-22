@@ -1,6 +1,6 @@
 # `artsabintsev/siren`
 
-Card `6832d697836b67dbbb86cee207fdff505d2036408e67bd138fc3e87904ca5ca2`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `6430328ecfeee45329a91672b34492a7dd0c398521677b160cb6185b38be9221`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,7 +27,6 @@ tags:
 keywords:
   - self-update
   - versioning
-  - notifications
 ```
 
 ## Release

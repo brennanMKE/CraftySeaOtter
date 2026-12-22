@@ -1,6 +1,6 @@
 # `golang-migrate/migrate`
 
-Card `1c846e3d180fbb3d03dbd0e9c28bd974dbd505f38654282ee469197512627a1c`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `8aeaac075f94c2636981d4d1120684de302afcd2c953e30664e400a4329f9620`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -25,12 +25,6 @@ tags:
     - windows
 keywords:
   - migrations
-  - persistence
-  - mysql
-  - document-db
-  - postgres
-  - sql
-  - sqlite
 ```
 
 ## Release

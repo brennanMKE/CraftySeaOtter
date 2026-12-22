@@ -1,6 +1,6 @@
 # `sqlc-dev/sqlc`
 
-Card `b96e54033029d6b0a40dda5fc8d67b514543ff75c0e36efd616be3697f273c0c`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `00fda2c2f13e6e526e6555290ef46a5ef5e80e6ebdc34bb7ce7e0a97c2000135`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,10 +26,6 @@ tags:
     - windows
 keywords:
   - sql
-  - mysql
-  - orm
-  - postgres
-  - sqlite
 ```
 
 ## Release

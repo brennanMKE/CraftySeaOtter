@@ -1,6 +1,6 @@
 # `caddyserver/certmagic`
 
-Card `d49c509d7dc45a0d4b4f2204c73b41a69efb8edcee4cff4f19e4a1eafa2bac84`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `22d467f398846d312a396333bb100c92125652b90b5750454f0867326cc8f49e`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -41,6 +41,10 @@ previous:
     date: 2026-09-30T19:30:14Z
     tag: v0.25.5
   -
+    commit: cf6f57dc2126cf91f2b582c63a8668c6bf3b785d
+    date: 2026-06-22T16:18:19Z
+    tag: v0.25.4
+  -
     commit: c7496f1a6a93025c528b03cde701bf06394440fd
     date: 2026-05-11T23:33:04Z
     tag: v0.25.3
@@ -49,13 +53,9 @@ previous:
     date: 2026-02-20T19:23:38Z
     tag: v0.25.2
   -
-    commit: 5a448ab0085daed947633838ca0a4c7cc17bab15
-    date: 2025-09-04T14:42:50Z
-    tag: v0.25.0
-  -
-    commit: 621b7e963a9c6f479d0d07da87aed87c561dee75
-    date: 2025-08-22T15:41:12Z
-    tag: v0.24.0
+    commit: d2a72863e63a7f37fc4bb39859614807d550b9df
+    date: 2026-01-05T19:27:57Z
+    tag: v0.25.1
 tag: v0.25.6
 ```
 

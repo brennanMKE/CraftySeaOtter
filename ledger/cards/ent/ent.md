@@ -1,6 +1,6 @@
 # `ent/ent`
 
-Card `bb634bdc53ff25296fdc3d482433b5b54bd1de6bc3ca220f558c4ff04802e7bd`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `0485e213421ad0eefe11dda575f53cda5d21abdce6883ebe3b677dbb347f5e6b`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -38,25 +38,25 @@ date: 2026-03-23T19:56:46Z
 notes_url: https://github.com/ent/ent/releases/tag/v0.14.6
 previous:
   -
-    commit: 15bebe8d892044f6a90f4a3921359c13e9b266f8
-    date: 2024-07-29T04:28:24Z
-    tag: v0.14.0
+    commit: 9442826ba628d9fe309e91cc3331c695c32b1db6
+    date: 2025-07-21T09:33:06Z
+    tag: v0.14.5
   -
-    commit: 77eedb01ddc9e44e660b25434460224c76b0f1f1
-    date: 2023-11-13T18:08:11Z
-    tag: v0.12.5
+    commit: 088bfd75ad94c9ae761b543ee0eef33796c63b24
+    date: 2025-03-17T10:16:05Z
+    tag: v0.14.4
   -
-    commit: 1c01301de11b9973a5ce02a081b9803a7f0284d5
-    date: 2022-07-13T14:03:14Z
-    tag: v0.11.0
+    commit: 7f5f143bd262d38a17670ffbbed8db188de6d4e8
+    date: 2025-02-25T11:42:25Z
+    tag: v0.14.3
   -
-    commit: 3aab4d91c248e49b2065c9d28d64349d77fb3f3d
-    date: 2022-03-04T20:59:41Z
-    tag: v0.10.1
+    commit: 727a677465c87d26c436804a4e9099cd9fc707b3
+    date: 2025-02-13T15:02:58Z
+    tag: v0.14.2
   -
-    commit: 84aac96a1cdce00f7b8d7da16c38ea92312ece26
-    date: 2022-01-20T21:14:25Z
-    tag: v0.10.0
+    commit: 459b772567135dc2c2a6af648ad5a4401587f59d
+    date: 2024-08-23T08:55:49Z
+    tag: v0.14.1
 tag: v0.14.6
 ```
 

@@ -1,6 +1,6 @@
 # `alecthomas/chroma`
 
-Card `202825f040415a8a5754b3707dc28aaa5e357f074eb3652a3b83bbc70913315c`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `cdc844dc1df33919de0a3ea8f9c09ac8fdee2d55eb7d1b277496c79ea5eec58d`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - syntax-highlighting
-  - html
 ```
 
 ## Release

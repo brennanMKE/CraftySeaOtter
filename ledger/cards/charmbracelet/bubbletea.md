@@ -1,6 +1,6 @@
 # `charmbracelet/bubbletea`
 
-Card `4eae1918e4ee0f8cc8343d8146bf72f4ff37094cdbf1f72c28e44c369dcae842`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `b8296278cc6c6ad00074dea6e7520d0dae8adb1a30f414f1fa4a1177dc89aedf`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - terminal-ui
-  - cli
 ```
 
 ## Release

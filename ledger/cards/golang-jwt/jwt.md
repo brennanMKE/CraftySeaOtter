@@ -1,6 +1,6 @@
 # `golang-jwt/jwt`
 
-Card `9683d67b9866e1526ea5e80bf16ebd5dc8b29b75af20284f05c41edca79eacb5`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `94f484e8a3e4b6f0471af5b0d086fc5857e2c2d01dca3f136b0eae9cfad7835f`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,8 +27,6 @@ tags:
     - windows
 keywords:
   - jwt
-  - auth
-  - signing
 ```
 
 ## Release

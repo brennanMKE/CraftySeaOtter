@@ -1,6 +1,6 @@
 # `urfave/cli`
 
-Card `a50ccd2c24026127249769b6672c01f71c809248ba23d5712c87a5b92ce33a00`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `7d323ec6819f810756319e70b6a5465f5a60e8f513099751efd49615efcb1926`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,10 +26,6 @@ tags:
     - windows
 keywords:
   - arguments
-  - cli
-  - json
-  - toml
-  - yaml
 ```
 
 ## Release

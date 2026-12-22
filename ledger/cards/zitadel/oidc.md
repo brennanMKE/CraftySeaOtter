@@ -1,6 +1,6 @@
 # `zitadel/oidc`
 
-Card `c5d6676c9347cefbdaa1e67e19606831e07d1ba05593777a9e43c68af72132b3`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `a2e9a4e2f2887071bcafa390e36a542053a17e3c4fd746ac93e1588e5d295be0`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,7 +27,6 @@ tags:
 keywords:
   - oidc
   - oauth
-  - jwt
 ```
 
 ## Release

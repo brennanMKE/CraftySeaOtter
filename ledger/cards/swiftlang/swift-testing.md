@@ -1,6 +1,6 @@
 # `swiftlang/swift-testing`
 
-Card `a53e348f10ebb4bce9b67b2c276227d69885e891b365d71ab7deadca7c01f360`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `0e68926b5940a0ec9d3c10aecacf1d2018fc1342cd066ed9fd120c0db13d04a7`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -23,10 +23,12 @@ tags:
   platform:
     - ios
     - ipados
+    - linux
     - macos
     - tvos
     - visionos
     - watchos
+    - windows
 keywords:
   - testing
   - assertions
@@ -35,26 +37,37 @@ keywords:
 ## Release
 
 ```text
-commit: cd448bbe5cc989d8693ca75e9b08593eb143dea1
-date: 2024-10-28T18:16:41Z
-notes_url: https://github.com/swiftlang/swift-testing/releases/tag/6.0.2
+commit: e8fb4ac7ece3c3ec57adf70afacbb9ee811290dc
+date: 2026-11-17T17:32:58Z
 previous:
   -
-    commit: 324940967b09dbbd06055e70c6016b83bc9389cf
-    date: 2024-10-27T15:30:46Z
-    tag: 6.0.1
+    commit: ba0861fb203553caf2e21dd0479d2c0169307021
+    date: 2026-11-17T17:32:28Z
+    tag: 6.4.3
   -
-    commit: 9aa8076dff01b66bcff9335cde02380d59acacc0
-    date: 2024-10-27T15:30:26Z
-    tag: 6.0.0
-tag: 6.0.2
+    commit: 288a2328ff846444543d58054a9dec00b1a91efc
+    date: 2026-09-30T13:42:37Z
+    tag: 6.4.2
+  -
+    commit: 804dc4530ef36664e31aaef3aaab1d7dc89a6cc4
+    date: 2026-09-22T02:17:34Z
+    tag: 6.4.1
+  -
+    commit: 70eff261d7f462cad1fff51e05bcc74aa0b0f420
+    date: 2026-04-28T19:00:16Z
+    tag: 6.3.2
+  -
+    commit: 937120cbc281cf29727fdfb8734482158508b4fc
+    date: 2026-04-01T14:34:25Z
+    tag: 6.3.1
+tag: 6.4.4
 ```
 
 ## Install
 
 ```text
 -
-  command: swift package add-dependency https://github.com/swiftlang/swift-testing --from 6.0.2
+  command: swift package add-dependency https://github.com/swiftlang/swift-testing --from 6.4.4
   ecosystem: swift
 ```
 

@@ -1,6 +1,6 @@
 # `sindresorhus/defaults`
 
-Card `1a626d2799a1dfcb5ac4a24cd593c0014f6afe35a4440c830fd66c60fea5b79b`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `508fc3f367c681adbc7f53578609bfcefbf3b6862bce5ed2decfb528285afea6`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -29,7 +29,6 @@ tags:
     - watchos
 keywords:
   - preferences
-  - storage
 ```
 
 ## Release

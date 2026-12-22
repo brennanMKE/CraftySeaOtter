@@ -1,6 +1,6 @@
 # `groue/grdb.swift`
 
-Card `73564774fbc5b6fe8e19d9c127ec21041a45be01098edfb0d572db3878992dbd`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `a6f09a9300085359a0e6cc4da7c221eefadf9ffe24514a5d4c477cd197694959`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -30,7 +30,6 @@ keywords:
   - sqlite
   - sql
   - migrations
-  - persistence
 ```
 
 ## Release

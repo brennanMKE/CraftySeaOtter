@@ -1,6 +1,6 @@
 # `charmbracelet/log`
 
-Card `b7eacc224dabb299f753767efe96e843597f13d6980774f7af06a455848d6323`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `dcdaf7e422c7eb7c9d4a11cc3eded665bf2c500a33566f44a88a88138186d4b5`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,7 +27,6 @@ tags:
 keywords:
   - structured-logging
   - terminal-styling
-  - logging
 ```
 
 ## Release
@@ -42,6 +41,14 @@ previous:
     date: 2026-03-09T12:40:43Z
     tag: v2.0.0
   -
+    commit: 2ad0a35d0a0ec6370926f98b48d2f852e95f183a
+    date: 2026-11-30T07:52:15Z
+    tag: v1.0.1
+  -
+    commit: 7ebb79be56e86db19d63254954c0694677a74207
+    date: 2026-03-09T12:38:37Z
+    tag: v1.0.0
+  -
     commit: 4dcdb75977075373f3eca87b2b7b75ed18af3c7d
     date: 2025-05-12T14:47:28Z
     tag: v0.4.2
@@ -49,14 +56,6 @@ previous:
     commit: 62ddc709b70a62d09a46188403f625e2b8313bfe
     date: 2025-03-12T18:52:54Z
     tag: v0.4.1
-  -
-    commit: d23bea6596cacd0141af226b09cc08778a521204
-    date: 2024-03-21T15:42:07Z
-    tag: v0.4.0
-  -
-    commit: 595fffe039c9631bcff870b09d0ad3eb283c6ad8
-    date: 2023-11-27T18:55:55Z
-    tag: v0.3.1
 tag: v2.0.1
 ```
 

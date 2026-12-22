@@ -1,6 +1,6 @@
 # `grpc/grpc-swift`
 
-Card `19f7d8dcf73a9c85ade88f220fdb79141bb0ead32bed6551aee30ce2996fc0f6`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `7741741b6aba1cfae8361fff7d673af9e5873e31514c4300451fdf5270b3cc4f`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -29,7 +29,6 @@ tags:
     - watchos
 keywords:
   - rpc
-  - serialization
 ```
 
 ## Release

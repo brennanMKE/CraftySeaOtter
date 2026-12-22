@@ -1,6 +1,6 @@
 # `allendang/giu`
 
-Card `6b617423e920f5d8cd91092835b3e15fe5149ea46787b25bdecc8d6d595c1d3a`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `9eaa931fa0e783cf8685e2b99c4f5ad3ef0b0092bcbcd0fae419636bb8161847`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,7 +27,6 @@ tags:
 keywords:
   - desktop-ui
   - components
-  - ui
 ```
 
 ## Release

@@ -1,6 +1,6 @@
 # `charmbracelet/lipgloss`
 
-Card `bb3986df9be454780273616e2155f6bbe6467313c048ef7eb7032e1b9cb51fab`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `72be2d419d9efe6ae094f4329ea574fdbd6fe40483834a654a61e39b5025872e`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,9 +26,7 @@ tags:
     - windows
 keywords:
   - terminal-styling
-  - cli
   - layout
-  - terminal-ui
 ```
 
 ## Release

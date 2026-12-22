@@ -1,6 +1,6 @@
 # `knadh/koanf`
 
-Card `963dd2c585f9b6c6152a02a3a3fd97961aca486c4d670c8665a658500ba5dbc4`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `70234a3c63fb27317f1857f5b5c0ed99bf731ff27eb8fa8d9f72d797cadbd19c`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,7 +27,6 @@ tags:
 keywords:
   - config-files
   - environment
-  - config
   - toml
   - yaml
 ```

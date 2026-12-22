@@ -1,6 +1,6 @@
 # `minio/minio-go`
 
-Card `548ab012109561691c32b1539ff0bc3743e884f2ec784551397fff447c1c6f22`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `82eba3e741d2781535a5f7fc64e16037fe9c842046e3946297f4c9270372a9e9`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -45,6 +45,10 @@ previous:
     date: 2026-08-15T19:19:17Z
     tag: v7.3.0
   -
+    commit: 7e34713241bbd80c4cae66ad141d232c0623387b
+    date: 2026-06-26T12:24:11Z
+    tag: v7.2.1
+  -
     commit: 33792ec24ba19828dc0191f2a7ed5ebc3197d407
     date: 2026-05-27T08:18:55Z
     tag: v7.2.0
@@ -52,10 +56,6 @@ previous:
     commit: f29e5687f3234ca088afedc03f4096ea50d4e10b
     date: 2026-04-27T00:47:06Z
     tag: v7.1.0
-  -
-    commit: 38651126d634c1c731cf3c48ad6d153f8053bb82
-    date: 2026-01-14T16:15:48Z
-    tag: v7.0.98
 tag: v7.4.1
 ```
 

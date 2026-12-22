@@ -1,6 +1,6 @@
 # `sirupsen/logrus`
 
-Card `00f29aba7e7a22f2001cf366809f2803fb24d85aaae245e9bb575166ad9e3a05`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `ac9e7368b9d227a980809df7f398c6695fdebec6916e21681d781f729c3a7b76`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - structured-logging
-  - logging
 ```
 
 ## Release

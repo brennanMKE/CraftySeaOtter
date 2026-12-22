@@ -1,6 +1,6 @@
 # `schollz/progressbar`
 
-Card `344e668a3d58f9758226c9349537351c9af22257c0a5f0bc1188ddb1a70290b0`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `65274217d8cf560c9022e10872c50c34eea75bcc98fb08be8d42dbdffd9e4790`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - progress
-  - cli
 ```
 
 ## Release

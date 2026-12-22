@@ -1,6 +1,6 @@
 # `qax-os/excelize`
 
-Card `a9b8b74a8701f0112c8c9cce2fb65f85dcdb3f9966a474e9002294c3f41d96cd`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `a69f50baed5f51a170a33be8af5414486f22899a41c8018a44d28e8a03aed872`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,9 +26,6 @@ tags:
     - windows
 keywords:
   - spreadsheets
-  - mcp
-  - math
-  - xml
 ```
 
 ## Release

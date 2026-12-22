@@ -1,6 +1,6 @@
 # `jedisct1/go-minisign`
 
-Card `21203eb051f51f1d2fe19c23ebdf7efc04551bab45090791fe8f6cb541ee91f3`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `569c0ee6bdd9a4821cdf80787b66bbdd1fd0bf0b23f7472ef2bfdea213dd3d15`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - signing
-  - crypto
 ```
 
 ## Release
@@ -44,10 +43,6 @@ previous:
     commit: afb929a44d17907180cebc0b113d367a28ddb6e8
     date: 2026-12-05T18:42:41Z
     tag: v0.3.0
-  -
-    commit: d0f28f397b06c617ba11a724c0e3e79fe1752659
-    date: 2026-05-27T17:03:16Z
-    tag: 0.2.6
 tag: v0.3.2
 ```
 

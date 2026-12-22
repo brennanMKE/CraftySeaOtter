@@ -1,6 +1,6 @@
 # `go-sql-driver/mysql`
 
-Card `974b4da9c34566e6192186fc8f76583ea1a094ea28a43b4f17efaacb8baa6195`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `2c806f1ea4ed9122914df42ad5897c8163ab52b2061a24415674adc705d7ea27`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,7 +27,6 @@ tags:
 keywords:
   - mysql
   - sql
-  - persistence
 ```
 
 ## Release

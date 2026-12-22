@@ -1,6 +1,6 @@
 # `brightify/cuckoo`
 
-Card `78cd64f4f9adc20a990b2daee92a5fbb7c298fb80aeb6e8753f3b7e1afc144e8`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `c2fc7f9ac856a10ddb6bcba8fa5a57f17711704c211e8e20e8f1be942f994ed2`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -28,7 +28,6 @@ tags:
     - watchos
 keywords:
   - mocks
-  - testing
 ```
 
 ## Release

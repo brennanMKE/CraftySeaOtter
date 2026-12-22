@@ -1,6 +1,6 @@
 # `firebase/firebase-ios-sdk`
 
-Card `6cc5237626272884d89b79705d6decc57b0bf2d524f9a90b9f35ce732424ce31`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `3bbac277fb26d56e510c7cc999c2f5a8c332f4cfb16ccf72e463ecf39b7f0b5a`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -33,7 +33,6 @@ keywords:
   - push
   - document-db
   - crash-reporting
-  - persistence
 ```
 
 ## Release

@@ -1,6 +1,6 @@
 # `go-logr/logr`
 
-Card `6b1d431467ffa883e6e99a920054d0fdfd30a8210214812e17f1966413daa9d0`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `fd5338d515d7e3e0838cb6736d4488b5fe124c2a849789e55ac09b7dbc8650c7`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - structured-logging
-  - logging
 ```
 
 ## Release

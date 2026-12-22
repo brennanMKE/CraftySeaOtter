@@ -1,6 +1,6 @@
 # `hibiken/asynq`
 
-Card `36f9e810e8dab58cabe7640e1bc101e2325b6a3a0dccd2a29debd37417893212`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `ec07aeb6c50fd25351b924b006c2bd4fcc650086aa9d4e54c083855f2f2770aa`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,8 +27,6 @@ tags:
 keywords:
   - background-jobs
   - scheduling
-  - key-value
-  - worker-pool
 ```
 
 ## Release

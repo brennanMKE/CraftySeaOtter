@@ -1,6 +1,6 @@
 # `kean/pulse`
 
-Card `24d83171d55e273d4f3ba5882a5c8661724233c36f1a9738fb69bfe2e1c1f891`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `06ec1914f625f297e74708b09595ab670406d3e82dacb31861390638b0203913`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -29,8 +29,6 @@ tags:
     - watchos
 keywords:
   - log-viewer
-  - logging
-  - networking
 ```
 
 ## Release

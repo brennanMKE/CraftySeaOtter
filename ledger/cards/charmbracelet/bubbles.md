@@ -1,6 +1,6 @@
 # `charmbracelet/bubbles`
 
-Card `f1feaf7683ae52db3f39af4ad32cfbf3c202521681716e457aaacdcd60692940`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `d4699698b4a5324f23dcd0f7ae26c57e12bce051409974fb23df13c09bf3e46b`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,7 +27,6 @@ tags:
 keywords:
   - terminal-ui
   - progress
-  - cli
 ```
 
 ## Release

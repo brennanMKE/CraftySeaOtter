@@ -1,6 +1,6 @@
 # `testcontainers/testcontainers-go`
 
-Card `6d3254033145fb46d889ad38d46ca450a24eee81a34eda77669dea20e6a09396`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `3b572d27d9f199d830cb4fbbc57df3fcb6830d9e33221225835669e733ec427a`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - test-services
-  - testing
 ```
 
 ## Release

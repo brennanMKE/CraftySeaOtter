@@ -1,6 +1,6 @@
 # `uber-go/zap`
 
-Card `7c8468d08ffa8362fdd612a7438cbffd9580bfebd78ac2b465cf54ccd37e67b3`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `d3bdb0b414b7a2da1d87eb23bab86ed55374d7758d946c45b38b82d1ce4e16d9`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - structured-logging
-  - logging
 ```
 
 ## Release

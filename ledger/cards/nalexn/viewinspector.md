@@ -1,6 +1,6 @@
 # `nalexn/viewinspector`
 
-Card `1147103190795a07466623923373f276ee59f94d858a2c6b6896166c17907f55`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `3f72dd2c9ed27889fc27bd66b1aa57ad0afa222f18c6d60dae4d61c8534c00b9`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -29,7 +29,6 @@ tags:
     - watchos
 keywords:
   - ui-testing
-  - testing
 ```
 
 ## Release

@@ -1,6 +1,6 @@
 # `nikoksr/notify`
 
-Card `e417d9d89871ef608407be7926661621b21d8c41a8ea9d47e23b4ebad95da403`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `d51b06f8f864a73eaed0460aac1784b9b1c819f7e67b66abdee2d8001ed15419`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -28,7 +28,6 @@ keywords:
   - chat-messages
   - email
   - push
-  - notifications
 ```
 
 ## Release

@@ -1,6 +1,6 @@
 # `threedotslabs/watermill`
 
-Card `82275c9d53677115e2b84815596106b914668abfee69cdec7f3f33e4908c4ed2`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `cd3f2c9214443cc1468d72a6753b4885381ee0493eb9830caa40e1321d38a5e4`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,7 +27,6 @@ tags:
 keywords:
   - message-broker
   - event-streaming
-  - workflows
 ```
 
 ## Release

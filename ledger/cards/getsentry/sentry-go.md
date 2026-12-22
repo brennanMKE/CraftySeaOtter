@@ -1,6 +1,6 @@
 # `getsentry/sentry-go`
 
-Card `569667c17a0e056ca770f787a45b4b06b0c0613afcc09c1a2224d6ace582801c`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `09af00d60558d2137ac23aea404fe54f8b2b2bc30c8b1f7855ce45446c6c2859`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -28,7 +28,6 @@ tags:
 keywords:
   - error-tracking
   - tracing
-  - crash-reporting
   - api-client
 ```
 

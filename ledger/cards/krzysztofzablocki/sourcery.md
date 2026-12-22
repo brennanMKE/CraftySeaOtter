@@ -1,6 +1,6 @@
 # `krzysztofzablocki/sourcery`
 
-Card `1b688adc12dfadb494000b48d8008323c72354cba3b9711459d0912e34588081`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `1ca0cdbedf7fb4970b60cea0758b048718f30b446b0ad44364e9912225c51921`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -24,8 +24,6 @@ tags:
     - macos
 keywords:
   - mocks
-  - source-code
-  - templates
 ```
 
 ## Release

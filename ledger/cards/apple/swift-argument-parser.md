@@ -1,6 +1,6 @@
 # `apple/swift-argument-parser`
 
-Card `e5a40f05bff0fa2cfeb5db511a5500fe9e83936631e09a3dc946d9dc1d59aaa8`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `64e21816b1dbf7d902116abf956138bb060b8d14ef21760c80a3bf8f78b5cf63`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -29,7 +29,6 @@ tags:
     - watchos
 keywords:
   - arguments
-  - cli
 ```
 
 ## Release

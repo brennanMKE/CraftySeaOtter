@@ -1,6 +1,6 @@
 # `snapkit/snapkit`
 
-Card `16b04726f5ba9180d4b3c77d02fbb5f9eda5e20dab6d900fbe01432f76fe5ce0`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `2aaa754307ea98a70e8a66334e3da15e8fa4a45d0b9a850c3c4416df766d696c`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,7 +27,6 @@ tags:
     - tvos
 keywords:
   - layout
-  - ui
 ```
 
 ## Release

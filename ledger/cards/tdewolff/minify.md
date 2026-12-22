@@ -1,6 +1,6 @@
 # `tdewolff/minify`
 
-Card `db0dadb799121e225bee0f1c962a42c8d10eab5f15ac177f4425c23b6434471a`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `3be94aee8db844f8b5ae3915ae70ee3099fef52e1d32520a1954cddc663cef05`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -28,8 +28,6 @@ tags:
 keywords:
   - minification
   - html
-  - json
-  - xml
 ```
 
 ## Release

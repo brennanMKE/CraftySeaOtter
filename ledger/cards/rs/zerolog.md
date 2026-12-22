@@ -1,6 +1,6 @@
 # `rs/zerolog`
 
-Card `f028aaf4b3d8c37b873dfe53effe962529fad61f11687ef420353ca83844164b`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `613a786781fec06b2334d9e8438bae900899c4310b06b170af1c75eca1cf71fb`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -27,7 +27,6 @@ tags:
 keywords:
   - structured-logging
   - json
-  - logging
 ```
 
 ## Release

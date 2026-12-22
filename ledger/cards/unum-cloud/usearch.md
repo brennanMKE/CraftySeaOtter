@@ -1,6 +1,6 @@
 # `unum-cloud/usearch`
 
-Card `b8b2a2f2973ce0b2edaa57543691e28b9bbae7275a04f27918d8429614955879`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `790a335753917f38ebb64ed74b0c40859ab25c21c6f67d69e3161bb1b4d4e1a2`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -31,9 +31,6 @@ tags:
     - watchos
 keywords:
   - vector-search
-  - persistence
-  - full-text
-  - search
 ```
 
 ## Release

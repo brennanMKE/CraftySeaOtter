@@ -1,6 +1,6 @@
 # `zalando/go-keyring`
 
-Card `ae7648afd1ac8f9ae18d2a1d838f713a5d9c1e896e30d03114b2b8919a0e1d11`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `38a5a258366c52d15dedc5fb27dbcb419f58ac1693d4563dcd4ec2dee2250dad`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,8 +26,6 @@ tags:
     - windows
 keywords:
   - secrets
-  - auth
-  - utilities
 ```
 
 ## Release

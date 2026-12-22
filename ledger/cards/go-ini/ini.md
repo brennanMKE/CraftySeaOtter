@@ -1,6 +1,6 @@
 # `go-ini/ini`
 
-Card `d5f00ccf5d1b4250a47012bc1cc96e8faa1cbf02ad396372bc9e4e70219e1507`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `4ccf095123946535d2f95a23517eacd9c79f5b3f6b7d20122ae6ec438e5c6774`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,8 +26,6 @@ tags:
     - windows
 keywords:
   - config-files
-  - config
-  - parsing
 ```
 
 ## Release

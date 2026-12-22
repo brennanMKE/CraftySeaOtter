@@ -1,6 +1,6 @@
 # `spf13/afero`
 
-Card `d211e69c72c40562f6ef66c45c2daa0fa4e27f88dddaa4a3776fcd0d1e25e4c8`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `a61c777245b3cce0d7aa4cc57e83b567d95020b9bf9876f47ad92dfd0224af49`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - files
-  - compression
 ```
 
 ## Release

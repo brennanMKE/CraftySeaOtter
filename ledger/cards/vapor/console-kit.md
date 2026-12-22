@@ -1,6 +1,6 @@
 # `vapor/console-kit`
 
-Card `84c2b7c6f37888542953b6f9a2269f79c8b82e6b397034f9c303d8bc3fdb1b8e`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `5988797399e6d7c1cf9bb8d04631c9a15799d33074d2ba6bcc8b917fd3ab7321`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -30,7 +30,6 @@ keywords:
   - arguments
   - prompts
   - terminal-styling
-  - cli
 ```
 
 ## Release

@@ -1,6 +1,6 @@
 # `pdfcpu/pdfcpu`
 
-Card `19f0caabf73918e8078640cb08f00bc29a47beb07c01d1a2752de197b140bb44`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `2431bd72208342cf8d16904144021b4e0caac514c526d734b59813582d6d7f75`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - pdf
-  - cli
 ```
 
 ## Release

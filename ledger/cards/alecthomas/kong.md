@@ -1,6 +1,6 @@
 # `alecthomas/kong`
 
-Card `1663b0c3c22dbbb3da16e2b35c19b5ec1bbce8a5c8dddaa1978318771828c653`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `baa0508c28d9c26c14bc02e3c1447e7b86a7049c910039a840767424f2880540`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -26,7 +26,6 @@ tags:
     - windows
 keywords:
   - arguments
-  - cli
   - parsing
 ```
 

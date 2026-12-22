@@ -1,0 +1,311 @@
+# Module catalogue (docs/registry-spec.md section 3.3).
+#
+# `keywords` lists the module's child keywords and must match keywords.yaml.
+# `builtins` lists what ships with a platform or language, before any package.
+# Keys are the vendor or language in the id: platform:apple/..., platform:microsoft/...,
+# platform:linux/..., stdlib:go/..., stdlib:swift/... An empty list means that
+# nothing built in covers the job. Built-in ids are names for cards that do not
+# exist yet: the job in spec section 6.12 still has to check each one.
+#
+# Names were checked on 2026-12-21 against: Apple's documentation index (and the
+# macOS SDK for sqlite3 and commoncrypto, which the index does not list),
+# `go list std` in Go 1.27.5, the swift-corelibs-foundation source tree,
+# Microsoft's sdk-api and winrt-api documentation repos (header name or WinRT
+# namespace), and Debian source packages (Linux ids use the upstream name).
+# Not checked against those: stdlib:swift/dispatch, swift/swift and
+# swift/regexbuilder.
+schema: 1
+modules:
+  - module: config
+    job: Give the program its settings and secrets, checked, from one place.
+    not_responsible_for:
+      - The application's own data (persistence)
+      - Deciding who may change a setting (auth)
+    interface:
+      - Load settings from defaults, files and the environment, in a stated order
+      - Return typed values, and stop at startup with a clear error if one is missing or wrong
+      - Read, write and delete a secret by name, without ever logging its value
+      - Read and save a person's preferences
+    keywords: [environment, config-files, yaml, toml, preferences, secrets, feature-flags, validation]
+    builtins:
+      apple: ["platform:apple/foundation", "platform:apple/security"]
+      microsoft: ["platform:microsoft/wincred", "platform:microsoft/dpapi", "platform:microsoft/winreg", "platform:microsoft/windows.storage"]
+      linux: ["platform:linux/libsecret"]
+      go: ["stdlib:go/os", "stdlib:go/flag", "stdlib:go/encoding/json"]
+      swift: ["stdlib:swift/foundation"]
+
+  - module: logging
+    job: Record what the running program does, so people can find and explain problems.
+    not_responsible_for:
+      - Showing errors to the person using the app (ui or cli)
+      - Records the business has to keep (persistence)
+    interface:
+      - Write an entry with a level, a message and named fields
+      - Attach context, such as a request id, that later entries carry
+      - Count and time named events
+      - Choose where entries go and which levels are kept, without changing callers
+      - Keep secrets and personal data out of entries
+    keywords: [structured-logging, metrics, tracing, crash-reporting, error-tracking, log-viewer]
+    builtins:
+      apple: ["platform:apple/oslog", "platform:apple/os", "platform:apple/metrickit"]
+      microsoft: ["platform:microsoft/evntprov"]
+      linux: ["platform:linux/systemd"]
+      go: ["stdlib:go/log/slog", "stdlib:go/expvar", "stdlib:go/runtime/trace"]
+      swift: []
+
+  - module: testing
+    job: Check automatically that each module keeps the promises in its interface.
+    not_responsible_for:
+      - Watching the program in production (logging)
+    interface:
+      - Run every test with one command and fail with a useful message
+      - Run the same interface tests against a stand-in and the real module
+      - Provide stand-ins, test data and temporary services that clean up after themselves
+    keywords: [assertions, mocks, http-stubs, snapshot-testing, browser-testing, ui-testing, test-services, test-data]
+    builtins:
+      apple: ["platform:apple/testing", "platform:apple/xctest", "platform:apple/xcuiautomation"]
+      microsoft: []
+      linux: []
+      go: ["stdlib:go/testing", "stdlib:go/net/http/httptest", "stdlib:go/testing/fstest", "stdlib:go/testing/synctest"]
+      swift: ["stdlib:swift/testing", "stdlib:swift/xctest"]
+
+  - module: persistence
+    job: Save the application's structured data and read it back correctly.
+    not_responsible_for:
+      - Large files (storage)
+      - Ranked text search (search)
+      - Business rules about the data
+    interface:
+      - Create, read, update and delete each kind of record, in the project's own terms
+      - List records by the filters and order the features need, one page at a time
+      - Make several changes that all succeed or all fail
+      - Move an existing database to a new schema without losing data
+      - Report "not found" and "conflict" as distinct errors
+    keywords: [sql, sqlite, postgres, mysql, orm, migrations, key-value, document-db, cache, data-sync]
+    builtins:
+      apple: ["platform:apple/swiftdata", "platform:apple/coredata", "platform:apple/cloudkit", "platform:apple/sqlite3"]
+      microsoft: []
+      linux: ["platform:linux/sqlite"]
+      go: ["stdlib:go/database/sql"]
+      swift: []
+
+  - module: storage
+    job: Keep files and other large blobs, and hand them back unchanged.
+    not_responsible_for:
+      - Records about the files, such as owner or title (persistence)
+      - Deciding who may read a file (auth)
+    interface:
+      - Put, get and delete a blob by key, streaming instead of loading it all into memory
+      - Report a blob's size, type and hash
+      - List keys under a prefix
+      - Give out a link that expires, where the backend supports it
+      - Report "not found" and "already exists" as distinct errors
+    keywords: [object-storage, files, uploads, remote-files, compression, file-watching]
+    builtins:
+      apple: ["platform:apple/foundation", "platform:apple/fileprovider", "platform:apple/applearchive"]
+      microsoft: ["platform:microsoft/fileapi", "platform:microsoft/windows.storage", "platform:microsoft/windows.storage.compression"]
+      linux: ["platform:linux/zlib", "platform:linux/libarchive"]
+      go: ["stdlib:go/os", "stdlib:go/io/fs", "stdlib:go/archive/zip", "stdlib:go/compress/gzip"]
+      swift: ["stdlib:swift/foundation"]
+
+  - module: networking
+    job: Move requests and responses between this program and others.
+    not_responsible_for:
+      - Knowing who is calling (auth)
+      - What a request means to the application
+      - Work that must survive a restart (queue)
+    interface:
+      - Send a request with a deadline and return a decoded result or a typed error
+      - Retry only calls that are safe to repeat, and slow down when asked to
+      - Match an incoming request to its handler and always answer
+      - Start, and stop without dropping requests in progress
+    keywords: [http-client, http-server, routing, websockets, rpc, graphql, openapi, api-client, sockets, dns, resilience, mcp, llm-client]
+    builtins:
+      apple: ["platform:apple/foundation", "platform:apple/network", "platform:apple/foundationmodels"]
+      microsoft: ["platform:microsoft/winhttp", "platform:microsoft/windows.web.http"]
+      linux: ["platform:linux/curl"]
+      go: ["stdlib:go/net/http", "stdlib:go/net", "stdlib:go/net/url"]
+      swift: ["stdlib:swift/foundationnetworking"]
+
+  - module: auth
+    job: Find out who is making a request and what they may do.
+    not_responsible_for:
+      - Profile data beyond an id, such as a display name (persistence)
+      - Charging people (payments)
+      - Encryption in general (crypto)
+    interface:
+      - Start and finish a sign-in, and sign out
+      - Turn a request or saved session into a person's stable id, or say that nobody is signed in
+      - Answer whether this person may do this action on this thing
+      - Get and refresh a token for another service, where the app calls one
+      - Report "not signed in" and "not allowed" as distinct errors
+    keywords: [passkeys, oauth, oidc, saml, jwt, sessions, passwords, mfa, authorization, directory]
+    builtins:
+      apple: ["platform:apple/authenticationservices", "platform:apple/localauthentication"]
+      microsoft: ["platform:microsoft/webauthn", "platform:microsoft/windows.security.authentication.web.core", "platform:microsoft/windows.security.credentials"]
+      linux: ["platform:linux/pam", "platform:linux/libfido2"]
+      go: []
+      swift: []
+
+  - module: crypto
+    job: Protect data, and prove where it came from and that nobody changed it.
+    not_responsible_for:
+      - Signing people in (auth)
+      - Where keys and passwords are kept (config)
+    interface:
+      - Hash data and compare hashes safely
+      - Sign data, and verify a signature or authentication code
+      - Encrypt and decrypt with a key, and fail if the data was changed
+      - Offer safe defaults only, so callers never choose an algorithm mode
+    keywords: [hashing, signing, encryption, certificates, tls, hardware-keys]
+    builtins:
+      apple: ["platform:apple/cryptokit", "platform:apple/security", "platform:apple/commoncrypto", "platform:apple/cryptotokenkit"]
+      microsoft: ["platform:microsoft/bcrypt", "platform:microsoft/ncrypt", "platform:microsoft/wincrypt"]
+      linux: ["platform:linux/openssl"]
+      go: ["stdlib:go/crypto/sha256", "stdlib:go/crypto/hmac", "stdlib:go/crypto/ed25519", "stdlib:go/crypto/cipher", "stdlib:go/crypto/tls", "stdlib:go/crypto/x509"]
+      swift: []
+
+  - module: queue
+    job: Do work later or elsewhere without losing it.
+    not_responsible_for:
+      - What each job does
+      - Telling people about the result (notifications)
+    interface:
+      - Add a job with its data, now or for a set time
+      - Hand a job to one worker at a time, and take it back if the worker dies
+      - Retry a failed job with growing waits, then set it aside where people can see it
+      - Tolerate the same job running twice
+    keywords: [background-jobs, scheduling, message-broker, event-streaming, mqtt, workflows, worker-pool]
+    builtins:
+      apple: ["platform:apple/backgroundtasks", "platform:apple/dispatch"]
+      microsoft: ["platform:microsoft/taskschd", "platform:microsoft/windows.applicationmodel.background"]
+      linux: ["platform:linux/systemd", "platform:linux/cron"]
+      go: ["stdlib:go/time", "stdlib:go/sync"]
+      swift: ["stdlib:swift/swift", "stdlib:swift/dispatch"]
+
+  - module: notifications
+    job: Tell a person that something happened, on a channel they chose.
+    not_responsible_for:
+      - Deciding what is worth telling
+      - Retrying after a restart (queue)
+    interface:
+      - Ask for permission where the platform requires it, and respect a refusal
+      - Send a message to a person on a channel, with a title, a body and a link
+      - Report addresses and devices that no longer work
+      - Let people turn each kind of message off
+    keywords: [push, web-push, email, sms, chat-messages, local-notifications]
+    builtins:
+      apple: ["platform:apple/usernotifications", "platform:apple/pushkit", "platform:apple/activitykit"]
+      microsoft: ["platform:microsoft/windows.ui.notifications", "platform:microsoft/windows.networking.pushnotifications"]
+      linux: ["platform:linux/libnotify"]
+      go: ["stdlib:go/net/smtp"]
+      swift: []
+
+  - module: payments
+    job: Charge people, and know what they have paid for.
+    not_responsible_for:
+      - Card numbers, which stay with the provider
+      - Knowing who the person is (auth)
+    interface:
+      - Start a purchase and learn how it ended
+      - Answer what this person has access to now
+      - Handle the provider's events once each, even when they arrive twice or out of order
+      - Refund and cancel
+      - Hold amounts as exact decimals with a currency, never as floating point
+    keywords: [checkout, subscriptions, in-app-purchase, money]
+    builtins:
+      apple: ["platform:apple/storekit", "platform:apple/passkit"]
+      microsoft: ["platform:microsoft/windows.services.store"]
+      linux: []
+      go: ["stdlib:go/math/big"]
+      swift: ["stdlib:swift/foundation"]
+
+  - module: search
+    job: Find records by words or by meaning, best match first.
+    not_responsible_for:
+      - Being the only copy of the data (persistence)
+      - Hiding results a person may not see (auth)
+    interface:
+      - Add, replace and remove a document by id
+      - Return ranked ids for a query, with filters and pages
+      - Rebuild the whole index from the source data
+    keywords: [full-text, hosted-search, fuzzy-matching, vector-search]
+    builtins:
+      apple: ["platform:apple/corespotlight", "platform:apple/naturallanguage"]
+      microsoft: ["platform:microsoft/searchapi", "platform:microsoft/windows.storage.search"]
+      linux: ["platform:linux/sqlite"]
+      go: ["stdlib:go/index/suffixarray"]
+      swift: []
+
+  - module: content
+    job: Read, transform and produce documents and data formats.
+    not_responsible_for:
+      - Fetching or saving the documents (networking, storage)
+      - How a page is laid out on a screen (ui)
+    interface:
+      - Turn source text into structured data, with the position of any error
+      - Turn structured data into the output format
+      - Fill a template, escaping values for the output format by default
+      - Treat input from outside as untrusted, and clean it before display
+    keywords: [parsing, markdown, html, templates, site-generator, json, xml, csv, serialization, feeds, pdf, spreadsheets, syntax-highlighting, minification]
+    builtins:
+      apple: ["platform:apple/foundation", "platform:apple/pdfkit", "platform:apple/tabulardata", "platform:apple/regexbuilder"]
+      microsoft: ["platform:microsoft/windows.data.json", "platform:microsoft/windows.data.xml.dom", "platform:microsoft/windows.data.pdf"]
+      linux: ["platform:linux/libxml2"]
+      go: ["stdlib:go/encoding/json", "stdlib:go/encoding/xml", "stdlib:go/encoding/csv", "stdlib:go/html/template", "stdlib:go/text/template"]
+      swift: ["stdlib:swift/foundation", "stdlib:swift/foundationxml", "stdlib:swift/regexbuilder"]
+
+  - module: ui
+    job: Show the application on a screen and turn what people do into requests.
+    not_responsible_for:
+      - Business rules
+      - Saving data or calling services directly (persistence, networking)
+      - Text output in a terminal (cli)
+    interface:
+      - Show each screen or page from plain data, including its loading, empty and error states
+      - Report what the person did, in the project's own terms
+      - Move between screens, and open one directly from a link
+      - Work with a keyboard, a screen reader, large text and other languages
+    keywords: [desktop-ui, mobile-ui, web-ui, components, layout, navigation, state-management, images, animation, charts, graphics, keyboard, localization, accessibility]
+    builtins:
+      apple: ["platform:apple/swiftui", "platform:apple/appkit", "platform:apple/uikit", "platform:apple/charts", "platform:apple/webkit"]
+      microsoft: ["platform:microsoft/windows.ui.xaml", "platform:microsoft/windows.globalization"]
+      linux: ["platform:linux/gtk4", "platform:linux/gettext"]
+      go: ["stdlib:go/html/template", "stdlib:go/image"]
+      swift: []
+
+  - module: cli
+    job: Turn a command typed in a terminal into a request, and print the answer.
+    not_responsible_for:
+      - The work each command does
+      - Windows and screens outside a terminal (ui)
+    interface:
+      - Parse commands and flags, and explain them with help text
+      - Write results to standard output and everything else to standard error
+      - Offer output that scripts can read, and stable exit codes
+      - Skip color, prompts and progress when nobody is watching
+    keywords: [arguments, terminal-ui, terminal-styling, prompts, progress, subprocess]
+    builtins:
+      apple: []
+      microsoft: []
+      linux: ["platform:linux/ncurses"]
+      go: ["stdlib:go/flag", "stdlib:go/text/tabwriter", "stdlib:go/os/exec"]
+      swift: ["stdlib:swift/foundation"]
+
+  - module: updates
+    job: Get a new version onto machines that have an old one, safely.
+    not_responsible_for:
+      - Updates that an app store or package manager already delivers
+      - Changing saved data to a new schema (persistence)
+    interface:
+      - Say whether a newer version exists for this machine
+      - Download it, and refuse it unless its signature is valid
+      - Replace the running version, and keep the old one if that fails
+      - Let the person decide when
+    keywords: [self-update, update-security, versioning, packaging]
+    builtins:
+      apple: []
+      microsoft: ["platform:microsoft/msi", "platform:microsoft/windows.services.store"]
+      linux: ["platform:linux/packagekit"]
+      go: []
+      swift: []

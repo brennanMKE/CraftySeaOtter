@@ -22,9 +22,9 @@ If no blueprint fits, don't force one: list the modules and their jobs yourself.
 In `.otto/modules.yaml`:
 
 1. Delete the optional modules this project doesn't need, and their names from `depends_on`.
-2. For each module left, look up candidates as SKILL.md describes. `find` now takes the minimum versions from the plan. If a built-in you expect is missing, it may need a newer system: search again with `--target macos=any`, and tell the person if raising the minimum would help.
+2. For each module left, look up candidates as SKILL.md describes. `find` now takes the minimum versions from the plan, and names built-ins that need a newer system. Tell the person if raising the minimum would help.
 3. Set `choice` to a card's id, or to `build` for the project's own code, a component without a card, or several components together. Name them in `reason`.
-4. Write the interface file, `docs/modules/<module>.md`, in at most a page: its job, what it is not responsible for, its operations and data, its errors, and the tests any implementation must pass. Use the project's terms, not a package's. `otto modules` describes every module's usual interface; its output is long, so run it once.
+4. Write the interface file, `docs/modules/<module>.md`, in at most a page: its job, what it is not responsible for, its operations and data, its errors, and the tests any implementation must pass. Use the project's terms, not a package's. `otto modules auth` shows one module's usual interface, and which built-ins cover it.
 
 ```bash
 otto plan check

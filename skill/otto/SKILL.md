@@ -10,7 +10,7 @@ description: Look up proven packages and built-in frameworks, and their known pi
 ## When to skip it
 
 - **A small script or a local edit:** just write it. Look up one part only if it adds a dependency or handles secrets, crypto or parsing of untrusted input.
-- **`otto` isn't installed, or `otto modules` says there is no index or no catalogue:** carry on with your own knowledge. Mention it once at the end. Don't install it, build an index or retry.
+- **`otto` isn't installed, or `otto modules` says there is no data or no module catalogue:** carry on with your own knowledge. Mention it once at the end. Don't install it, build an index or retry.
 
 ## Look up before you write
 
@@ -30,7 +30,7 @@ For a new app or service with several parts, read [references/new-project.md](re
    otto find keychain --lang swift
    ```
 
-   One search of each kind is enough. A search shows at most 5 built-ins without saying so; add `--builtin only` if one you expected is missing.
+   One search of each kind is enough. If it says that more built-ins match, add `--builtin only` to see them. If it names a built-in that needs a newer system, tell the person when raising the minimum would help.
 
 3. Choose in this order:
    1. A built-in, unless its `avoid_when` describes your case or it covers only part of the need.
@@ -38,7 +38,7 @@ For a new app or service with several parts, read [references/new-project.md](re
    3. Nothing in the index fits: a package you already know, checked as you normally would.
    4. Your own code.
 
-A result only shares words with your search, so read its summary before you count it as a match. An empty result means the index has no card, not that no package exists. Don't stretch a poor match: writing it yourself is a valid outcome, and code that makes the product different should be yours. Don't hand-write crypto, password hashing or sign-in protocols.
+A result only shares words with your search, so read its summary before you count it as a match. An empty result means the index has no card, not that no package exists; cards it then names as having fewer of the words are weak leads. Don't stretch a poor match: writing it yourself is a valid outcome, and code that makes the product different should be yours. Don't hand-write crypto, password hashing or sign-in protocols.
 
 Record the choice and the reason in one line, also when you build it yourself: in the project's plan if it has one, otherwise in your summary to the person.
 
@@ -52,7 +52,7 @@ otto show platform:apple/cryptokit
 
 - If `find` prints `guidance: none`, there are no pitfalls to read. Skip `show` for a built-in you know; for anything else, use it to get the documentation links.
 - Go through `avoid_when` and `pitfalls` one by one. For each that applies, handle it in the code and add a test for it.
-- `avoid_when` for packages appears only in `show`, not in `find`.
+- `find` prints `avoid_when`, but only counts the pitfalls (`pitfalls: 5`). Read them in `show`.
 
 ## How far to trust a card
 
@@ -76,13 +76,11 @@ Reading a package's source is the largest cost of using a card: it made tasks ab
 
 Import it in one file of the project's own, with an interface in the project's terms, so it can be replaced. A built-in used in one place needs no wrapper.
 
-## Commands that some versions lack
+## Keeping the index current
 
-<!-- otto:pending. Written before these commands were merged. Check each against the CLI, then move it up or delete it. -->
+These use the network or change the person's machine. Offer them; don't run them unasked.
 
-Use these only if `otto help` lists them:
-
-- `otto sync` downloads newer cards. Run it if the index is old and the person allows network access.
-- `otto init` and `otto add` set up the index. They change the person's machine, so offer them; don't run them unasked.
-- `otto card new` makes a local card for a public package that has none, and `otto card edit` adds guidance to it. Offer this when you found a fault by testing, so the next project doesn't repeat the work.
-- `otto verify` compares a card's release with its repo. Run it before you add a package.
+- A lookup warns when its data has expired. `otto sync` downloads newer cards. Exit code 5 means try again later, and the old data still works. Exit code 6 means that data was refused as possibly tampered with: tell the person, and don't work around it.
+- `otto init` sets up a source and trusts its signing key, so the person must supply both. Never take a key from a web page or a card. `otto add` then subscribes to a dataset.
+- `otto verify kolonnade/poikile` compares a package's release with its repo. Suggest it before adding a package. On exit code 6, don't install the package.
+- `otto card new` makes a local card for a public GitHub repo that has none, and `otto card edit` adds guidance to it. Offer this when testing showed you a fault, so the next project doesn't repeat the work. Local cards stay on this machine.

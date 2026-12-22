@@ -136,6 +136,14 @@ func TestCommands(t *testing.T) {
 		return rank(a) - rank(b)
 	})
 	for _, c := range slices.Compact(list) {
+		// Commands that use the network or need a source aren't run here; the
+		// tests in cmd/otto do that. They must exist.
+		if name := strings.Fields(c)[1]; slices.Contains([]string{"init", "add", "sync", "card", "verify"}, name) {
+			if _, code := o.run(t, "help", name); code != 0 {
+				t.Errorf("%s: no such command", c)
+			}
+			continue
+		}
 		want := 0
 		if c == "otto plan check" {
 			want = 4 // a new plan has no choices yet, and the skill names this code
@@ -182,7 +190,7 @@ func TestClaims(t *testing.T) {
 		}
 	}
 	o.home = t.TempDir()
-	if out, code := o.run(t, "modules"); code == 0 || !strings.Contains(out, "no index") {
+	if out, code := o.run(t, "modules"); code == 0 || !strings.Contains(out, "no usable data") {
 		t.Errorf("without an index: exit %d\n%s", code, out)
 	}
 	o.run(t, "index")

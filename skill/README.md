@@ -8,7 +8,7 @@ There is no release yet, so install both from a clone of this repo, with Go inst
 go install ./cmd/otto        # puts otto in $(go env GOPATH)/bin, which must be on PATH
 ```
 
-The command also needs an index in `~/.otto`. Until datasets are published there is nothing to download, and the agent works without cards.
+The command also needs data in `~/.otto`, which `otto init`, `add` and `sync` download from a source. No public source exists yet, and without data the agent works without cards.
 
 | Agent | For you | For one project |
 |---|---|---|

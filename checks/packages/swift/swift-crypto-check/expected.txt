@@ -1,0 +1,20 @@
+ok   on macOS Crypto is CryptoKit: the types are the same
+       got CryptoKit.SHA256
+ok   signature(for: Data(digest)) hashes a second time: it isn't valid for the message
+       got valid: false
+ok   signature(for: digest) is
+       got valid: true
+ok   rawRepresentation is 64 bytes; derRepresentation is ASN.1
+       got 64 bytes, DER starts with 48
+ok   reading one as the other throws
+       got throws incorrectParameterSize
+ok   a digest's description isn't the hex string
+       got SHA256 digest: ab530a13e45914982b79f9b7e3fba994cfd1f3fb22f71cea1afbf02b460c6d1d
+ok   map each byte to get it
+       got ab530a13e45914982b79f9b7e3fba994cfd1f3fb22f71cea1afbf02b460c6d1d
+ok   PBKDF2 in CryptoExtras throws for fewer than 210000 rounds
+       got throws incorrectParameterSize
+ok   PBKDF2 with 600000 rounds and scrypt with N = 131072 work
+       got 256 and 256 bits
+ok   unsafeUncheckedRounds: accepts fewer
+       got no error: 256

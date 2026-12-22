@@ -1,0 +1,30 @@
+ok   interpolation in execute(sql:) runs the input as SQL: all rows are gone
+       got 0 rows
+ok   the same text in execute(literal:) is bound as a value
+       got 2 rows, stored ["x\'; DELETE FROM note; --", "b"]
+ok   a record without didInsert keeps id nil, so saving it twice makes two rows
+       got 2 rows, id nil
+ok   with didInsert setting the id, the second save updates
+       got 1 row
+ok   foreign keys are enforced by default
+       got throws SQLite error 19: FOREIGN KEY constraint failed - while executing `INSERT INTO book(authorId) VALUES (99)`
+ok   a Date loses everything below a millisecond, so it isn't equal after reading
+       got equal: false
+ok   what a user types isn't a valid FTS5 query: c++ throws, even as a bound argument
+       got throws SQLite error 1: fts5: syntax error near "+" - while executing `SELECT count(*) FROM doc WHERE doc MATCH ?`
+ok   FTS5Pattern(matchingAllTokensIn:) finds the row
+       got no error: 1
+ok   it is nil when the text has nothing to search for
+       got nil
+ok   a write while another process or connection writes fails at once
+       got throws SQLite error 5: database is locked - while executing `BEGIN IMMEDIATE TRANSACTION`
+ok   with busyMode = .timeout(5) it waits
+       got no error: ()
+ok   ValueObservation doesn't see writes made through another DatabaseQueue
+       got [0]
+ok   it sees writes through its own
+       got [0, 2]
+ok   copying only a DatabasePool's .sqlite file loses recent writes
+       got throws SQLite error 1: no such table: t - while executing `SELECT count(*) FROM t`
+ok   backup(to:) copies everything
+       got no error: 1

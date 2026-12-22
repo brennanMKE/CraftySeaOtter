@@ -1,0 +1,21 @@
+written_for_release: "4.122.4"
+check: checks/packages/swift/vapor-check
+guidance:
+  use_when:
+    - "A web server or API in Swift with routing, sessions, validation and password hashing in one framework"
+  integration:
+    minimal_example: |
+      app.sessions.configuration = .init(cookieName: "sid") {
+          .init(string: $0.string, maxAge: 604_800, isSecure: true, isHTTPOnly: true, sameSite: .lax)
+      }
+      app.middleware.use(app.sessions.middleware)
+      app.post("signup") { request in
+          try SignUp.validate(content: request)
+          return try request.content.decode(SignUp.self)
+      }
+  pitfalls:
+    - "The default session cookie has neither Secure nor HttpOnly. Set app.sessions.configuration"
+    - "content.decode doesn't run a type's validations. Call MyType.validate(content: request) first"
+    - "CORSMiddleware() allows every origin. Give it allowedOrigin: .any([...]) and add it with at: .beginning; at the end, error responses lack its headers and a browser app can't read a 401"
+    - "request.peerAddress believes X-Forwarded-For from any client. For rate limits use remoteAddress, or peerAddress only behind a proxy that overwrites the header"
+    - "Bodies over 16 KB are refused with 413. Raise it for one route with body: .collect(maxSize:). Bcrypt ignores what follows the first 72 bytes of a password: limit the length"

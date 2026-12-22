@@ -1,0 +1,24 @@
+ok   the session cookie has neither Secure nor HttpOnly by default
+       got Secure Optional(false), HttpOnly Optional(false)
+ok   app.sessions.configuration sets both
+       got Secure true, HttpOnly true
+ok   allowedOrigin: .originBased allows every origin, also with allowCredentials: true
+       got ["https://evil.example", "true"]
+ok   and it is what CORSMiddleware() uses
+       got originBased
+ok   with allowedOrigin: .any([...]) another origin isn't allowed
+       got none
+ok   added the usual way it is missing on error responses, so a browser app can't read the 401; at: .beginning fixes that
+       got end: none, beginning: https://app.example
+ok   peerAddress believes X-Forwarded-For from any client; remoteAddress is the connection's
+       got 127.0.0.9 127.0.0.1
+ok   content.decode doesn't run a type's validations
+       got accepted
+ok   SignUp.validate(content:) before it gives 400
+       got 400
+ok   a request body is limited to 16 KB unless the route or defaultMaxBodySize says more
+       got 16384
+ok   20 KB give 413; with body: .collect(maxSize:) on the route they are accepted
+       got 413 and 200
+ok   Bcrypt looks at the first 72 bytes only
+       got a password that differs after 72 bytes matches: true

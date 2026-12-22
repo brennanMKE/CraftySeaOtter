@@ -1,0 +1,23 @@
+written_for_release: "0.18.0"
+check: checks/packages/swift/sqlite-swift-check
+guidance:
+  use_when:
+    - "A small tool or app that wants typed queries over SQLite and little else"
+  avoid_when:
+    - "The app needs migrations or observation of changes: groue/grdb.swift has both"
+  alternatives:
+    - "groue/grdb.swift, which also enforces foreign keys by default"
+  integration:
+    minimal_example: |
+      let db = try Connection(path)
+      db.foreignKeys = true
+      db.busyTimeout = 5
+      let rows = try db.prepareRowIterator(users.filter(id > 10))
+      while let row = try rows.failableNext() {
+          names.append(try row.get(name))
+      }
+  pitfalls:
+    - "for row in try db.prepare(query) crashes the app if SQLite reports an error while reading. Use prepareRowIterator and failableNext(), which throws"
+    - "row[column] crashes when the value is NULL and the column is declared as non-optional. Use try row.get(column), or declare Expression<String?>"
+    - "Foreign keys are declared but not enforced. Set db.foreignKeys = true on every connection"
+    - "busyTimeout is 0: a write fails at once with \"database is locked\" while another connection writes. Set it to a few seconds"

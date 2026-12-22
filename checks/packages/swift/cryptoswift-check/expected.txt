@@ -1,0 +1,18 @@
+ok   AES(key:iv:) is CBC without a tag: changed data decrypts to another message without an error
+       got no error: pay 900 to alice thanks
+ok   a Base64 key isn't decoded: 16 bytes in Base64 are taken as a 24-byte key, without an error
+       got no error: 24
+ok   nothing adds a random IV: equal text gives equal output
+       got equal: true
+ok   GCM's default mode is .detached: the output has no tag, it is only in authenticationTag
+       got 23 bytes for 23, tag 16
+ok   so the data can't be decrypted if the tag wasn't stored
+       got throws fail
+ok   CryptoKit's AES.GCM reads what mode: .combined writes (ciphertext, then tag)
+       got no error: pay 100 to alice thanks
+ok   HMAC(key:) uses MD5 unless you pass a variant
+       got 16 bytes
+ok   PBKDF2 does 4096 iterations unless you say otherwise
+       got equal: true
+ok   SHA-256 of 1 MB in a debug build takes more than 20 times as long as CryptoKit
+       got more than 20 times: true

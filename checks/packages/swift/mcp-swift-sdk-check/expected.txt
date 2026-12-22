@@ -1,0 +1,22 @@
+ok   withMethodHandler of 0.x doesn't compile
+       got 'withMethodHandler(_:handler:)' is unavailable: Use setHandler(for:_:); the handler takes (parameters, context)
+ok   nor does .text(text:annotations:_meta:)
+       got 'text(text:annotations:_meta:)' has been renamed to 'text(_:annotations:meta:)'
+ok   nor does let (content, isError) = callTool(...)
+       got cannot convert value of type 'CallTool.Result' to specified type '(_, _)'
+ok   nor does waitUntilCompleted
+       got 'waitUntilCompleted()' has been renamed to 'waitUntilFinished()'
+ok   addTool, result.content, result.isError and waitUntilFinished compile
+       got compiles
+ok   inputSchema isn't enforced: wrong types and missing fields reach the handler
+       got isError false: ran with recursive=true
+ok   addTool(_:arguments:) with a Decodable type refuses them
+       got isError true: Invalid arguments for tool 'typed': Invalid type for argument 'path'.
+ok   but limits such as maxLength are still yours to check
+       got isError false: ran with path=/a/very/long/path
+ok   an error in a handler doesn't throw at the client: only isError tells
+       got isError true: The tool failed.
+ok   print in a stdio server's handler goes into the protocol stream
+       got ["working on it"]
+ok   start returns at once: without waitUntilFinished the server exits and answers nothing
+       got 0 lines

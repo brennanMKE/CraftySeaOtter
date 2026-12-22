@@ -1,0 +1,22 @@
+ok   extract(_:to:) in a loop writes ../escaped.txt outside the folder
+       got escaped.txt next to loop/: true
+ok   unzipItem refuses the same archive
+       got CocoaError 258
+ok   but it stops in the middle: earlier entries stay on disk, later ones are missing
+       got good.txt true, last.txt false
+ok   unzipItem never overwrites: a second unzip to the same folder throws
+       got CocoaError 516
+ok   extract returns changed data without an error
+       got amount=900
+ok   comparing its result with entry.checksum finds the change
+       got equal: false
+ok   unzipItem compares them itself
+       got ArchiveError.invalidCRC32
+ok   unzipItem has no size limit: under 100 KB became 50 MB
+       got 48712 bytes -> 50000000 bytes
+ok   a consumer that counts bytes and throws stops it early
+       got TooLarge.TooLarge() after 1015808 bytes
+ok   entry.uncompressedSize is what the file claims: 10 bytes here, and more than that arrives
+       got claims 10, got 50000000, no error
+ok   zipItem doesn't compress unless you pass .deflate
+       got [1000112, 1098]

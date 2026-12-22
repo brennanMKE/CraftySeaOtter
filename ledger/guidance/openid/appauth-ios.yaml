@@ -1,0 +1,25 @@
+written_for_release: "3.1.0"
+check: checks/packages/swift/appauth-check
+guidance:
+  use_when:
+    - "Signing in to an OAuth 2 or OpenID Connect provider from an app through the system browser, with PKCE and token refresh"
+  avoid_when:
+    - "Only Sign in with Apple or passkeys: platform:apple/authenticationservices does these without a package"
+  integration:
+    config:
+      - "Issuer URL of the provider, the app's client id and a redirect URL of its own. An app can't keep a client secret"
+    minimal_example: |
+      final class Tokens: NSObject, OIDAuthStateChangeDelegate {
+          func didChange(_ state: OIDAuthState) { save(state) } // to the keychain
+      }
+      state.stateChangeDelegate = tokens // weak: keep tokens alive
+      state.performAction { accessToken, _, error in
+          guard error == nil, let accessToken else { return signInAgainOrRetry(error) }
+          call(api, with: accessToken)
+      }
+  pitfalls:
+    - "Providers replace the refresh token on use. If you save OIDAuthState only after sign-in, the user is signed out later. Save it in stateChangeDelegate's didChange; the delegate is weak and isn't archived, so set it again after restoring"
+    - "When a refresh fails, performAction passes the expired access token together with the error. Check the error first"
+    - "isAuthorized is true for an expired token and offline. It is false only after the provider refused a refresh"
+    - "The ID token's signature isn't verified, by design. A server that receives the token must verify it with the provider's keys"
+    - "If you exchange the code yourself, pass originalAuthorizationResponse:, or the nonce isn't checked. A configuration made from two endpoints needs issuer: too, or a token of any issuer passes. Discovery sets it"

@@ -1,0 +1,20 @@
+ok   an error while reading rows with for row in try db.prepare(query) crashes
+       got crashed
+ok   prepareRowIterator with failableNext() throws it
+       got exit status 3
+ok   row[column] crashes for NULL in a column declared as non-optional
+       got crashed
+ok   row.get(column) throws instead
+       got throws Unexpected null value for column `"note"`
+ok   a column declared as String? reads NULL as nil
+       got [nil, Optional("a")]
+ok   foreign keys aren't enforced: a book of a missing author is stored
+       got no error: false
+ok   after db.foreignKeys = true the insert throws
+       got throws FOREIGN KEY constraint failed (code: 19)
+ok   busyTimeout is 0: a second connection's write fails at once
+       got throws database is locked (code: 5)
+ok   with busyTimeout = 5 it waits
+       got no error: stored
+ok   interpolation in SQL text runs the input as SQL; ? with an argument doesn't
+       got 2 and 0 rows

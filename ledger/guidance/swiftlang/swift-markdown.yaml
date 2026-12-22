@@ -1,0 +1,22 @@
+written_for_release: "0.9.0"
+check: checks/packages/swift/swift-markdown-check
+guidance:
+  use_when:
+    - "Reading or changing the structure of Markdown: headings, links, tables, code blocks"
+  avoid_when:
+    - "Only showing inline Markdown in an app: Foundation's AttributedString(markdown:) reads it without a package"
+  integration:
+    minimal_example: |
+      // With scinfu/swiftsoup, for Markdown from other people
+      struct Escape: MarkupRewriter {
+          mutating func visitText(_ t: Markdown.Text) -> Markup? { Markdown.Text(Entities.escape(t.string)) }
+          mutating func visitInlineCode(_ c: InlineCode) -> Markup? { InlineCode(Entities.escape(c.code)) }
+          mutating func visitCodeBlock(_ c: CodeBlock) -> Markup? { CodeBlock(language: c.language, Entities.escape(c.code)) }
+      }
+      var escape = Escape()
+      let html = HTMLFormatter.format(escape.visit(Markdown.Document(parsing: source))!)
+      let safe = try SwiftSoup.clean(html, "", Whitelist.relaxed(), OutputSettings().prettyPrint(pretty: false))
+  pitfalls:
+    - "HTMLFormatter in 0.9.0 doesn't escape text or code: `<b>` in backticks starts bold text and &lt; comes out as <. Escape Text, InlineCode and CodeBlock in a MarkupRewriter before formatting"
+    - "HTMLFormatter passes raw HTML and javascript: links through, as Markdown allows. For Markdown from other people, clean the output, for example with SwiftSoup.clean, after escaping as above"
+    - "Document(parsing:) turns straight quotes into curly ones and -- into a dash. Pass options: [.disableSmartOpts] when the text must stay as written"

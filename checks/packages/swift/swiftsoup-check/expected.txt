@@ -1,0 +1,28 @@
+ok   text() decodes entities, so harmless text becomes a live tag when put into HTML
+       got Hi <img src=x onerror=alert(1)>
+ok   Entities.escape makes it safe to insert again
+       got Hi &lt;img src=x onerror=alert(1)&gt;
+ok   clean with Whitelist.none() gives text that is still escaped
+       got Hi &lt;img src=x onerror=alert(1)&gt;
+ok   clean without a base URL drops the href of relative links
+       got <a rel="nofollow">About</a><a href="https://example.com/" rel="nofollow">Home</a><a rel="nofollow">Bad</a>
+ok   with a base URL they are kept as absolute links, and javascript: is still dropped
+       got <a href="https://example.com/about" rel="nofollow">About</a><a href="https://example.com/" rel="nofollow">Home</a><a rel="nofollow">Bad</a>
+ok   absUrl gives an empty string, not an error, when parse got no base URL
+       got ""
+ok   text() turns <br> and paragraph ends into a space: the lines are lost
+       got "one two three"
+ok   clean adds line breaks and indents unless prettyPrint is false
+       got "<p>a</p>\n<p>b</p>"
+ok   the HTML parser inserts <tbody>, so table > tr finds nothing
+       got table > tr: 0, table tr: 1
+ok   parse switches to the XML parser when the page starts with <?xml
+       got tbody: 0, with htmlParser(): 1
+ok   there an unclosed <br> swallows what follows
+       got br > p: 1
+ok   attr gives an empty string for a missing attribute
+       got ""
+ok   more than 512 nested elements throw
+       got throws Error(type: SwiftSoup.ExceptionType.IllegalArgumentException, Message: "HTML/XML parser cannot open more than 512 elements")
+ok   parseXML reads XML that XMLParser refuses, such as &nbsp; or a bare &
+       got ["Q&A 1", "two"]

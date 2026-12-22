@@ -1,0 +1,15 @@
+written_for_release: "10.10.4"
+check: checks/packages/swift/feedkit-check
+guidance:
+  use_when:
+    - "Generating RSS, Atom or JSON feeds, or reading feeds that you or a known tool produce"
+  avoid_when:
+    - "Reading feeds you don't control: one bad item loses the whole feed, and there is no lenient mode"
+  alternatives:
+    - "scinfu/swiftsoup: SwiftSoup.parseXML with select(\"item\") reads feeds with &nbsp; or a bare &, and you decide per item what to do with a bad date"
+    - "platform:apple/foundation/xmlparser, for strict XML without a package. It also stops at &nbsp;"
+  pitfalls:
+    - "One date it can't read (yesterday, 2026-12-21 without a time, a German month name) makes Feed(string:) or Feed(data:) throw: no items at all"
+    - "One undeclared entity such as &nbsp;, or one bare & as in Q&A, throws for the whole feed"
+    - "An empty line before <?xml throws too. Trim white space from the text first"
+    - "Unescaped markup in a title is dropped with its text and no error: \"a <b>bold</b> word\" becomes \"a  word\""

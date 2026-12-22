@@ -1,0 +1,26 @@
+ok   the ID token's signature isn't checked: a token with a made-up one is accepted
+       got accepted
+ok   perform(_:callback:) can't check the nonce: a token from another sign-in is accepted
+       got accepted
+ok   perform(_:originalAuthorizationResponse:callback:) refuses it
+       got Nonce mismatch
+ok   a configuration built from two endpoints without issuer: accepts a token of any issuer
+       got accepted
+ok   with issuer: it is refused
+       got Issuer mismatch
+ok   a configuration from discovery has the issuer
+       got Optional(https://id.example.com)
+ok   performAction refreshes an expired access token
+       got (token: Optional("a2"), error: nil)
+ok   the provider may rotate the refresh token: what you saved at sign-in still has the old one
+       got saved r1, now r2
+ok   saving in stateChangeDelegate's didChange gets the new one
+       got r2
+ok   the delegate isn't part of the archive: set it again after restoring
+       got nil
+ok   when the refresh fails, performAction passes the expired token together with the error
+       got token a2 and an error: true
+ok   isAuthorized stays true for an expired token
+       got true
+ok   it becomes false when the provider refuses the refresh token
+       got false

@@ -1,0 +1,20 @@
+ok   raw HTML in the Markdown goes into the output
+       got <p>Hi <img src=x onerror=alert(1)></p>
+ok   so do javascript: links
+       got <p><a href="javascript:alert(1)">click</a></p>
+ok   code isn't escaped: `<b>` starts bold text instead of being shown
+       got <p>Use <code><b></code> and <code>a && b</code></p>
+ok   nor is text: &lt; comes out as <
+       got <p>1 < 2, AT&T</p>
+ok   escaping Text, InlineCode and CodeBlock in a MarkupRewriter shows them as written
+       got "<p>Use <code>&lt;b&gt;</code>, 1 &lt; 2</p>\n"
+ok   then SwiftSoup.clean on the result removes scripts, handlers and javascript: links
+       got 8 of 8 samples are live without it, 0 with it
+ok   Foundation's AttributedString(markdown:) reads inline Markdown for display without a package
+       got ["bold"]
+ok   a line break in a paragraph is a soft break, not <br />
+       got "<p>a\nb</p>"
+ok   Document(parsing:) changes quotes and dashes in the text
+       got “quoted” – it’s
+ok   .disableSmartOpts keeps them
+       got "quoted" -- it's

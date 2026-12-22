@@ -1,0 +1,30 @@
+ok   load turns the country code NO into false
+       got false
+ok   the version 1.10 becomes the Double 1.1
+       got 1.1
+ok   0755 and 01234 are read as octal
+       got [493, 668]
+ok   12:30 becomes the Int 750 (base 60)
+       got 750
+ok   a date becomes a Date, not a String
+       got Date
+ok   YAMLDecoder with String fields keeps the text
+       got Config(country: "NO", version: "1.10", zip: "01234", time: "12:30")
+ok   YAMLEncoder quotes such strings, so they read back as strings
+       got country: 'NO' | version: '1.10' | zip: '01234' | time: '12:30' | 
+ok   an Int field still reads 0755 as octal
+       got 493
+ok   load throws when the text has two documents
+       got 2:1: error: composer: expected a single document in the stream in line 1, column 1
+ok   load_all ends at a broken document without throwing; only .error tells
+       got 1 document, error set: true
+ok   YAMLDecoder.decodeAll throws for it
+       got DecodingError.dataCorrupted: Data was corrupted. Debug description: The given data was not valid YAML.. Underlying error: 4:1: error: parser: while parsing a flow node in line 4, column 1
+ok   aliases are expanded without a limit: 306 bytes give 9^6 values
+       got 531441 values
+ok   an empty file loads as nil, not as an empty mapping
+       got no error: nil
+ok   a repeated key throws
+       got Parser: expected all keys to be unique but found the following duplicated key(s): 'a'.
+ok   an unknown key is ignored, so a misspelled option has no effect
+       got Strict(timeout: nil)

@@ -1,0 +1,22 @@
+ok   a clean feed is read
+       got ["one"]
+ok   one unreadable date (yesterday) loses the whole feed
+       got throws DecodingError
+ok   one date without a time (2026-12-21) loses the whole feed
+       got throws DecodingError
+ok   one date with a German month name loses the whole feed
+       got throws DecodingError
+ok   one HTML entity such as &nbsp; loses the whole feed
+       got throws XMLError
+ok   one bare & loses the whole feed
+       got throws XMLError
+ok   one number that isn't a number (<ttl>) loses the whole feed
+       got throws DecodingError
+ok   an empty line before <?xml loses the whole feed
+       got throws XMLError
+ok   trimming the text first repairs that
+       got ["one"]
+ok   unescaped markup in a title is dropped with its text, without an error
+       got ["a  word"]
+ok   generated RSS is escaped and reads back
+       got <?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>A &amp; B</title><link>https://example.com/</link><description>D</description><item><title>x &lt; y</title></item></channel></rss>

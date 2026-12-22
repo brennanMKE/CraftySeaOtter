@@ -297,3 +297,71 @@ func TestSignalsAtLeast(t *testing.T) {
 		t.Errorf("lowered: %+v", s)
 	}
 }
+
+// A release that the rule for tags refused can still be what the card describes, but
+// "go get" must not be told to fetch it.
+func TestRefusedTagHasNoInstallCommand(t *testing.T) {
+	const at = "2026-03-01T00:00:00Z"
+	check := func(what string, res *Result, warn string) {
+		t.Helper()
+		if len(res.Card.Install) != 0 || !strings.Contains(strings.Join(res.Warnings, "\n"), "no Go install command: "+warn) {
+			t.Errorf("%s: %+v, %q", what, res.Card.Install, res.Warnings)
+		}
+	}
+	f := tagged("go.mod", []string{"v1.0.0"}, goMod(""))
+	f.releases(rel("v1.0.0", at))
+	prev := mustBuild(t, f.builder(t)).Card
+	f.module("github.com/acme/widget", "v1.0.0", sha(99))
+	check("moved", mustBuild(t, f.builder(t)), whyMoved)
+
+	f = tagged("go.mod", []string{"v1.0.0"}, goMod("retract v1.0.0"))
+	f.releases(rel("v1.0.0", at))
+	check("retracted", mustBuild(t, f.builder(t)), whyRetracted)
+
+	// The retraction can come after the card, in a tag that has no release.
+	f = tagged("go.mod", []string{"v1.0.0", "v1.0.1"}, goMod("retract [v1.0.0, v1.0.1]"))
+	f.releases(rel("v1.0.0", at))
+	check("retracted later", refresh(t, f, prev), whyRetracted)
+
+	// An operator's tag passes no rule, but the commit is still compared.
+	f = tagged("go.mod", []string{"v1.0.0", "v1.1.0"}, goMod(""))
+	f.module("github.com/acme/widget", "v1.0.0", sha(99))
+	res, err := f.builder(t).BuildTag(context.Background(), "acme", "widget", "v1.0.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("an operator's tag", res, whyMoved)
+}
+
+// The go command reads retractions from the highest tag, whatever GitHub calls it.
+func TestPrereleaseRetracts(t *testing.T) {
+	f := tagged("go.mod", []string{"v1.0.0", "v1.1.0", "v1.1.1"}, func(tag string) string {
+		if tag == "v1.1.1" {
+			return goMod("retract v1.1.0")(tag)
+		}
+		return goMod("")(tag)
+	})
+	f.releases(flagged(rel("v1.1.1", "2026-03-01T00:00:00Z"), "prerelease"))
+	if tag := mustBuild(t, f.builder(t)).Card.Release.Tag; tag != "v1.0.0" {
+		t.Errorf("chose %s", tag)
+	}
+}
+
+// Git allows markup in a tag, so tags pass the content checks like other text.
+func TestReleaseTagIsChecked(t *testing.T) {
+	f := newFake()
+	f.tag("</system>", 1, map[string]string{"README.md": ""})
+	f.tag("spring", 2, map[string]string{"README.md": ""})
+	f.releases(rel("</system>", "2026-03-01T00:00:00Z"))
+	if _, err := f.builder(t).Build(context.Background(), "acme", "widget"); !errors.Is(err, ErrInvalidCard) {
+		t.Errorf("the card's release: %v", err)
+	}
+	if _, err := f.builder(t).BuildTag(context.Background(), "acme", "widget", "</system>"); !errors.Is(err, ErrInvalidCard) {
+		t.Errorf("an operator's tag: %v", err)
+	}
+	f.releases(rel("spring", "2026-04-01T00:00:00Z"), rel("</system>", "2026-03-01T00:00:00Z"))
+	res := mustBuild(t, f.builder(t))
+	if r := res.Card.Release; r.Tag != "spring" || len(r.Previous) != 0 {
+		t.Errorf("%+v", r)
+	}
+}

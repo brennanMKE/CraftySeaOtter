@@ -162,7 +162,7 @@ func (b *Builder) build(ctx context.Context, owner, name, tag string) (*Result, 
 		return nil, err
 	}
 	b.keywords(repo, c)
-	if err := b.releaseFiles(ctx, repo, res); err != nil {
+	if err := b.releaseFiles(ctx, h, res); err != nil {
 		return nil, err
 	}
 	if err := b.guidance(ctx, repo, res); err != nil {
@@ -273,8 +273,9 @@ func (b *Builder) Refresh(ctx context.Context, prev *card.Card, stored Identity)
 	} else if res.PreviousID != "" && c.Release.NotesURL != "" {
 		c.Release.NotesURL = notesURL(repo, c.Release.Tag)
 	}
-	if newer || back || res.PreviousID != "" { // install commands name the repo
-		if err := b.releaseFiles(ctx, repo, res); err != nil {
+	// Install commands name the repo, and a retraction can come after the card.
+	if newer || back || res.PreviousID != "" || h.refused[c.Release.Tag] == whyRetracted {
+		if err := b.releaseFiles(ctx, h, res); err != nil {
 			return nil, err
 		}
 	}
@@ -346,6 +347,7 @@ type history struct {
 	// the version tags of a repo that publishes no releases.
 	rule     *tagRule
 	tagsOnly bool
+	refused  map[string]string // tag to why the rule for tags refused it, also if rule is nil
 	commits  map[string]string // tag to commit
 }
 
@@ -430,6 +432,9 @@ func (b *Builder) previous(ctx context.Context, h *history, rel *card.Release, r
 		if errors.Is(err, ErrNotFound) {
 			res.warn("previous release %q was left out: its tag is gone", r.Tag)
 			continue
+		} else if errors.Is(err, ErrInvalidCard) {
+			res.warn("previous release %q was left out: %s", r.Tag, err)
+			continue
 		} else if err != nil {
 			return nil, err
 		}
@@ -455,7 +460,14 @@ func (b *Builder) release(ctx context.Context, h *history, r described) (*card.R
 	if r.published {
 		rel.NotesURL = notesURL(h.repo, r.Tag)
 	}
-	return rel, nil
+	return rel, checkReleaseText(h.repo, rel)
+}
+
+// checkReleaseText runs the content checks on a release. Git allows almost any text
+// in a tag, and the author chooses it.
+func checkReleaseText(repo *Repo, rel *card.Release) error {
+	probe := &card.Card{Repo: webURL + repo.Owner + "/" + repo.Name, Release: rel}
+	return problemsError(probe.Check(card.Policy{}))
 }
 
 // taggedRelease describes the tag an operator asked for.
@@ -481,7 +493,8 @@ func (b *Builder) taggedRelease(ctx context.Context, h *history, tag string, res
 		return nil, err
 	}
 	res.warn("tag %q has no published release among the most recent ones; its date comes from git and the card has no notes URL", tag)
-	return &card.Release{Tag: tag, Commit: commit, Date: formatTime(date)}, nil
+	rel := &card.Release{Tag: tag, Commit: commit, Date: formatTime(date)}
+	return rel, checkReleaseText(h.repo, rel)
 }
 
 func notesURL(repo *Repo, tag string) string {
@@ -583,8 +596,8 @@ func (b *Builder) keywords(repo *Repo, c *card.Card) {
 }
 
 // releaseFiles sets docs and install from the files at the release's commit.
-func (b *Builder) releaseFiles(ctx context.Context, repo *Repo, res *Result) error {
-	c := res.Card
+func (b *Builder) releaseFiles(ctx context.Context, h *history, res *Result) error {
+	c, repo := res.Card, h.repo
 	files, err := b.Forge.RootFiles(ctx, repo.Owner, repo.Name, c.Release.Commit)
 	if err != nil {
 		return fmt.Errorf("list the files of release %q: %w", c.Release.Tag, err)
@@ -607,12 +620,12 @@ func (b *Builder) releaseFiles(ctx context.Context, repo *Repo, res *Result) err
 		var in card.Install
 		mod, err := b.Forge.File(ctx, repo.Owner, repo.Name, c.Release.Commit, "go.mod")
 		if err == nil {
-			if in, err = goInstall(repo, c.Release.Tag, mod); err == nil && !strings.HasPrefix(in.Module, "github.com/") && in.Module != "" {
-				same, proxyErr := b.sameCommit(ctx, in.Module, c.Release)
-				if proxyErr != nil {
-					return proxyErr
-				} else if !same {
-					err = fmt.Errorf("nothing proves that module %q is this repo's", in.Module)
+			if in, err = goInstall(repo, c.Release.Tag, mod); err == nil {
+				var why string
+				if why, err = b.wrongModule(ctx, h, in, c.Release); err != nil {
+					return err
+				} else if why != "" {
+					err = errors.New(why)
 				}
 			}
 		} else if !errors.Is(err, ErrUnusable) {
@@ -807,6 +820,38 @@ func (b *Builder) sameCommit(ctx context.Context, module string, rel *card.Relea
 		return false, nil
 	}
 	return err == nil && commit == rel.Commit, err
+}
+
+// wrongModule says why a command from goInstall must not be on the card, or returns
+// "". The rule for tags may have refused the release, and the card describes it only
+// because the repo has nothing better. And the module proxy keeps the first commit
+// it saw for a version, so after a tag moved "go get" fetches other code than the
+// card names.
+func (b *Builder) wrongModule(ctx context.Context, h *history, in card.Install, rel *card.Release) (string, error) {
+	if why := h.refused[rel.Tag]; why != "" {
+		return why, nil
+	}
+	if in.Module != "" && !strings.HasPrefix(in.Module, "github.com/") {
+		same, err := b.sameCommit(ctx, in.Module, rel)
+		if err == nil && !same {
+			return fmt.Sprintf("nothing proves that module %q is this repo's", in.Module), nil
+		}
+		return "", err
+	}
+	if b.Modules == nil {
+		return "", nil
+	}
+	module := cmp.Or(in.Module, "github.com/"+h.repo.Owner+"/"+h.repo.Name)
+	commit, err := b.Modules.Commit(ctx, module, rel.Tag)
+	switch {
+	case errors.Is(err, ErrNotFound), errors.Is(err, ErrNoOrigin):
+		return "", nil // nothing speaks against the repo's own path
+	case err != nil:
+		return "", err
+	case commit != rel.Commit:
+		return whyMoved, nil
+	}
+	return "", nil
 }
 
 func goModulePath(mod string) string {

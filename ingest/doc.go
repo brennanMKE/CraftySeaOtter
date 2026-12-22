@@ -21,7 +21,8 @@
 //     the tag's commit.
 //   - Date and notes come from the tag's release if it has one. Otherwise there is no
 //     notes URL, and the date is the annotated tag's or the commit's.
-//   - If no tag passes, the rule for other repos applies, with a warning.
+//   - If no tag passes, the rule for other repos applies, with a warning. A release
+//     that this rule refused then has no Go install command.
 //
 // In every other repo the card describes a release:
 //

@@ -20,6 +20,7 @@ const (
 const (
 	whyRetracted  = "its go.mod or a later one retracts it"
 	whyPrerelease = "its release is a draft or a pre-release"
+	whyMoved      = "the Go module proxy has another commit for it, so the tag was moved"
 )
 
 // described is a release or a tag that a card can describe.
@@ -129,12 +130,12 @@ func (r *tagRule) check(ctx context.Context, t TagRef) (why, module string, err 
 
 func (r *tagRule) judge(ctx context.Context, t TagRef) (why, module string, err error) {
 	v, ok := parseVersion(t.Name)
-	switch {
-	case !ok || !v.patch || v.pre != "":
+	if !ok || !v.patch || v.pre != "" {
 		return "it is not a full, stable version", "", nil
-	case r.unreleased(t.Name):
-		return whyPrerelease, "", nil
 	}
+	// The go command doesn't know about GitHub's drafts and pre-releases, so the
+	// retractions in such a tag's go.mod count although the tag doesn't.
+	unreleased := r.unreleased(t.Name)
 	files, err := r.b.Forge.RootFiles(ctx, r.repo.Owner, r.repo.Name, t.Commit)
 	if err != nil {
 		return "", "", err
@@ -142,6 +143,8 @@ func (r *tagRule) judge(ctx context.Context, t TagRef) (why, module string, err 
 	goMod, swift := manifests(files)
 	switch {
 	case goMod:
+	case unreleased:
+		return whyPrerelease, "", nil
 	case swift:
 		return "", "", nil
 	default:
@@ -166,6 +169,9 @@ func (r *tagRule) judge(ctx context.Context, t TagRef) (why, module string, err 
 	if _, ok := r.retracted[module]; !ok {
 		r.retracted[module] = goRetractions(string(data))
 	}
+	if unreleased {
+		return whyPrerelease, "", nil
+	}
 	if r.isRetracted(module, v) {
 		return whyRetracted, "", nil
 	}
@@ -180,7 +186,7 @@ func (r *tagRule) judge(ctx context.Context, t TagRef) (why, module string, err 
 		case err != nil:
 			return "", "", err
 		case commit != t.Commit:
-			return "the Go module proxy has another commit for it, so the tag was moved", "", nil
+			return whyMoved, "", nil
 		}
 	}
 	return "", module, nil
@@ -263,6 +269,7 @@ func (b *Builder) tagHistory(ctx context.Context, h *history, stable []TagRef, c
 		return false, err
 	}
 	rule := &tagRule{b: b, repo: h.repo, all: h.all, retracted: map[string][]versionRange{}, refused: map[string]string{}}
+	h.refused = rule.refused
 	if !complete {
 		res.warn("the repo has more tags than were read; a higher version may be missing")
 		// The highest release is known in any case.

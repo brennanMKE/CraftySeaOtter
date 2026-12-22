@@ -14,7 +14,7 @@ Packages stay on their forge (GitHub); package managers still install them. The 
 
 ## Status
 
-Design phase. No code yet. The first cards will be the Kolonnade packages: Portiko (passkey OIDC auth), Poikile (S3-compatible asset storage) and Kampanile (notifications).
+Early development. The only code so far is the Go package `card`, which defines, validates, hashes and renders cards. The registry service, the datasets and the CLI don't exist yet. The first cards will be the Kolonnade packages: Portiko (passkey OIDC auth), Poikile (S3-compatible asset storage) and Kampanile (notifications).
 
 ## Docs
 

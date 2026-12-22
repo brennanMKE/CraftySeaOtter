@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "kind": "platform",
+  "package_id": "platform:apple/cryptokit",
+  "name": "CryptoKit",
+  "summary": "Hashing, HMAC, symmetric encryption, key agreement and signing, backed by the Secure Enclave where available.",
+  "vendor": "apple",
+  "docs_url": "https://developer.apple.com/documentation/cryptokit",
+  "tags": { "lang": ["swift"], "platform": ["macos", "ios"] },
+  "keywords": ["crypto", "hashing", "signing"],
+  "use": [{ "lang": "swift", "import": "import CryptoKit" }],
+  "availability": { "macos": { "introduced": "10.15" }, "ios": { "introduced": "13.0" } },
+  "source_index": { "name": "apple-docs", "observed_at": "2026-12-19T03:00:00Z" },
+  "guidance": {
+    "use_when": ["An Apple-only app hashes, signs or encrypts"],
+    "avoid_when": ["The same code must run on Linux"],
+    "alternatives": ["swift-crypto, which has the same interface on Linux"],
+    "source": "evaluator"
+  },
+  "status": "active"
+}

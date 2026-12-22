@@ -14,12 +14,13 @@ Packages stay on their forge (GitHub). The registry does not host code, skills o
 
 ## Status
 
-Design phase. No code yet. The repo holds the spec, the brand guide and the issue tracker.
+Early development. The only code is the Go package `card` (schema types, canonical JSON, hashing, validation, Markdown rendering). There is no CLI, service, ingestion or dataset build yet. The rest of the repo is the spec, the brand guide and the issue tracker.
 
 ## Where things are
 
 | Path | Contents |
 | --- | --- |
+| `card/` | Go package for cards, schema 1. Other packages import it; read its doc comments first. |
 | `docs/registry-spec.md` | The handoff spec. Source of truth for architecture, schema, CLI, MCP, security and phases. |
 | `docs/architecture-guide.md` | Modular design explained for non-engineers, as building a house. Plain language; keep it in step with spec 3.5. |
 | `docs/brand-guide.md` | Name, voice, mascot, palette, typography, vocabulary, domains, open brand decisions. |
@@ -119,13 +120,21 @@ Milestones follow the spec's phases (section 13), plus M0 for naming and brand d
 
 ## Build and verify
 
-No code yet. For doc changes, check that links resolve and that README, AGENTS.md and the spec agree.
-
-When Go code lands, the verification command is:
+Go 1.26 or later; no dependencies outside the standard library. The verification command is:
 
 ```bash
-go vet ./... && go test ./...
+go vet ./... && go test -race ./...
 ```
+
+After a change to decoding, the canonical form or rendering, also run the fuzz test:
+
+```bash
+go test ./card -run '^$' -fuzz FuzzRoundTrip -fuzztime 30s
+```
+
+The files `card/testdata/*.sha256` and `*.md` are golden. `go test ./card -run TestGolden -update` rewrites them. A changed hash means every published card gets a new version, so change one only on purpose.
+
+For doc changes, check that links resolve and that README, AGENTS.md and the spec agree.
 
 Update this section and `issues/Issues.md` when the build gets more steps.
 

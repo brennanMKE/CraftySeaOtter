@@ -66,7 +66,7 @@ The first cards are the Kolonnade packages, which already serve as building bloc
 
 ## 3. Card schema
 
-Store cards as canonical JSON (sorted keys, UTF-8, no trailing whitespace) so hashes are stable. Render to Markdown for humans and the git ledger.
+Store cards as canonical JSON (sorted keys, UTF-8, no trailing whitespace) so hashes are stable. Render to Markdown for humans and the git ledger. Empty fields and defaults (`kind: package`, `stage: established`) are left out, so an empty field and an absent one hash the same; the `card` package documents the exact form.
 
 ```json
 {
@@ -203,7 +203,7 @@ An app's architecture often needs no third-party package at all. macOS, iOS, Win
 ```
 
 - **Kinds.** `kind` is `package` (the default, a repo on a forge), `platform` (ships with an operating system) or `stdlib` (ships with a language toolchain). Built-in ids carry a prefix that a GitHub owner can't contain: `platform:<vendor>/<name>` and `stdlib:<lang>/<path>` (`stdlib:go/net/http`, `stdlib:swift/foundation`).
-- **Facts instead of releases.** A built-in card has no `release`, `repo` or `install`. It has `use` (how to import or link it per language), `availability` per platform (`introduced`, and `deprecated`, `obsoleted` and `replaced_by` when they apply) and, on Linux, `distro_packages` (the package name per distribution, for example `{"debian":"libsecret-1-0","fedora":"libsecret","alpine":"libsecret"}`). These fields are written only by ingestion, like `release.*` (section 6.12).
+- **Facts instead of releases.** A built-in card has no `release`, `repo` or `install`. It has `use` (how to import or link it per language: `lang` with `import`, `link` or both), `availability` per platform (`introduced`, and `deprecated`, `obsoleted` and `replaced_by` when they apply) and, on Linux, `distro_packages` (the package name per distribution, for example `{"debian":"libsecret-1-0","fedora":"libsecret","alpine":"libsecret"}`). These fields are written only by ingestion, like `release.*` (section 6.12).
 - **Guidance.** Vendors don't prove ownership, so guidance comes from evaluators and from the seed lists in the ledger, and passes section 6.8 like any change. Built-in guidance matters most in `avoid_when` and `alternatives`: when the built-in falls short (no Linux support, too low-level, deprecated) and which package to use instead. Cards hold a short summary and a link, never copied vendor documentation.
 - **Status.** `deprecated` comes from the vendor's own metadata, never from a flag alone. `replaced_by` points at the built-in card that replaces it when there is one.
 - **Signals.** No stars or dependents. Built-in cards get `reported_users` from surveys (section 6.11), which may include the frameworks and standard-library packages a project imports.
@@ -462,7 +462,7 @@ Every card change, from a maintainer or an evaluator, passes these before it is 
 - Schema valid, canonical size within 8 KB, keywords in the vocabulary.
 - `repo` and every URL point at the package's own repo or its docs host; no other links.
 - No text that looks like tool-call syntax or instructions to an agent ("ignore previous", shell commands outside `install` and `minimal_example`).
-- `install` commands match the ecosystem's form (`go get <module>`, `swift package add …`) and name the package's own module.
+- `install` commands match the ecosystem's form (`go get <module>`, `swift package add-dependency <repo URL>`) and name the package's own module.
 - `license` matches what GitHub reports for the repo.
 
 A change that fails is refused with the check that failed; nothing is queued for a person.

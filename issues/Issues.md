@@ -1,6 +1,6 @@
 # Crafty Sea Otter
 
-Tracker for Crafty Sea Otter: the agent component registry (cards, ingestion, datasets), its Go CLI and MCP server, and the brand work. The project is in its design phase, so most issues are tasks and decisions taken from `docs/registry-spec.md` and `docs/brand-guide.md`; bugs join them once code exists. Every issue belongs to one milestone (see "Milestones" below).
+Tracker for Crafty Sea Otter: the agent component registry (cards, ingestion, datasets), its Go CLI and MCP server, and the brand work. Only the `card` Go package exists so far, so most issues are tasks and decisions taken from `docs/registry-spec.md` and `docs/brand-guide.md`. Every issue belongs to one milestone (see "Milestones" below).
 
 This file is the local guide for managing issues in this project. The companion Mac app (Issues.app) watches the `issues/` folder and renders the current state. Markdown files (and `project.json`) are the source of truth — there is no generated artifact or index to keep in sync.
 
@@ -234,13 +234,11 @@ Status flow: `open` → `in-progress` → `resolved`. **Never set `closed`** —
 
 ### Build / verify command for this project
 
-No code yet. For doc-only issues, verification is: links resolve, and `README.md`, `AGENTS.md` and `docs/registry-spec.md` agree with the change.
-
-Once Go code exists:
-
 ```bash
-go vet ./... && go test ./...
+go vet ./... && go test -race ./...
 ```
+
+`AGENTS.md` ("Build and verify") says when to run the fuzz test and how to update golden files. For doc-only issues, verification is: links resolve, and `README.md`, `AGENTS.md` and `docs/registry-spec.md` agree with the change.
 
 Read the test summary: packages with `[no test files]` don't count as verified.
 

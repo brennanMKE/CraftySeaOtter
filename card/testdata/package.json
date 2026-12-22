@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "kind": "package",
+  "package_id": "kolonnade/portiko",
+  "name": "Portiko",
+  "summary": "Passkey (WebAuthn) sign-in with an OIDC provider for Go web apps.",
+  "repo": "https://github.com/Kolonnade/Portiko",
+  "docs": { "readme": "README.md", "agents": "AGENTS.md" },
+  "license": "MIT",
+  "tags": { "lang": ["go"], "platform": ["linux", "macos", "windows"], "runtime": ["server"] },
+  "keywords": ["auth", "passkeys", "oidc"],
+  "install": [{ "ecosystem": "go", "command": "go get github.com/Kolonnade/Portiko@v1.5.0" }],
+  "depends_on_cards": [],
+  "pairs_with_cards": ["kolonnade/poikile", "kolonnade/kampanile"],
+  "release": {
+    "tag": "v1.5.0",
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "date": "2026-12-01T00:00:00Z",
+    "notes_url": "https://github.com/Kolonnade/Portiko/releases/tag/v1.5.0",
+    "previous": [
+      { "tag": "v1.4.2", "commit": "89abcdef0123456789abcdef0123456789abcdef", "date": "2026-11-02T10:30:00Z" }
+    ]
+  },
+  "guidance": {
+    "written_for_release": "v1.2.0",
+    "use_when": ["A Go web app needs passwordless sign-in", "Names like Zoë & <b>René</b> must survive hashing"],
+    "avoid_when": ["The app has no server"],
+    "alternatives": ["A hosted identity provider"],
+    "integration": {
+      "config": ["OIDC_ISSUER: issuer URL, such as https://auth.example.com"],
+      "endpoints": ["/authorize", "/token"],
+      "minimal_example": "```go\np := portiko.New(\"https://auth.example.com\")\n\thttp.Handle(\"/\", p)\n```"
+    },
+    "pitfalls": ["Passkeys need HTTPS outside localhost"],
+    "source": "repo"
+  },
+  "maintainers": [{ "name": "Kolonnade", "contact": "GitHub issues" }],
+  "stage": "established",
+  "status": "active"
+}

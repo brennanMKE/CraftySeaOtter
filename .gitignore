@@ -22,7 +22,7 @@
 /dist/
 *.test
 *.out
-coverage.*
+/coverage.*
 go.work
 go.work.sum
 

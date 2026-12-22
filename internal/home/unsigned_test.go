@@ -105,8 +105,11 @@ func TestUnsignedSerialDoesNotBindASigner(t *testing.T) {
 	}
 	accept(1<<60, true, 1<<60)
 	accept(3, true, 1<<60)
-	if s.Floor("acme", "acme/x", false) != 0 {
-		t.Error("an unsigned serial blocks the signer")
+	if got := s.Floor("acme", "acme/x", false); got != 5 {
+		t.Errorf("the signer must reach %d, not its own last serial", got)
 	}
 	accept(6, false, 6)
+	if got := s.Datasets["acme"]["acme/x"].SignedSerial; got != 0 {
+		t.Errorf("kept %d", got)
+	}
 }

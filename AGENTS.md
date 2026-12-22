@@ -26,6 +26,7 @@ Early development. The only code is the Go package `card` (schema types, canonic
 | `docs/brand-guide.md` | Name, voice, mascot, palette, typography, vocabulary, domains, open brand decisions. |
 | `docs/design-system.md` | Design tokens (light, dark, terminal), fonts, components, logo rules, Otto's character sheet and image prompts. Use it for any page or CLI color output. |
 | `research/` | With-and-without comparisons (E0): tasks, cards, hidden tests and results, failures included. |
+| `ledger/guidance/` | Reviewed guidance, `<owner>/<name>.yaml` (spec section 3). Each file names the directory in `checks/packages/` that verifies it. |
 | `issues/` | Issue tracker: one `NNNN.md` per issue. Workflow and milestones in `issues/Issues.md`. |
 | `README.md` | Public summary. Keep it in step with the docs. |
 

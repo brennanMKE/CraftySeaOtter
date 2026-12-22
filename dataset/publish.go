@@ -23,7 +23,8 @@ type Release struct {
 	Cards    map[string][]byte // card versions to publish on their own, by hash
 	Private  bool              // the dataset is private, so shared caches must not keep it
 	// ReplacesUnsigned lets a signed manifest replace an unsigned one, for a company
-	// that starts to sign.
+	// that starts to sign. The old serial then doesn't count: whoever could write to
+	// the bucket could have chosen it to block the signer.
 	ReplacesUnsigned bool
 }
 
@@ -47,7 +48,9 @@ func Publish(ctx context.Context, p store.Provider, bucket string, trusted []ed2
 	return publish(ctx, p, bucket, m, r, func(old []byte) (*Manifest, error) {
 		prev, err := Open(old, trusted)
 		if err != nil && r.ReplacesUnsigned {
-			prev, err = OpenUnsigned(old)
+			if prev, err = OpenUnsigned(old); err == nil {
+				prev.Serial = 0
+			}
 		}
 		return prev, err
 	})

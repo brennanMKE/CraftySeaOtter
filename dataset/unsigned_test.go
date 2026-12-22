@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"math"
 	"strings"
 	"testing"
 
@@ -182,6 +183,8 @@ func TestPublishUnsigned(t *testing.T) {
 	rel = release(3, true)
 	rel.ReplacesUnsigned = true
 	step(Publish(ctx, r.p, testBucket, pubs(r.key), rel), true)
+	step(PublishUnsigned(ctx, r.p, testBucket, pubs(r.key), release(math.MaxInt64, false)), true)
+	step(Publish(ctx, r.p, testBucket, pubs(r.key), rel), true) // a planted serial doesn't block the signer
 	step(PublishUnsigned(ctx, r.p, testBucket, nil, release(4, false)), false)
 	step(PublishUnsigned(ctx, r.p, testBucket, pubs(other), release(4, false)), false)
 	step(PublishUnsigned(ctx, r.p, testBucket, pubs(r.key), release(4, false)), true)

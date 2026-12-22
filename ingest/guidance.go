@@ -13,8 +13,7 @@ import (
 
 // ParseGuidance reads the content of .otto/guidance.yaml. The file has the fields
 // of a card's guidance (spec section 3). Its source field is ignored, because the
-// reader decides where guidance came from. Only a small part of YAML is accepted;
-// see yaml.go.
+// reader decides where guidance came from. Anchors, tags and null are refused.
 func ParseGuidance(data []byte) (*card.Guidance, error) {
 	m, err := parseYAML(data)
 	if err != nil {
@@ -85,7 +84,7 @@ type Edit struct {
 	Guidance *card.Guidance `json:"guidance"`
 }
 
-// ParseEdit reads an edit from the same part of YAML as ParseGuidance.
+// ParseEdit reads an edit from YAML, with the same limits as ParseGuidance.
 func ParseEdit(data []byte) (*Edit, error) {
 	m, err := parseYAML(data)
 	if err != nil {

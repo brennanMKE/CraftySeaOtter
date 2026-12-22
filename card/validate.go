@@ -359,9 +359,10 @@ func hasDotSegment(p string) bool {
 
 // hidden reports characters a reader can't see or that reorder what they see:
 // controls, format characters (bidi, zero-width, tags), line and paragraph
-// separators, and variation selectors other than the common emoji one.
+// separators, other characters that Unicode says to show as nothing, and
+// variation selectors other than the common emoji one.
 func hidden(r rune) bool {
-	return unicode.In(r, unicode.Cc, unicode.Cf, unicode.Zl, unicode.Zp) ||
+	return unicode.In(r, unicode.Cc, unicode.Cf, unicode.Zl, unicode.Zp, unicode.Other_Default_Ignorable_Code_Point) ||
 		unicode.Is(unicode.Variation_Selector, r) && r != 0xFE0F
 }
 

@@ -1,0 +1,17 @@
+ok   avatar_url and user_id leave avatarURL and userID nil, without an error
+       got Plain(avatarURL: nil, userID: nil)
+ok   raw values avatarUrl and userId fix it
+       got a, 7
+ok   a dictionary with enum keys encodes as an array
+       got ["small",1]
+ok   with CodingKeyRepresentable it encodes as an object
+       got {"small":1}
+ok   UUID keys give an array too
+       got ["00000000-0000-0000-0000-000000000000",1]
+ok   .iso8601 encoding drops fractions of a second
+       got {"at":"1970-01-01T00:00:01Z"}
+ok   on macOS 27 .iso8601 decoding accepts fractions
+       got Optional(1970-01-01 00:00:01 +0000)
+ok   .iso8601 decoding turns February 30 into March 2
+       got Optional(2026-03-02 00:00:00 +0000)
+macOS Version 27.0 (Build 26A428)

@@ -1,0 +1,29 @@
+ok   queryItems leaves + as it is
+       got https://api.example/search?q=a+b%20%26%20c
+ok   so does appending(queryItems:)
+       got https://api.example/search?q=a+b
+ok   replacing + in percentEncodedQuery fixes it
+       got https://api.example/search?q=a%2Bb%20%26%20c
+ok   reading queryItems does not turn + into a space
+       got a+b+c
+ok   replacing + with %20 first does
+       got a b+c
+ok   URL(string:relativeTo:) drops the last part of a base without a slash
+       got https://api.example/api/users
+ok   a string that starts with // replaces the host
+       got https://evil.example/x
+ok   so does a string with a scheme
+       got https://evil.example/x
+ok   appending(path:) keeps the base
+       got https://api.example/api/v1/users
+ok   appending(path:) keeps ..
+       got https://api.example/api/v1/../admin
+ok   appending(component:) encodes the slash
+       got https://api.example/api/v1/..%2Fadmin
+ok   appending(path:) encodes an encoded string again
+       got https://api.example/api/v1/a%2520b
+ok   URL(string:) accepts and encodes free text
+       got Optional(not%20a%20url)
+ok   with encodingInvalidCharacters: false it gives nil
+       got nil
+macOS Version 27.0 (Build 26A428)

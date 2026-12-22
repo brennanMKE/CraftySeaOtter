@@ -147,6 +147,10 @@ func appleCard(ctx context.Context, docs *AppleDocs, sdks SDKs, e Entry, id stri
 		var check []string // platforms to compare versions for
 		for _, key := range slices.Sorted(maps.Keys(sdks)) {
 			has, err := sdks[key].has(module, symbol)
+			if objc, ok := strings.CutPrefix(page.Metadata.ExternalID, "c:objc(cs)"); err == nil && !has && symbol != "" && ok {
+				// Swift can import a class under another name: NSTask is Process.
+				has, err = sdks[key].has(module, objc)
+			}
 			if err != nil {
 				return nil, issues, err
 			}

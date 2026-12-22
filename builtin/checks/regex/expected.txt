@@ -1,0 +1,27 @@
+ok   split(separator: "\n") does not split CRLF text
+       got 1
+ok   contains("\n") is false for it
+       got false
+ok   the regex \n does not match in it
+       got 0
+ok   the regex \r?\n does not either
+       got 0
+ok   split(whereSeparator: \.isNewline) works
+       got ["a", "b", "c"]
+ok   the regex \R works
+       got 2
+ok   \d matches digits that Int() refuses
+       got match, nil
+ok   asciiOnlyDigits() or [0-9] does not
+       got no match
+ok   .digit in RegexBuilder matches them as well
+       got match
+ok   $ in NSRegularExpression matches before a final newline
+       got match
+ok   wholeMatch(of:) refuses it
+       got no match
+ok   \z refuses it in NSRegularExpression too
+       got no match
+ok   (a+)+ on 6 more characters takes more than 20 times as long
+       got more than 20 times
+macOS Version 27.0 (Build 26A428)

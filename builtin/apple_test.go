@@ -31,6 +31,8 @@ const (
 		"platforms":[{"name":"Xcode","introducedAt":"16.0"},{"name":"Swift","introducedAt":"6.0"}]}}`
 	webPage = `{"abstract":[{"type":"text","text":"Web."}],"metadata":{"title":"Web","externalID":"Web","symbolKind":"module","platforms":[
 		{"name":"macOS","introducedAt":"10.2"},{"name":"iOS","introducedAt":"9.0"},{"name":"iPadOS"}]}}`
+	processPage = `{"abstract":[{"type":"text","text":"A child."}],"metadata":{"title":"Process","externalID":"c:objc(cs)NSTask","symbolKind":"class",
+		"modules":[{"name":"Foundation"}],"platforms":[{"name":"macOS","introducedAt":"10.0"}]}}`
 	barePage = `{"abstract":[{"type":"text","text":"Bare."}],"metadata":{"title":"Bare","externalID":"Bare","symbolKind":"module"}}`
 )
 
@@ -38,13 +40,14 @@ func TestAppleCards(t *testing.T) {
 	cache, mac, ios := t.TempDir(), t.TempDir(), t.TempDir()
 	writeFiles(t, cache, map[string]string{
 		"cryptokit.json": cryptoPage, "foundation.calendar.recurrencerule.json": rulePage,
-		"foundation.xmlparser.json": xmlPage, "ghost.json": ghostPage, "bare.json": barePage, "nothere.missing": "",
+		"foundation.xmlparser.json": xmlPage, "foundation.process.json": processPage, "ghost.json": ghostPage, "bare.json": barePage, "nothere.missing": "",
 	})
 	const fw = "System/Library/Frameworks/"
 	writeFiles(t, mac, map[string]string{
 		fw + "CryptoKit.framework/Modules/CryptoKit.swiftmodule/a.swiftinterface":   "public struct SHA256 {}",
 		fw + "Foundation.framework/Modules/Foundation.swiftmodule/a.swiftinterface": "extension Calendar {\n  public struct RecurrenceRule : Sendable {\n",
 		fw + "Foundation.framework/Headers/NSXMLParser.h":                           "@interface NSXMLParser : NSObject",
+		fw + "Foundation.framework/Headers/NSTask.h":                                "@interface NSTask : NSObject",
 		fw + "Ghost.framework/Ghost.tbd":                                            "",
 	})
 	writeFiles(t, ios, map[string]string{
@@ -59,6 +62,8 @@ modules:
       keywords: [calendar]
     - name: foundation/xmlparser
       keywords: [xml]
+    - name: foundation/process
+      keywords: [subprocess]
     - name: ghost
       keywords: [ui]
     - name: bare
@@ -73,7 +78,7 @@ modules:
 		t.Fatal(err)
 	}
 	cards := byID(list)
-	if len(cards) != 3 {
+	if len(cards) != 4 {
 		t.Fatalf("cards: %v; issues: %v", slices.Collect(maps.Keys(cards)), issues)
 	}
 
@@ -91,6 +96,10 @@ modules:
 	}
 	if x := cards["platform:apple/foundation.xmlparser"]; x == nil || x.Status != card.StatusDeprecated || x.Availability["macos"].Deprecated != "26.0" {
 		t.Errorf("xmlparser: %+v", x)
+	}
+
+	if p := cards["platform:apple/foundation.process"]; p == nil || p.Name != "Process" {
+		t.Errorf("process, NSTask in the SDK's headers: %+v", p)
 	}
 
 	for _, want := range []Issue{

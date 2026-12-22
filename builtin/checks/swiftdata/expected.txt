@@ -1,0 +1,15 @@
+ok   inserting a second model with the same .unique value overwrites the first, without an error
+       got [0]
+ok   a to-many array does not keep its order
+       got 20 entries in another order
+ok   a stored position gives the order back
+       got 0 to 19
+ok   deleting the parent keeps its children by default
+       got 20 entries left
+ok   with deleteRule: .cascade they are deleted
+       got 0 left
+ok   a new property with a default value only in init() makes ModelContainer throw on an old store
+       got error
+ok   one with a default value in its declaration opens the same store
+       got [7]
+macOS Version 27.0 (Build 26A428)

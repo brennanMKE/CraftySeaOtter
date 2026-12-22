@@ -1,0 +1,17 @@
+ok   a redirect drops the request's Authorization, even on the same host
+       got absent
+ok   a redirect to another host carries other headers, such as X-Api-Key
+       got X-Api-Key sent
+ok   Authorization in httpAdditionalHeaders is sent to the other host
+       got Authorization sent
+ok   a delegate can set Authorization again on the same host
+       got Authorization sent
+ok   and refuse a redirect to another host
+       got 302, nothing sent
+ok   a cancelled task throws URLError.cancelled, not CancellationError
+       got NSURLError
+ok   a response with only Last-Modified is served from the cache
+       got version 1, version 1
+ok   with .reloadIgnoringLocalCacheData the server is asked
+       got version 2
+macOS Version 27.0 (Build 26A428)

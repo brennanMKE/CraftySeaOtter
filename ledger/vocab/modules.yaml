@@ -286,7 +286,7 @@ modules:
       - Skip color, prompts and progress when nobody is watching
     keywords: [arguments, terminal-ui, terminal-styling, prompts, progress, subprocess]
     builtins:
-      apple: []
+      apple: ["platform:apple/foundation.process"]
       microsoft: []
       linux: ["platform:linux/ncurses"]
       go: ["stdlib:go/flag", "stdlib:go/text/tabwriter", "stdlib:go/os/exec"]

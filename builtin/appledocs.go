@@ -157,7 +157,7 @@ type applePage struct {
 	Abstract []appleInline `json:"abstract"`
 	Metadata struct {
 		Title      string `json:"title"`
-		ExternalID string `json:"externalID"` // a framework's module name
+		ExternalID string `json:"externalID"` // a framework's module name, or a symbol's USR
 		SymbolKind string `json:"symbolKind"` // "module" for a framework
 		Modules    []struct {
 			Name string `json:"name"`

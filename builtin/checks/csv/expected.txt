@@ -1,0 +1,15 @@
+ok   a column of zip codes becomes Int and loses its zeros
+       got Optional(1234)
+ok   a phone number loses its +
+       got Optional(15551234567)
+ok   one long number makes the column Double and changes the others
+       got Optional(9007199254740992.0)
+ok   the text NA (Namibia) becomes nil
+       got nil
+ok   with types: and nilEncodings the text is unchanged
+       got ["01234", "+15551234567", "9007199254740993", "NA"]
+ok   one row with a missing column fails the whole file
+       got Wrong number of columns at row 2. Expected 2 but found 1.
+ok   so does one with an extra column
+       got Wrong number of columns at row 1. Expected 2 but found 3.
+macOS Version 27.0 (Build 26A428)

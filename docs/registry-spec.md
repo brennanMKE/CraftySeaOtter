@@ -161,7 +161,7 @@ Each package gets an `activity` label, computed by the CLI from the signals with
 
 The label is a hint, not a verdict: a finished, stable library can be `quiet` and still the right choice. Agents see the numbers behind it too.
 
-`dependents_public` is the number of public packages that depend on it, from deps.dev where it covers the ecosystem and from the Swift Package Index for Swift. `owner` and `repo_node_id` are what GitHub reports; the registry compares them on every run (section 6.3).
+`dependents_public` is the number of public packages that depend on it, from deps.dev where it covers the ecosystem and otherwise from ecosyste.ms. On 2026-12-21 deps.dev returned no dependents for Go modules, so Go and Swift both use ecosyste.ms (which reads the Swift Package Index for Swift). Its Swift coverage is partial: treat a low count as unknown, not as unused. `owner` and `repo_node_id` are what GitHub reports; the registry compares them on every run (section 6.3).
 
 Collection costs one GraphQL request per repo per week (stars, forks, issues, dates, archived flag, release count and commit count since a date), batched up to 50 repos a request.
 
@@ -170,7 +170,7 @@ Collection costs one GraphQL request per repo per week (stars, forks, issues, da
 Crafty Sea Otter prescribes a modular architecture: an application is built from modules with clear jobs (auth, storage, networking, and so on), and each module is either a registered package or code the project writes itself. Modules are the top level of the keyword vocabulary.
 
 - The catalogue lives in the ledger as `vocab/modules.yaml`. Each module has a name, what it is responsible for, what it is not, the interface a good package for it provides (in plain words, not code), and its child keywords.
-- Starting modules: `auth`, `storage`, `networking`, `persistence`, `notifications`, `queue`, `config`, `logging`, `payments`, `search`, `ui`. New modules are added by a change to the ledger.
+- Starting modules: `auth`, `storage`, `networking`, `persistence`, `notifications`, `queue`, `config`, `logging`, `payments`, `search`, `ui`, and five that the blueprints and built-in cards need: `cli`, `content` (documents and data formats), `crypto`, `testing` and `updates`. New modules are added by a change to the ledger.
 - Each module lists the built-in options per platform and language (for `persistence` on macOS: SwiftData, Core Data and the system SQLite), so an agent sees what the platform already provides before it looks at packages.
 - Every card maps to one or more modules through its keywords. `otto find --module auth` is a filter on the module's keywords.
 - The agent skill (section 10) guides an agent to describe its project as modules first, then decide for each one: use a registered package, use a local card, or build it.
@@ -394,7 +394,7 @@ Use is harder to fake than stars: an account must have a project that declares t
 
 The registry launches with well-known packages for every module, so a search usually finds something from day one. Built-in cards are seeded from the vendors' own indexes (section 6.12), not by these criteria.
 
-- Seed lists live in the ledger as `seeds/<ecosystem>.yaml`: for each module, the candidate repos, the public source of the ranking (deps.dev, the ecosystem's registry, the Swift Package Index) and the date.
+- Seed lists live in the ledger as `seeds/<ecosystem>.yaml`: for each module, the candidate repos, the public source of the ranking (GitHub, deps.dev, ecosyste.ms, the ecosystem's registry) and the date.
 - A seeded package must meet the reputation route's criteria at a higher bar: repo at least 12 months old, at least 100 public dependents or 1,000 stars, a release in the last 12 months. It is exempt only from the nomination count.
 - Target before public launch: the top 5 to 10 packages per module per ecosystem, Go and Swift first, then others.
 - Seeding is deterministic and repeatable, passes section 6.8 like any card, and admits at most 500 cards a day so a bad list is noticed before it spreads.
@@ -584,6 +584,7 @@ delta/<base_id>-<seq>.tar.zst
   changes.jsonl             # one line per change
   signals.jsonl             # latest signals for every package in the dataset
   keywords.yaml             # current vocabulary, when it changed since the base
+  modules.yaml              # when it changed since the base
   blueprints.yaml           # when it changed since the base
   gaps.jsonl, shared.jsonl  # latest copies, replaced whole
 ```

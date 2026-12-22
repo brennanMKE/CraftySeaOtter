@@ -1,0 +1,9 @@
+ok   CryptoKit has HKDF
+       got true
+ok   CryptoKit names no password-based key derivation
+       got []
+ok   CCKeyDerivationPBKDF in CommonCrypto derives a key
+       got status 0
+ok   one HKDF guess costs less than 1/1000 of one PBKDF2 guess at 600,000 rounds
+       got true
+macOS Version 27.0 (Build 26A428)

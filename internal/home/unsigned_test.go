@@ -23,7 +23,7 @@ func TestUnsignedIsAnExplicitChoice(t *testing.T) {
 		}
 	}
 	dir, system := t.TempDir(), t.TempDir()
-	put(t, filepath.Join(dir, "config.yaml"), "sources: [{ name: acme, url: /a }, { name: corp, prefix: beta, url: /b, unsigned: true }]")
+	put(t, filepath.Join(dir, "config.yaml"), "sources: [{ name: acme, url: /a }, { name: corp, prefix: beta, url: /b, unsigned: true, git_hosts: [git.beta.example] }]")
 	c, err := Load(dir, system, "")
 	if err != nil {
 		t.Fatal(err)

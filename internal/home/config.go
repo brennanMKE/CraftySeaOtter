@@ -39,6 +39,10 @@ type Source struct {
 	// Unsigned says that the source's manifests have no signature. Only the config
 	// can say so (spec section 16.5). The public source always needs a key.
 	Unsigned bool
+	// GitHosts are the places where the company's repos and modules may be, as
+	// ParseGitHosts returns them. An unsigned source needs at least one. For a signed
+	// one, none means no limit. Only the config can say so.
+	GitHosts []string
 }
 
 // Owns reports whether the source may supply the ids and datasets of a company,
@@ -65,12 +69,13 @@ type Config struct {
 type fileConfig struct {
 	Locked  bool `yaml:"locked"`
 	Sources []struct {
-		Name     string `yaml:"name"`
-		Prefix   string `yaml:"prefix"`
-		URL      string `yaml:"url"`
-		Priority *int   `yaml:"priority"`
-		Fallback string `yaml:"fallback"`
-		Unsigned bool   `yaml:"unsigned"`
+		Name     string    `yaml:"name"`
+		Prefix   string    `yaml:"prefix"`
+		URL      string    `yaml:"url"`
+		Priority *int      `yaml:"priority"`
+		Fallback string    `yaml:"fallback"`
+		Unsigned bool      `yaml:"unsigned"`
+		GitHosts yaml.Node `yaml:"git_hosts"`
 	} `yaml:"sources"`
 	Datasets              []subscriptionEntry `yaml:"datasets"`
 	BuiltinsBeforePrivate *bool               `yaml:"builtins_before_private"`
@@ -151,7 +156,7 @@ func Load(dir, systemDir, override string) (*Config, error) {
 		return nil, err
 	}
 	c := &Config{dir: dir, systemDir: systemDir}
-	merge := func(name, prefix, url string, priority *int, fallback string, unsigned, locked bool) error {
+	merge := func(name, prefix, url string, priority *int, fallback string, unsigned bool, hosts *yaml.Node, locked bool) error {
 		prefix, err := SourcePrefix(name, prefix)
 		if err != nil {
 			return fmt.Errorf("config: %w", err)
@@ -159,7 +164,14 @@ func Load(dir, systemDir, override string) (*Config, error) {
 		if name == PublicSource && unsigned {
 			return errors.New("config: the source public always needs a key; it can't be unsigned")
 		}
-		s := Source{Unsigned: unsigned, Name: name, Prefix: prefix, URL: url, Priority: DefaultPriority(name), Fallback: fallback, Locked: locked}
+		places, err := gitHosts(hosts)
+		if err == nil && name == PublicSource && len(places) > 0 {
+			err = errors.New("git_hosts is for a company's source; public ids name no host")
+		}
+		if err != nil {
+			return fmt.Errorf("config: the source %s: %w", name, err)
+		}
+		s := Source{Unsigned: unsigned, GitHosts: places, Name: name, Prefix: prefix, URL: url, Priority: DefaultPriority(name), Fallback: fallback, Locked: locked}
 		if priority != nil {
 			s.Priority = *priority
 		}
@@ -176,14 +188,14 @@ func Load(dir, systemDir, override string) (*Config, error) {
 	}
 	if override == "" || system.Locked {
 		for _, s := range system.Sources {
-			if err := merge(s.Name, s.Prefix, s.URL, s.Priority, s.Fallback, s.Unsigned, system.Locked); err != nil {
+			if err := merge(s.Name, s.Prefix, s.URL, s.Priority, s.Fallback, s.Unsigned, &s.GitHosts, system.Locked); err != nil {
 				return nil, err
 			}
 		}
 	}
 	if override == "" {
 		for _, s := range user.Sources {
-			if err := merge(s.Name, s.Prefix, s.URL, s.Priority, s.Fallback, s.Unsigned, false); err != nil {
+			if err := merge(s.Name, s.Prefix, s.URL, s.Priority, s.Fallback, s.Unsigned, &s.GitHosts, false); err != nil {
 				return nil, err
 			}
 		}
@@ -193,8 +205,8 @@ func Load(dir, systemDir, override string) (*Config, error) {
 		if !ok {
 			return nil, errors.New("OTTO_SOURCES must hold name=url pairs separated by commas")
 		}
-		var priority *int // keep the configured one, the prefix and the choice to be unsigned
-		prefix, unsigned := "", false
+		var priority *int // keep the configured one, the prefix, the choice to be unsigned and the git hosts
+		prefix, unsigned, hosts := "", false, &yaml.Node{}
 		for _, s := range slices.Concat(system.Sources, user.Sources) {
 			if s.Name != name {
 				continue
@@ -205,9 +217,9 @@ func Load(dir, systemDir, override string) (*Config, error) {
 			if s.Prefix != "" {
 				prefix = s.Prefix
 			}
-			unsigned = s.Unsigned // of the definition that would win
+			unsigned, hosts = s.Unsigned, &s.GitHosts // of the definition that would win
 		}
-		if err := merge(name, prefix, url, priority, "", unsigned, false); err != nil {
+		if err := merge(name, prefix, url, priority, "", unsigned, hosts, false); err != nil {
 			return nil, err
 		}
 	}
@@ -391,13 +403,14 @@ func AddSource(dir string, s Source) error {
 	}
 	return editConfig(dir, func(root *yaml.Node) error {
 		return appendTo(root, "sources", struct {
-			Name     string `yaml:"name"`
-			Prefix   string `yaml:"prefix,omitempty"`
-			URL      string `yaml:"url"`
-			Priority int    `yaml:"priority"`
-			Fallback string `yaml:"fallback,omitempty"`
-			Unsigned bool   `yaml:"unsigned,omitempty"`
-		}{s.Name, prefix, s.URL, s.Priority, s.Fallback, s.Unsigned})
+			Name     string   `yaml:"name"`
+			Prefix   string   `yaml:"prefix,omitempty"`
+			URL      string   `yaml:"url"`
+			Priority int      `yaml:"priority"`
+			Fallback string   `yaml:"fallback,omitempty"`
+			Unsigned bool     `yaml:"unsigned,omitempty"`
+			GitHosts []string `yaml:"git_hosts,omitempty"`
+		}{s.Name, prefix, s.URL, s.Priority, s.Fallback, s.Unsigned, s.GitHosts})
 	})
 }
 

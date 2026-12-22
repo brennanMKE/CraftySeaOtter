@@ -38,6 +38,11 @@ const initHelp = `  --source <url|dir>  Where the datasets are: an https URL or 
                       Not for the source public. The source must be an https URL
                       or a directory. Nothing then proves who wrote its cards, so
                       run "{name} verify" on a package before you install it
+  --git-host <host>   A place where the company's repos are: a host such as
+                      git.acme.example, or on a host that others use too, a host
+                      and a path such as github.com/acme. Repeat it for several.
+                      Packages and modules anywhere else are refused. --unsigned
+                      needs at least one; with --key it is an extra limit
   --priority <n>      Where its packages rank (default 0 for public, else 100)
   --fallback <url>    Another place for the same datasets, used when the source
                       can't be reached or has stopped updating
@@ -97,6 +102,8 @@ func (a *app) init(args []string) error {
 	unsigned := fs.Bool("unsigned", false, "")
 	priority := fs.Int("priority", 0, "")
 	fallback := fs.String("fallback", "", "")
+	var gitHosts []string
+	fs.Func("git-host", "", func(s string) error { gitHosts = append(gitHosts, s); return nil })
 	words, err := a.parse(fs, args)
 	if err != nil {
 		return err
@@ -123,6 +130,13 @@ func (a *app) init(args []string) error {
 		return usageError("give --key or --unsigned, not both")
 	case *unsigned && *source == "":
 		return usageError("--unsigned needs --source <url|dir>")
+	case *unsigned && len(gitHosts) == 0:
+		return usageError("--unsigned needs --git-host <host> for each place where the company's repos are, such as git.acme.example or github.com/acme; without a key, nothing else says which repos are the company's")
+	case len(gitHosts) > 0 && *name == home.PublicSource:
+		return usageError("--git-host is for a company's source, with --prefix; public ids name no host")
+	}
+	if gitHosts, err = home.ParseGitHosts(gitHosts); err != nil {
+		return usageError("--git-host: %s", err)
 	}
 	if *source == "" && *key == "" {
 		return usageError("no public registry is published yet, so there is no default source; give --source <url|dir> and --key <file>")
@@ -181,11 +195,13 @@ func (a *app) init(args []string) error {
 	case *prefix != "" && have != nil && have.Prefix != ownPrefix:
 		return &cliError{exit: exitFailure, code: "source_exists", message: sprintf("the source %s has the prefix %s; edit config.yaml in %s to change it", *name, have.Prefix, dir)}
 	case have != nil && have.Unsigned != *unsigned:
-		now, how := "signed", sprintf("delete its key file in keys/ and add `unsigned: true` to it in config.yaml in %s", dir)
+		now, how := "signed", sprintf("delete its key file in keys/ and add `unsigned: true` and `git_hosts` to it in config.yaml in %s", dir)
 		if have.Unsigned {
 			now, how = "unsigned", sprintf("delete `unsigned: true` from it in config.yaml in %s, then run this again", dir)
 		}
 		return &cliError{exit: exitFailure, code: "source_exists", message: sprintf("the source %s is %s; to change that, %s", *name, now, how)}
+	case len(gitHosts) > 0 && have != nil && !slices.Equal(have.GitHosts, gitHosts):
+		return &cliError{exit: exitFailure, code: "source_exists", message: sprintf("the source %s has other git hosts (%s); to change them, edit its git_hosts in config.yaml in %s", *name, orNone(strings.Join(have.GitHosts, ", ")), dir)}
 	case have == nil:
 		if old, err := cfg.Keys(&home.Source{Name: *name}); err != nil {
 			return err
@@ -202,7 +218,7 @@ func (a *app) init(args []string) error {
 		if _, err := home.TrustKeys(dir, *name, keys); err != nil {
 			return err
 		}
-		if err := home.AddSource(dir, home.Source{Name: *name, Prefix: ownPrefix, URL: *source, Priority: *priority, Fallback: *fallback, Unsigned: *unsigned}); err != nil {
+		if err := home.AddSource(dir, home.Source{Name: *name, Prefix: ownPrefix, URL: *source, Priority: *priority, Fallback: *fallback, Unsigned: *unsigned, GitHosts: gitHosts}); err != nil {
 			return err
 		}
 	default:
@@ -211,14 +227,14 @@ func (a *app) init(args []string) error {
 		}
 	}
 	if have != nil {
-		ownPrefix = have.Prefix
+		ownPrefix, gitHosts = have.Prefix, have.GitHosts
 	}
 	prints := []string{}
 	for _, k := range keys {
 		prints = append(prints, home.Fingerprint(k))
 	}
 	if a.json {
-		return a.printJSON(map[string]any{"home": dir, "source": *name, "prefix": ownPrefix, "trusted_keys": prints, "unsigned": *unsigned})
+		return a.printJSON(map[string]any{"home": dir, "source": *name, "prefix": ownPrefix, "trusted_keys": prints, "unsigned": *unsigned, "git_hosts": append([]string{}, gitHosts...)})
 	}
 	a.printf("The source %s is set up in %s.\n", *name, safetext.Line(dir))
 	for _, p := range prints {
@@ -229,6 +245,9 @@ func (a *app) init(args []string) error {
 	}
 	if ownPrefix != "" {
 		a.printf("It may supply only packages that start with %s: and datasets that start with %[1]s/.\n", ownPrefix)
+	}
+	if len(gitHosts) > 0 {
+		a.printf("Their repos and modules must be under: %s.\n", strings.Join(gitHosts, ", "))
 	}
 	a.printf("Next: `%s add <dataset>`, then `%[1]s sync`.\n", a.name)
 	return nil

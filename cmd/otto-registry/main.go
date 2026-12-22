@@ -77,7 +77,8 @@ const usage = `Usage:
       --unsigned                In place of --key, for a company's private
                                 datasets only. Their users must choose an
                                 unsigned source: otto init --prefix <company>
-                                --unsigned. Signals and vocabulary are optional.
+                                --unsigned --git-host <host>. Signals and
+                                vocabulary are optional.
 `
 
 func main() {

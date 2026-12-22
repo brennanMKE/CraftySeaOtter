@@ -4,11 +4,13 @@ import (
 	"cmp"
 	"encoding/json"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
+	"github.com/brennanMKE/CraftySeaOtter/internal/home"
 	"github.com/brennanMKE/CraftySeaOtter/internal/index"
 )
 
@@ -22,6 +24,8 @@ fails is withheld, with the reason. This command is offline: it says whether
 "{name} verify" has compared the release with the repo, but doesn't do it. If the
 command's module is on another host than the repo, it names the host: "{name} verify"
 doesn't check that the module leads to the repo. In JSON that is "unchecked_host".
+If the config lists git_hosts for a company's source, a command that fetches from any
+other place is withheld.
 `
 
 // withheld is an install command that is not shown.
@@ -110,7 +114,14 @@ func (a *app) show(args []string) error {
 		return err
 	}
 	at, mismatch, checked := a.releaseCheck(r, c)
-	install, held := checkInstall(r, c, mismatch)
+	src, refused, err := a.sourceNow(r, c)
+	if err != nil {
+		return err
+	}
+	if refused != nil { // an earlier check doesn't count for it
+		at, checked = nil, "Don't install it: "+refused.Error()+"."
+	}
+	install, held := checkInstall(r, c, mismatch, src, refused)
 	rest := *c
 	rest.Install = nil
 	if a.json {
@@ -202,7 +213,7 @@ func (a *app) show(args []string) error {
 	}
 	a.heading("Install")
 	a.printf("%s\n", checked)
-	if r.Unsigned && at == nil && !mismatch {
+	if r.Unsigned && at == nil && !mismatch && refused == nil {
 		a.printf("%s. The source %s is unsigned, so only that check ties this release to its repo.\n", a.style(styleYellow, sprintf("Run `%s verify %s` before you install it", a.name, r.PackageID)), r.Source)
 	}
 	if len(c.Install) == 0 {
@@ -231,8 +242,9 @@ func (a *app) show(args []string) error {
 
 // checkInstall separates the install commands that are safe to print from those
 // that are not (spec section 11). mismatch says that the release is known not to
-// match its repo. The reasons hold no card text.
-func checkInstall(r *index.Row, c *card.Card, mismatch bool) (ok []shownInstall, held []withheld) {
+// match its repo. src and refused are from sourceNow. The reasons hold no card text but
+// a host name.
+func checkInstall(r *index.Row, c *card.Card, mismatch bool, src *home.Source, refused error) (ok []shownInstall, held []withheld) {
 	ok, held = []shownInstall{}, []withheld{}
 	for _, in := range c.Install {
 		one := *c
@@ -243,6 +255,8 @@ func checkInstall(r *index.Row, c *card.Card, mismatch bool) (ok []shownInstall,
 			reason = "the package is " + r.Status
 		case mismatch:
 			reason = "the release did not match its repo"
+		case refused != nil:
+			reason = refused.Error()
 		default:
 			if ps := one.CheckInstall(nil); len(ps) > 0 {
 				reason = "it " + ps[0].Message
@@ -250,6 +264,8 @@ func checkInstall(r *index.Row, c *card.Card, mismatch bool) (ok []shownInstall,
 				reason = "the package is incubating and the command does not pin the card's release"
 			} else if !namesRelease(in, c.Release) {
 				reason = "it names a version that is not the card's release"
+			} else if host := foreignHost(in, src); host != "" {
+				reason = sprintf("it names a place on %s that is not under the git_hosts in the config for the source %s", host, src.Name)
 			}
 		}
 		if reason == "" {
@@ -259,6 +275,31 @@ func checkInstall(r *index.Row, c *card.Card, mismatch bool) (ok []shownInstall,
 		}
 	}
 	return ok, held
+}
+
+var hostNameRE = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$`)
+
+// foreignHost returns the host of a place that a command which passed CheckInstall
+// names, or its module path, if the source doesn't allow that place, or "".
+func foreignHost(in card.Install, src *home.Source) string {
+	if src == nil {
+		return ""
+	}
+	path := in.Command[strings.LastIndex(in.Command, " ")+1:]
+	if in.Ecosystem == "swift" { // the URL can have a version after it
+		path = strings.TrimPrefix(strings.Fields(in.Command)[3], "https://")
+	}
+	path, _, _ = strings.Cut(path, "@")
+	for _, p := range []string{path, in.Module} {
+		if p != "" && !src.AllowsPath(strings.TrimSuffix(p, "/")) {
+			host, _, _ := strings.Cut(p, "/")
+			if !hostNameRE.MatchString(host) { // nothing has checked an unused module path
+				return "another host"
+			}
+			return strings.ToLower(host)
+		}
+	}
+	return ""
 }
 
 // uncheckedHost returns the host that a command which passed CheckInstall fetches

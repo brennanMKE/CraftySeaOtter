@@ -24,7 +24,9 @@ commit the card's release tag points to, and compares it with the card.
 
 Exit code 0 means they match, and "show" then says so. Exit code 6 means the tag
 is gone or points to another commit: don't install the package, and tell the
-person. Exit code 5 means the repo couldn't be reached.
+person. Exit code 5 means the repo couldn't be reached. A company's card that is not
+under the git_hosts in the config for its source is refused with exit code 6, and
+its repo is not contacted.
 
 The check uses https and never asks for a password. If your git reaches a company's
 host over ssh, tell git so once, and verify uses ssh for that company's packages:
@@ -77,6 +79,11 @@ func (a *app) verify(args []string) error {
 	if c.BuiltIn() || c.Release == nil {
 		return usageError("%s has no release to verify; it is not a package from a repo", r.PackageID)
 	}
+	if _, refused, err := a.sourceNow(r, c); err != nil {
+		return err
+	} else if refused != nil {
+		return &cliError{exit: exitRefused, code: "git_host", message: sprintf("%s was not checked, and its repo was not contacted: %s; don't install it", r.PackageID, refused)}
+	}
 	ctx, stop := netContext()
 	defer stop()
 	dir, err := a.homeDir()
@@ -105,6 +112,23 @@ func (a *app) verify(args []string) error {
 	}
 	a.printf("%s: %s. The card's release tag points to commit %s in its repo.\n", a.style(styleCyan, r.PackageID), a.style(styleGreen, "match"), commit)
 	return nil
+}
+
+// sourceNow returns the source that a company's card belongs to by the config as it is
+// now, which can be stricter than when the index was built. refused says why the card
+// may not be used. Both are nil for a card that isn't a company's.
+func (a *app) sourceNow(r *index.Row, c *card.Card) (src *home.Source, refused, err error) {
+	if r.Company == "" {
+		return nil, nil, nil
+	}
+	_, cfg, err := a.config()
+	if err != nil {
+		return nil, nil, err
+	}
+	if src = cfg.Supplier(r.Company); src == nil {
+		return nil, errors.New("no source in the config has the prefix " + r.Company), nil
+	}
+	return src, src.CheckCard(c), nil
 }
 
 func (a *app) recordVerified(ctx context.Context, dir string, c *card.Card, ok bool) error {

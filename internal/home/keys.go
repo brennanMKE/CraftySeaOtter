@@ -91,7 +91,7 @@ func TrustKeys(dir, source string, keys []ed25519.PublicKey) (added []ed25519.Pu
 
 // Trust returns the keys that must have signed the source's manifests, or none if
 // the config says that the source is unsigned. A source that has neither, or both, is
-// an error: a key never stops counting because of a setting elsewhere, and a missing
+// an error, and so is an unsigned one without git hosts: a key never stops counting because of a setting elsewhere, and a missing
 // key never means that no signature is needed.
 func (c *Config) Trust(s *Source) ([]ed25519.PublicKey, error) {
 	keys, err := c.Keys(s)
@@ -103,7 +103,7 @@ func (c *Config) Trust(s *Source) ([]ed25519.PublicKey, error) {
 	case !s.Unsigned && len(keys) == 0:
 		return nil, fmt.Errorf("no key is trusted for the source %s; add one with init --name %[1]s --key <file>", s.Name)
 	}
-	return keys, nil
+	return keys, s.needsGitHosts()
 }
 
 // Keys returns the keys trusted for a source: the user's, and those in the system

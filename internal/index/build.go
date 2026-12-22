@@ -77,7 +77,8 @@ type Refusal struct {
 //
 // A source supplies only the ids that belong to it (spec section 16.6). Cards and
 // signals for other ids are refused, whatever their status, and have no effect on
-// the package they name. So is a whole dataset without a known source.
+// the package they name. So is a whole dataset without a known source, and a card
+// that is not under the git hosts the config lists for its source (16.5).
 //
 // Build does not lock home. A caller that changes the files, such as sync, must
 // not run Build at the same time as another writer.
@@ -260,6 +261,9 @@ func (b *builder) load(ctx context.Context) error {
 			if d.source.Unsigned && !repoOfID(l.c) {
 				return refuse("its repo is not the one that its id names, so a check against the repo would prove nothing")
 			}
+			if err := d.source.CheckCard(l.c); err != nil {
+				return refuse(err.Error())
+			}
 			e := &entry{card: l.c, hash: line.CardHash, status: l.c.Status, dataset: ds, source: d.source.Name, unsigned: d.source.Unsigned}
 			if line.Status != "" {
 				rank := statusRank(line.Status)
@@ -403,7 +407,7 @@ func rights(datasets []supplied) string {
 		if d.err != nil {
 			fmt.Fprintf(&b, "%q refused\n", d.dataset)
 		} else {
-			fmt.Fprintf(&b, "%q %q %q %v\n", d.dataset, d.source.Name, d.source.Prefix, d.source.Unsigned)
+			fmt.Fprintf(&b, "%q %q %q %v %q\n", d.dataset, d.source.Name, d.source.Prefix, d.source.Unsigned, d.source.GitHosts)
 		}
 	}
 	return b.String()

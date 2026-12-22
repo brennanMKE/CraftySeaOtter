@@ -20,7 +20,7 @@ func TestUnsignedSource(t *testing.T) {
 	registry.base("go-linux", indextest.Package("p/auth", "s", "auth"))
 	company.base("acme/platform", tool)
 	c.ok("init", "--source", registry.dir, "--key", registry.keyFile())
-	contains(t, c.ok("init", "--prefix", "acme", "--unsigned", "--source", company.dir), "The source acme is set up", "It is unsigned", "otto verify <package_id>")
+	contains(t, c.ok("init", "--prefix", "acme", "--unsigned", "--git-host", "git.acme.internal", "--source", company.dir), "The source acme is set up", "It is unsigned", "otto verify <package_id>")
 	contains(t, read(t, filepath.Join(c.home, "config.yaml")), "unsigned: true")
 	c.ok("add", "acme/platform")
 	c.ok("add", "go-linux")
@@ -114,11 +114,11 @@ func TestDowngrade(t *testing.T) {
 	c.ok("init", "--name", "acme", "--key", key)
 
 	// init doesn't switch, and a key next to the setting is an error.
-	if _, errOut, code := c.run("init", "--name", "acme", "--unsigned", "--source", company.dir); code != 1 || !strings.Contains(errOut, "the source acme is signed; to change that, delete its key file") {
+	if _, errOut, code := c.run("init", "--name", "acme", "--unsigned", "--git-host", "git.acme.internal", "--source", company.dir); code != 1 || !strings.Contains(errOut, "the source acme is signed; to change that, delete its key file") {
 		t.Errorf("init --unsigned: exit %d, %s", code, errOut)
 	}
 	signed := read(t, config)
-	write(t, config, strings.Replace(signed, "name: acme\n", "name: acme\n    unsigned: true\n", 1))
+	write(t, config, strings.Replace(signed, "name: acme\n", "name: acme\n    unsigned: true\n    git_hosts: [git.acme.internal]\n", 1))
 	if s := c.sync(1); !strings.Contains(s.Datasets[0].Message, "has a trusted key and also `unsigned: true`") {
 		t.Errorf("both: %+v", s)
 	}

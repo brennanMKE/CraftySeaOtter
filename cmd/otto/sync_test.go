@@ -388,8 +388,8 @@ func TestTrust(t *testing.T) {
 		{"init --prefix acme --unsigned", "needs --source"},
 		{"init --prefix acme --unsigned --source " + p.dir + " --key " + key, "not both"},
 		{"init --prefix acme --source " + p.dir, "nothing is trusted without one"},
-		{"init --prefix acme --unsigned --source http://127.0.0.1:1", "must be an https URL"},
-		{"init --prefix acme --unsigned --source https://git.example.com --fallback http://localhost", "must be an https URL"},
+		{"init --prefix acme --unsigned --git-host git.acme.example --source http://127.0.0.1:1", "must be an https URL"},
+		{"init --prefix acme --unsigned --git-host git.acme.example --source https://git.example.com --fallback http://localhost", "must be an https URL"},
 		{"add UPPER", "not a dataset name"},
 	} {
 		if _, errOut, code := c.run(strings.Fields(tc.args)...); code != 2 || !strings.Contains(errOut, tc.stderr) {

@@ -1000,9 +1000,18 @@ Every card names its release by tag **and commit hash**, so `otto` doesn't need 
 - An unsigned manifest ends in `"unsigned":true` in place of the signature. A source set up as unsigned refuses a signed manifest too, since it can't check it.
 - The source must be an `https` URL or a local directory, with no plain-http redirects.
 - File hashes, sizes, the dataset id, the prefix rules, expiry and the serial are checked as always. Without a signature these catch mistakes, damaged files and stale copies. **They don't stop somebody who can write to the bucket**, who can write a consistent manifest of their own. Control who can.
+- The config must list the company's git hosts (`git_hosts`, below). Without the list the source can't be used, and the error says what to add.
 - A card from an unsigned source is refused if its `repo` isn't the host and path that its id names. Otherwise `otto verify` would compare the release with a repo of the writer's choice.
 - `otto find`, `otto show` and `otto datasets` mark these cards and datasets `unsigned`. Until the release has been verified on this machine, `otto show` says to run `otto verify` before the install command.
-- `otto verify` proves that the release is the one in the repo that the id names. It doesn't prove that the id is one of the company's: check the host. It also doesn't cover the card's text, or a module on another host (section 11).
+- `otto verify` proves that the release is the one in the repo that the id names. That the repo is one of the company's follows from `git_hosts`. The check doesn't cover the card's text, or a module on another host (section 11).
+
+**Git hosts.** `git_hosts` lists the places where the company's repos and modules are. Without it, somebody who can write to the bucket could add a card such as `acme:git.example.net/x` with a matching repo on their own server, and `otto verify` would report a match. An unsigned source needs the list. A signed source may have one as an extra limit.
+
+- An entry is a host (`git.acme.internal`), or a host and a path (`github.com/acme`). On a host where anyone can get a repo, such as github.com, gitlab.com, bitbucket.org or codeberg.org, the host alone is refused. `otto` knows the common ones only: for any other host that outsiders can use, give a path too.
+- Hosts must be equal: a subdomain is another host. Paths match by whole segments, so `github.com/acme` doesn't cover `github.com/acme-tools`. Both are compared in lowercase. Entries, ids and repos with a port, a user, a dot at the end of the host, an escape (`%2e`) or a letter outside ASCII never match; write such a host name in its `xn--` form.
+- A card is refused and reported when the index is built unless both its id and its `repo` are under an entry. `otto verify` applies the list again, as the config is at that moment, before it contacts the repo; a refusal has exit code 6.
+- `otto show` withholds an install command if the command or its module path names a place that isn't under an entry. A company with Go vanity paths adds their host to the list.
+- The list comes only from the user's or the system's config, never from the dataset or from a project's files.
 
 **Git access.** A card's `repo` is always an `https` URL, for company cards too. `otto verify` uses https and the user's git credential helper, and never asks for a password. A user whose git reaches the company's host over ssh maps the URL once in their own git config, and `otto verify` follows it for that company's cards:
 
@@ -1062,6 +1071,7 @@ sources:
   - name: acme
     prefix: acme                 # optional: the default is the name
     unsigned: true               # no signing key (16.5); without it, keys/acme.pub must hold one
+    git_hosts: [git.acme.internal, github.com/acme] # where the company's repos are (16.5); required if unsigned
     url: s3://acme-otto/private
     priority: 100
   - name: public
@@ -1074,8 +1084,9 @@ policy: s3://acme-otto/policy.yaml
 
 - `prefix` says which ids the source may supply (16.6). Give it when the source's name isn't the company's prefix. No two sources may have the same prefix, or a name that is another's prefix; with `locked: true`, the system's source keeps the prefix and the user's is ignored with a warning. The source `public` has no prefix. `public`, `builtin`, `local`, `platform` and `stdlib` can't be prefixes.
 - A dataset id has at most one slash. The part before it must be the prefix of a source, which then supplies the dataset; an id without a slash comes from the source `public`. Both parts are lowercase slugs.
-- `otto init --name <name> --prefix <prefix> --source <url> --key <file>` adds a source to the user's own config. `--unsigned` in place of `--key` adds one without a key; `--name` defaults to the prefix.
-- Public keys are in `keys/<name>.pub` next to the config. `OTTO_SOURCES` can move a source but not make it unsigned.
+- `otto init --name <name> --prefix <prefix> --source <url> --key <file>` adds a source to the user's own config. `--unsigned --git-host <host>` in place of `--key` adds one without a key; `--git-host` can be repeated, and is optional with `--key`. `--name` defaults to the prefix.
+- Public keys are in `keys/<name>.pub` next to the config. `OTTO_SOURCES` can move a source but not make it unsigned or change its `git_hosts`.
+- With `locked: true`, the user's config can't change a system source's `git_hosts`. The source `public` can't have any, since its ids name no host. An empty list is an error. After a change, lookups say that the index must be rebuilt.
 - `url` is `https://...` or `s3://<bucket>/<prefix>`, read with the user's normal cloud credentials.
 - `OTTO_SOURCES` overrides the list for one run, for CI.
 - `fallback: registry` lets `otto sync` fetch public datasets from the registry's CDN when the relay is down or its manifests have expired.

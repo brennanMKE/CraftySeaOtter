@@ -88,7 +88,7 @@ These come from the spec. Treat them as invariants and test them.
 
 ## Project boundaries
 
-- **Poikile, Portiko and Kampanile** are separate Kolonnade projects. Phase P0 needs two more changes in Poikile (spec section 5: create-only puts and SHA-256). Registering the OIDC client and deploying to the EC2 host also cross the boundary. Don't edit those repos from here: file an issue in this tracker and send a request to Dumont (see the global agent instructions).
+- **Poikile, Portiko and Kampanile** are separate Kolonnade projects. Poikile v0.2.0 has what phase P0 needs (spec section 5). Registering the OIDC client and deploying to the EC2 host also cross the boundary. Don't edit those repos from here: file an issue in this tracker and send a request to Dumont (see the global agent instructions).
 - **Domain registration, handle claims, trademark checks** are Brennan's decisions. Track them as issues; don't act on them.
 
 ## Issues and milestones

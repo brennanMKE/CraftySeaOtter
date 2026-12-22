@@ -299,7 +299,7 @@ keys/registry-signing.pub
 
 ## 5. Poikile changes (prerequisite)
 
-What the registry needs from Poikile, and where Poikile stands (checked Dec 20, 2026, Poikile milestone 1):
+What the registry needs from Poikile, and where Poikile stands (checked Dec 21, 2026, Poikile v0.2.0):
 
 | Need | Status |
 |---|---|
@@ -308,10 +308,10 @@ What the registry needs from Poikile, and where Poikile stands (checked Dec 20, 
 | Caller-chosen keys | Done at the `store` layer: `store.Provider.Put(bucket, key, ...)`. The registry writes its own layout (section 4.2) through `store`, not through `StoreFile`'s `files/<assetID>/file` layout. |
 | Per-object cache-control | Done: `store.ObjectInfo.CacheControl`; `process.PublicCacheControl` for immutable public objects |
 | Public prefixes behind a CDN, private stays resolver-authorized | Done: public bucket with `bucket.Template.PublicPrefixes`, `store.PublicURLer`, CDN purge on unpublish |
-| Reject overwrites of immutable keys | **Missing.** Needs a create-only put (S3 conditional write, `If-None-Match: *`) in all three providers and in `assettest`. |
-| Store and return SHA-256 for every object | **Missing.** Needs a SHA-256 in `ObjectInfo`, stored with the object (S3 checksum) and returned on `Get`. |
+| Reject overwrites of immutable keys | Done in v0.2.0: `store.Provider.Create` returns `store.ErrExists` when the key holds an object. |
+| Store and return SHA-256 for every object | Done in v0.2.0: `store.ObjectInfo.SHA256`, checked on write when given and returned by `Get`. |
 
-Poikile is a separate repo. The two missing pieces are requested there, not built here.
+Pin `github.com/Kolonnade/Poikile` at v0.2.0 or later. Poikile is a separate repo: request changes there, don't build them here.
 
 ## 6. Ingestion pipeline
 

@@ -35,6 +35,7 @@ func fakeGitHub(t *testing.T, routes map[string]json.RawMessage) environment {
 	t.Cleanup(srv.Close)
 	return environment{
 		github: ingest.Options{BaseURL: srv.URL, Token: "secret-token"},
+		proxy:  ingest.Options{BaseURL: srv.URL + "/proxy"},
 		now:    func() time.Time { return testNow },
 	}
 }

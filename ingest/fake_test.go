@@ -75,7 +75,12 @@ func (f *fake) client(t *testing.T, o Options) *GitHub {
 }
 
 func (f *fake) builder(t *testing.T) *Builder {
-	return &Builder{Forge: f.client(t, Options{}), Now: func() time.Time { return testNow }}
+	g := f.client(t, Options{})
+	p, err := NewGoProxy(Options{BaseURL: g.base.String() + "/proxy"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &Builder{Forge: g, Modules: p, Now: func() time.Time { return testNow }}
 }
 
 func recorded(t *testing.T, name string) *fake {
@@ -143,6 +148,11 @@ func (f *fake) tag(tag string, n int, files map[string]string) {
 		f.routes["/acme/widget/contents/"+name+"?ref="+sha(n)] = file(content)
 	}
 	f.routes["/acme/widget/contents?ref="+sha(n)] = list
+}
+
+// module makes the Go module proxy name a version's commit.
+func (f *fake) module(module, version, commit string) {
+	f.routes["/proxy/"+escapeModule(module)+"/@v/"+version+".info"] = obj{"Version": version, "Origin": obj{"VCS": "git", "Hash": commit}}
 }
 
 // tagList makes the repo list its tags, at the commits tag gave them.

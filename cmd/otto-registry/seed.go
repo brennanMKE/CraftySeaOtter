@@ -70,24 +70,30 @@ func loadVocabulary(ledger string) (*ingest.Vocabulary, error) {
 	return ingest.ParseVocabulary(data)
 }
 
-// openGitHub returns a client that keeps its answers on disk, outside any repo.
-func openGitHub(env environment, cacheDir string, maxAge time.Duration) (*ingest.GitHub, error) {
+// openForge returns clients that keep their answers on disk, outside any repo.
+func openForge(env environment, cacheDir string, maxAge time.Duration) (*ingest.GitHub, *ingest.GoProxy, error) {
 	if cacheDir == "" {
 		base, err := os.UserCacheDir()
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		cacheDir = filepath.Join(base, "otto-registry", "github")
 	}
 	if err := outsideGit(cacheDir); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := os.MkdirAll(cacheDir, 0o700); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	o := env.github
+	o, p := env.github, env.proxy
 	o.Cache, o.MaxAge = ingest.DiskCache(cacheDir), maxAge
-	return ingest.NewGitHub(o)
+	p.Cache, p.MaxAge = o.Cache, maxAge
+	gh, err := ingest.NewGitHub(o)
+	if err != nil {
+		return nil, nil, err
+	}
+	modules, err := ingest.NewGoProxy(p)
+	return gh, modules, err
 }
 
 type seedReport struct {
@@ -120,11 +126,11 @@ func seedCmd(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 		return err
 	}
 	// A day-old answer is good enough, so a run that stopped goes on for free.
-	gh, err := openGitHub(env, *cache, 24*time.Hour)
+	gh, modules, err := openForge(env, *cache, 24*time.Hour)
 	if err != nil {
 		return err
 	}
-	b := &ingest.Builder{Forge: gh, Keyword: vocab.Resolve, NoSignals: true, Now: env.now}
+	b := &ingest.Builder{Forge: gh, Modules: modules, Keyword: vocab.Resolve, NoSignals: true, Now: env.now}
 
 	var rep seedReport
 	var stopped error

@@ -48,6 +48,9 @@ func (e *RetaggedError) Error() string {
 // Builder makes cards from a forge's facts.
 type Builder struct {
 	Forge Forge
+	// Modules proves that a Go module path other than the repo's own leads to the
+	// repo. If it is nil, such a module gets no install command.
+	Modules Modules
 	// Keyword maps a repo topic to a keyword of the vocabulary. If it is nil, new
 	// cards have no keywords.
 	Keyword func(topic string) (keyword string, ok bool)
@@ -508,7 +511,7 @@ func clean(s string) string {
 		switch {
 		case unicode.IsSpace(r):
 			return ' '
-		case r == utf8.RuneError, unicode.In(r, unicode.Cc, unicode.Cf, unicode.Zl, unicode.Zp),
+		case r == utf8.RuneError, unicode.In(r, unicode.Cc, unicode.Cf, unicode.Zl, unicode.Zp, unicode.Other_Default_Ignorable_Code_Point),
 			unicode.Is(unicode.Variation_Selector, r) && r != 0xFE0F:
 			return -1
 		}
@@ -583,12 +586,12 @@ func (b *Builder) releaseFiles(ctx context.Context, repo *Repo, res *Result) err
 		var in card.Install
 		mod, err := b.Forge.File(ctx, repo.Owner, repo.Name, c.Release.Commit, "go.mod")
 		if err == nil {
-			var other string
-			if in, other, err = goInstall(repo, c.Release.Tag, mod); err == nil && other != "" {
-				if old, forgeErr := b.isOldName(ctx, repo, other); forgeErr != nil {
-					return forgeErr
-				} else if !old {
-					err = fmt.Errorf("go.mod names another repo's module, %q", "github.com/"+other)
+			if in, err = goInstall(repo, c.Release.Tag, mod); err == nil && !strings.HasPrefix(in.Module, "github.com/") && in.Module != "" {
+				same, proxyErr := b.sameCommit(ctx, in.Module, c.Release)
+				if proxyErr != nil {
+					return proxyErr
+				} else if !same {
+					err = fmt.Errorf("nothing proves that module %q is this repo's", in.Module)
 				}
 			}
 		} else if !errors.Is(err, ErrUnusable) {
@@ -659,7 +662,9 @@ func addTags(c *card.Card, langs, platforms []string) {
 
 var (
 	swiftCommentRE   = regexp.MustCompile(`(?m)(^|\s)//.*$|(?s:/\*.*?\*/)`)
-	swiftPlatformsRE = regexp.MustCompile(`\bplatforms\s*:\s*(\[[^\]]*\])?`)
+	swiftStringRE    = regexp.MustCompile(`"(?:[^"\\\n]|\\.)*"`)
+	swiftPackageRE   = regexp.MustCompile(`\bPackage\s*\(`)
+	swiftPlatformsRE = regexp.MustCompile(`^platforms\s*:\s*(\[[^\]]*\])?`)
 	swiftPlatformRE  = regexp.MustCompile(`\.(\w+)\(`)
 	swiftNames       = map[string][]string{ // as the tags of Apple's built-in cards
 		"macOS": {"macos"}, "iOS": {"ios", "ipados"}, "tvOS": {"tvos"},
@@ -670,26 +675,49 @@ var (
 // swiftPlatforms reads the platforms list of a Package.swift, without running it.
 // A package without the list supports every Apple platform, by SwiftPM's rules.
 // The list says nothing about Linux, so neither does the result. It returns false
-// if the list is not written out in place.
+// if there is no Package(...) or its list is not written out in place.
 func swiftPlatforms(manifest string) ([]string, bool) {
-	m := swiftPlatformsRE.FindStringSubmatch(swiftCommentRE.ReplaceAllString(manifest, ""))
-	if m == nil {
-		return []string{"ios", "ipados", "macos", "tvos", "visionos", "watchos"}, true
+	// Strings go first, because a URL in one looks like a comment.
+	code := swiftCommentRE.ReplaceAllString(swiftStringRE.ReplaceAllString(manifest, `""`), "")
+	start := swiftPackageRE.FindStringIndex(code)
+	if start == nil {
+		return nil, false
 	}
+	// Only the call's own argument counts: conditions deeper inside, such as
+	// .when(platforms: [.linux]), have the same label.
+	depth, word := 0, false
+	for i := start[1]; i < len(code) && depth >= 0; i++ {
+		switch c := code[i]; {
+		case strings.IndexByte("([{", c) >= 0:
+			depth++
+		case strings.IndexByte(")]}", c) >= 0:
+			depth--
+		case depth == 0 && !word && c == 'p':
+			if m := swiftPlatformsRE.FindStringSubmatch(code[i:]); m != nil {
+				out := swiftPlatformTags(m[1])
+				return out, len(out) > 0
+			}
+		}
+		word = code[i] == '_' || code[i] >= '0' && code[i] <= '9' || code[i]|0x20 >= 'a' && code[i]|0x20 <= 'z'
+	}
+	return []string{"ios", "ipados", "macos", "tvos", "visionos", "watchos"}, true
+}
+
+func swiftPlatformTags(list string) []string {
 	var out []string
-	for _, p := range swiftPlatformRE.FindAllStringSubmatch(m[1], -1) {
+	for _, p := range swiftPlatformRE.FindAllStringSubmatch(list, -1) {
 		for _, tag := range swiftNames[p[1]] {
 			if !slices.Contains(out, tag) {
 				out = append(out, tag)
 			}
 		}
 	}
-	return out, len(out) > 0
+	return out
 }
 
 // addInstall adds a command only if it passes the checks clients run again.
 func (b *Builder) addInstall(res *Result, in card.Install) {
-	probe := &card.Card{Repo: res.Card.Repo, Install: []card.Install{in}}
+	probe := &card.Card{Repo: res.Card.Repo, Release: res.Card.Release, Install: []card.Install{in}}
 	if ps := probe.CheckInstall(nil); len(ps) > 0 {
 		res.warn("no %s install command: it %s", in.Ecosystem, ps[0].Message)
 		return
@@ -712,22 +740,24 @@ func findReadme(files []string) string {
 
 var (
 	goModuleRE = regexp.MustCompile(`^module[ \t]+("[^"]*"|` + "`[^`]*`" + `|[^\s"` + "`" + `(]+)$`)
-	goPathRE   = regexp.MustCompile(`^[a-z0-9-]+(\.[a-z0-9-]+)+(/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)+$`)
+	goPathRE   = regexp.MustCompile(`^[a-z0-9-]+(\.[a-z0-9-]+)+(/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*$`)
 	goMajorRE  = regexp.MustCompile(`/v([0-9]+)$`)
 	gopkgRE    = regexp.MustCompile(`^gopkg\.in/.+\.v([0-9]+)$`)
 )
 
 // goInstall reads the module path from go.mod and checks that "go get" of it at
-// the release's tag can work. If the path names another repo on the forge it
-// returns that repo as other, and the caller must check it.
-func goInstall(repo *Repo, tag string, goMod []byte) (in card.Install, other string, err error) {
+// the release's tag can work. A path on github.com must be this repo's: another
+// one is a fork's, or an old name of the repo, which someone else could take, so
+// card.CheckInstall refuses it. A Module on any other host is only what the
+// author wrote, and the caller must prove it.
+func goInstall(repo *Repo, tag string, goMod []byte) (in card.Install, err error) {
 	module := goModulePath(string(goMod))
 	if !goPathRE.MatchString(module) {
-		return in, "", errors.New("go.mod has no usable module path")
+		return in, errors.New("go.mod has no usable module path")
 	}
 	v, ok := parseVersion(tag)
 	if !ok || !v.patch || !strings.HasPrefix(tag, "v") || strings.Contains(tag, "+") {
-		return in, "", fmt.Errorf("tag %q is not a Go version", tag)
+		return in, fmt.Errorf("tag %q is not a Go version", tag)
 	}
 	base, major, fits := module, "", false
 	if m := gopkgRE.FindStringSubmatch(module); m != nil {
@@ -743,37 +773,31 @@ func goInstall(repo *Repo, tag string, goMod []byte) (in card.Install, other str
 		}
 	}
 	if !fits {
-		return in, "", fmt.Errorf("module path %q does not fit version %q", module, tag)
+		return in, fmt.Errorf("module path %q does not fit version %q", module, tag)
 	}
 	own := "github.com/" + repo.Owner + "/" + repo.Name
-	if path, ok := strings.CutPrefix(base, "github.com/"); ok && !strings.EqualFold(base, own) {
-		if _, _, err := ParseRepo(path); err != nil {
-			return in, "", fmt.Errorf("module path %q is not at the root of a repo", module)
-		}
-		other = path
+	if strings.HasPrefix(module, "github.com/") && !strings.EqualFold(base, own) {
+		return in, fmt.Errorf("go.mod names another repo's module, %q", module)
 	}
 	in = card.Install{Ecosystem: "go", Command: "go get " + module + "@" + tag}
 	if module != own {
 		in.Module = module
 	}
-	return in, other, nil
+	return in, nil
 }
 
-// isOldName reports whether other is an old name of this repo, to which the forge
-// still redirects. If not, the repo is a fork or a copy that kept its go.mod, and
-// "go get" would fetch the original.
-func (b *Builder) isOldName(ctx context.Context, repo *Repo, other string) (bool, error) {
-	owner, name, err := ParseRepo(other)
-	if err != nil {
-		return false, err
-	}
-	r, err := b.Forge.Repo(ctx, owner, name)
-	if errors.Is(err, ErrNotFound) {
+// sameCommit reports whether "go get" of a module at the release's tag fetches the
+// release's commit. That is stronger than comparing repo URLs, and it holds where
+// they differ: golang.org/x/net comes from another host than its mirror on GitHub.
+func (b *Builder) sameCommit(ctx context.Context, module string, rel *card.Release) (bool, error) {
+	if b.Modules == nil {
 		return false, nil
-	} else if err != nil {
-		return false, err
 	}
-	return r.NodeID == repo.NodeID, nil
+	commit, err := b.Modules.Commit(ctx, module, rel.Tag)
+	if errors.Is(err, ErrNotFound) || errors.Is(err, ErrNoOrigin) {
+		return false, nil
+	}
+	return err == nil && commit == rel.Commit, err
 }
 
 func goModulePath(mod string) string {

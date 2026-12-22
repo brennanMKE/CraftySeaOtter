@@ -1112,5 +1112,13 @@
     "sha": "555e005537a30bb4ebe88b30ac905ce3bcdd280f"
    }
   }
- ]
+ ],
+ "/proxy/go.uber.org/zap/@v/v1.28.0.info": {
+  "Version": "v1.28.0",
+  "Origin": {
+   "VCS": "git",
+   "URL": "https://github.com/uber-go/zap",
+   "Hash": "5b81b37b81b8e2ed447a6f57991e372ee4fa5c8f"
+  }
+ }
 }

@@ -320,13 +320,14 @@ func TestSignalsBatches(t *testing.T) {
 		if r.Method != "POST" || r.URL.Path != "/graphql" || json.NewDecoder(r.Body).Decode(&q) != nil {
 			t.Errorf("%s %s", r.Method, r.URL)
 		}
-		n := (len(q.Variables) - 1) / 2
+		n := len(q.Variables) / 2
+		tags := strings.Contains(q.Query, "refs(")
 		sizes = append(sizes, n)
 		if n > 30 {
 			w.WriteHeader(502) // too much to compute
 			return
 		}
-		if strings.Contains(q.Query, "acme") || q.Variables["since"] != "2026-09-22T00:00:00Z" {
+		if strings.Contains(q.Query, "acme") || !tags && q.Variables["since"] != "2026-09-22T00:00:00Z" {
 			t.Errorf("query %s, since %s", q.Query, q.Variables["since"])
 		}
 		var parts []string
@@ -336,7 +337,10 @@ func TestSignalsBatches(t *testing.T) {
 			case "released":
 				body = fmt.Sprintf(repo, releases, refs)
 			case "tagged":
-				body = fmt.Sprintf(repo, "[]", refs)
+				body = fmt.Sprintf(repo, "[]", "[]")
+				if tags {
+					body = `{"refs":{"nodes":` + refs + `}}`
+				}
 			case "secret":
 				body = `{"id":"R_2","isPrivate":true}`
 			}
@@ -357,7 +361,7 @@ func TestSignalsBatches(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(sizes, []int{50, 25, 25, 10}) || len(got) != 2 {
+	if !slices.Equal(sizes, []int{50, 25, 25, 10, 1}) || len(got) != 2 {
 		t.Errorf("batches %v, %d results", sizes, len(got))
 	}
 	r := got["acme/released"]

@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 )
@@ -15,45 +17,114 @@ import (
 // signalsBatch is how many repos one GraphQL request asks for (spec section 3.2).
 const signalsBatch = 50
 
-const signalsFragment = `fragment S on Repository {
+const (
+	signalsFragment = `fragment S on Repository {
  id name owner{login} isPrivate isArchived stargazerCount forkCount createdAt pushedAt
  issues(states:OPEN){totalCount}
  releases(first:100,orderBy:{field:CREATED_AT,direction:DESC}){nodes{publishedAt isDraft isPrerelease tagName}}
- refs(refPrefix:"refs/tags/",first:100,orderBy:{field:TAG_COMMIT_DATE,direction:DESC}){nodes{name target{__typename ...on Commit{committedDate} ...on Tag{tagger{date}}}}}
  defaultBranchRef{target{...on Commit{history(since:$since){totalCount}}}}
 }`
+	// Sorting tags by date takes GitHub too long for a repo with thousands, so
+	// they are asked for only where there are no releases to count.
+	tagsFragment = `fragment S on Repository {
+ refs(refPrefix:"refs/tags/",first:100,orderBy:{field:TAG_COMMIT_DATE,direction:DESC}){nodes{name target{__typename ...on Commit{committedDate} ...on Tag{tagger{date}}}}}
+}`
+)
 
 // Signals reads the activity signals of many repos, named owner/name, with one
-// GraphQL request per 50. It needs a token. A repo that is gone or private is
+// GraphQL request per 50, and one more for those that only tag. It needs a token. A repo that is gone or private is
 // absent from the result. The keys are the names as given. A batch that GitHub
 // can't answer in time is split and asked again.
 func (g *GitHub) Signals(ctx context.Context, repos []string) (map[string]*Signals, error) {
 	if g.token == "" {
 		return nil, errors.New("ingest: GitHub's GraphQL API needs a token")
 	}
-	out := map[string]*Signals{}
-	for len(repos) > 0 {
-		n := min(signalsBatch, len(repos))
-		if err := g.signalsBatch(ctx, repos[:n], out); err != nil {
-			return nil, err
+	now := g.now().UTC()
+	vars := map[string]any{"since": now.Truncate(24*time.Hour).AddDate(0, 0, -90).Format(time.RFC3339)}
+	found, err := g.queryRepos(ctx, "$since:GitTimestamp!", signalsFragment, vars, repos)
+	if err != nil {
+		return nil, err
+	}
+	var tagged []string
+	for _, name := range repos {
+		if r := found[name]; r != nil && !r.Private && !r.published() {
+			tagged = append(tagged, name)
 		}
-		repos = repos[n:]
+	}
+	tags, err := g.queryRepos(ctx, "", tagsFragment, nil, tagged)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]*Signals{}
+	for name, r := range found {
+		if r.Private {
+			continue
+		}
+		if t := tags[name]; t != nil {
+			r.Refs = t.Refs
+		}
+		out[name] = r.signals(now)
 	}
 	return out, nil
 }
 
 var errServer = errors.New("GitHub could not answer the query")
 
-func (g *GitHub) signalsBatch(ctx context.Context, repos []string, out map[string]*Signals) error {
-	err := g.signalsQuery(ctx, repos, out)
-	if !errors.Is(err, errServer) || len(repos) == 1 {
+// queryRepos asks for a fragment S of each repo, in batches.
+func (g *GitHub) queryRepos(ctx context.Context, decl, fragment string, vars map[string]any, repos []string) (map[string]*signalsRepo, error) {
+	out := map[string]*signalsRepo{}
+	var batch func(repos []string) error
+	batch = func(repos []string) error {
+		err := g.queryBatch(ctx, decl, fragment, vars, repos, out)
+		if !errors.Is(err, errServer) {
+			return err
+		}
+		if len(repos) == 1 {
+			return fmt.Errorf("%s: %w", repos[0], err)
+		}
+		half := len(repos) / 2
+		if err := batch(repos[:half]); err != nil {
+			return err
+		}
+		return batch(repos[half:])
+	}
+	for b := range slices.Chunk(repos, signalsBatch) {
+		if err := batch(b); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+func (g *GitHub) queryBatch(ctx context.Context, decl, fragment string, common map[string]any, repos []string, out map[string]*signalsRepo) error {
+	vars := map[string]any{}
+	maps.Copy(vars, common)
+	decls := []string{}
+	if decl != "" {
+		decls = append(decls, decl)
+	}
+	var body strings.Builder
+	for i, r := range repos {
+		owner, name, err := ParseRepo(r)
+		if err != nil {
+			return fmt.Errorf("%q: %w", r, err)
+		}
+		// Names go in as variables, never into the query's text.
+		vars[fmt.Sprintf("o%d", i)], vars[fmt.Sprintf("n%d", i)] = owner, name
+		decls = append(decls, fmt.Sprintf("$o%d:String!,$n%d:String!", i, i))
+		fmt.Fprintf(&body, " r%d:repository(owner:$o%d,name:$n%d){...S}\n", i, i, i)
+	}
+	query := "query(" + strings.Join(decls, ",") + "){\n" + body.String() + "}\n" + fragment
+	var data map[string]*signalsRepo
+	if err := g.graphQL(ctx, query, vars, &data); err != nil {
 		return err
 	}
-	half := len(repos) / 2
-	if err := g.signalsBatch(ctx, repos[:half], out); err != nil {
-		return err
+	for i, r := range repos {
+		if s := data[fmt.Sprintf("r%d", i)]; s != nil {
+			out[r] = s
+		}
 	}
-	return g.signalsBatch(ctx, repos[half:], out)
+	return nil
 }
 
 type signalsRepo struct {
@@ -99,33 +170,13 @@ type signalsRepo struct {
 	} `json:"defaultBranchRef"`
 }
 
-func (g *GitHub) signalsQuery(ctx context.Context, repos []string, out map[string]*Signals) error {
-	now := g.now().UTC()
-	today := now.Truncate(24 * time.Hour)
-	vars := map[string]any{"since": today.AddDate(0, 0, -90).Format(time.RFC3339)}
-	var decl, body strings.Builder
-	for i, r := range repos {
-		owner, name, err := ParseRepo(r)
-		if err != nil {
-			return fmt.Errorf("%q: %w", r, err)
-		}
-		// Names go in as variables, never into the query's text.
-		vars[fmt.Sprintf("o%d", i)], vars[fmt.Sprintf("n%d", i)] = owner, name
-		fmt.Fprintf(&decl, ",$o%d:String!,$n%d:String!", i, i)
-		fmt.Fprintf(&body, " r%d:repository(owner:$o%d,name:$n%d){...S}\n", i, i, i)
-	}
-	query := "query($since:GitTimestamp!" + decl.String() + "){\n" + body.String() + "}\n" + signalsFragment
-
-	var data map[string]*signalsRepo
-	if err := g.graphQL(ctx, query, vars, &data); err != nil {
-		return err
-	}
-	for i, r := range repos {
-		if s := data[fmt.Sprintf("r%d", i)]; s != nil && !s.Private {
-			out[r] = s.signals(now)
+func (r *signalsRepo) published() bool {
+	for _, rel := range r.Releases.Nodes {
+		if !rel.Draft {
+			return true
 		}
 	}
-	return nil
+	return false
 }
 
 func (r *signalsRepo) signals(now time.Time) *Signals {
@@ -154,14 +205,12 @@ func (r *signalsRepo) signals(now time.Time) *Signals {
 			last = t
 		}
 	}
-	published := false
 	for _, rel := range r.Releases.Nodes {
-		published = published || !rel.Draft
 		if !rel.Draft && !rel.Prerelease && !isPrereleaseTag(rel.Tag) {
 			count(rel.Published)
 		}
 	}
-	if !published {
+	if !r.published() {
 		for _, ref := range r.Refs.Nodes {
 			if v, ok := parseVersion(ref.Name); !ok || !v.patch || v.pre != "" {
 				continue

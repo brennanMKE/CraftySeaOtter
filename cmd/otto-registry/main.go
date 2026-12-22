@@ -84,6 +84,7 @@ type environment struct {
 	// github is half a second a request, and leaves 1,000 requests of the hour's
 	// 5,000 to whoever else uses the token.
 	github ingest.Options
+	proxy  ingest.Options // the Go module proxy
 	now    func() time.Time
 }
 
@@ -193,7 +194,11 @@ func cardBuild(ctx context.Context, args []string, stdout, stderr io.Writer, env
 		return err
 	}
 
-	b := &ingest.Builder{Forge: forge}
+	modules, err := ingest.NewGoProxy(env.proxy)
+	if err != nil {
+		return err
+	}
+	b := &ingest.Builder{Forge: forge, Modules: modules}
 	var res *ingest.Result
 	switch {
 	case *prevFile != "":

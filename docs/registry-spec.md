@@ -133,7 +133,7 @@ Rules:
 - `tags.lang` holds the languages with at least 10% of the repo's code, and always `go` or `swift` when the root has a `go.mod` or `Package.swift`.
 - `tags.platform` starts from the manifest. For Swift it is the `platforms` list in `Package.swift`, or every Apple platform when there is none, as SwiftPM defines it; the manifest can't say whether a package works on Linux. A Go module declares no platforms, so it gets `linux`, `macos` and `windows` as a default, which a seed list or an evaluator corrects.
 - `keywords` come from a controlled vocabulary (section 3.1), at most 8 per card.
-- `install[].module` is the module path where it differs from the repo's, such as `go.uber.org/zap`. Ingestion writes it after checking it against the repo's own manifest (`go.mod`), so a client can check the install command offline.
+- `install[].module` is the module path where it differs from the repo's, such as `go.uber.org/zap`. The repo's own `go.mod` names it, but an author can write anything there, so ingestion proves it: the Go module proxy must say that this module at the release's tag was made from the release's commit. Comparing commits is stronger than comparing repo URLs and also covers mirrors, such as `golang.org/x/net`. Without that proof, or if the path names another repo on `github.com`, the card has no Go install command. Clients can then check the command offline.
 - The registry refuses cards with unknown fields. Clients ignore fields they don't know, so adding an optional field needs no schema bump. Clients verify a card's hash over its stored bytes, never by re-encoding it.
 
 ### 3.1 Keywords

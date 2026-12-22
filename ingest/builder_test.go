@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"net/http"
 	"os"
 	"slices"
 	"strings"
@@ -228,10 +229,12 @@ func TestPlatforms(t *testing.T) {
 		file, content string
 		want          []string
 	}{
-		"go":       {"go.mod", "module github.com/acme/widget", []string{"linux", "macos", "windows"}},
-		"declared": {"Package.swift", "let package = Package(name: \"W\", platforms: [\n .macOS(.v13), // .tvOS(.v13)\n .iOS(\"15.0\"), .macCatalyst(.v15)], products: [.library(name: \"W\")])", []string{"ios", "ipados", "macos"}},
-		"absent":   {"Package.swift", "let package = Package(name: \"W\") // see https://acme.dev", apple},
-		"variable": {"Package.swift", "let package = Package(name: \"W\", platforms: supported)", nil},
+		"go":        {"go.mod", "module github.com/acme/widget", []string{"linux", "macos", "windows"}},
+		"declared":  {"Package.swift", "let package = Package(name: \"W\", platforms: [\n .macOS(.v13), // .tvOS(.v13)\n .iOS(\"15.0\"), .macCatalyst(.v15)], products: [.library(name: \"W\")])", []string{"ios", "ipados", "macos"}},
+		"absent":    {"Package.swift", "let package = Package(name: \"W\") // see https://acme.dev", apple},
+		"condition": {"Package.swift", "let package = Package(name: \"W\", url: \"https://acme.dev\", targets: [.target(name: \"W\", dependencies: [.product(name: \"X\", condition: .when(platforms: [.linux]))])])", apple},
+		"both":      {"Package.swift", "let package = Package(name: \"platforms: [.tvOS(.v13)]\", platforms: [.macOS(.v13)], targets: [.target(settings: [.when(platforms: [.linux])])])", []string{"macos"}},
+		"variable":  {"Package.swift", "let package = Package(name: \"W\", platforms: supported)", nil},
 	} {
 		f := newFake()
 		f.releases(rel("v1.0.0", "2026-01-01T00:00:00Z"))
@@ -243,7 +246,7 @@ func TestPlatforms(t *testing.T) {
 }
 
 func TestInstall(t *testing.T) {
-	swift := map[string]string{"Package.swift": "// swift-tools-version:6.0"}
+	swift := map[string]string{"Package.swift": "// swift-tools-version:6.0\nlet package = Package(name: \"Widget\")"}
 	for name, tt := range map[string]struct {
 		tag     string
 		files   map[string]string
@@ -251,6 +254,7 @@ func TestInstall(t *testing.T) {
 		module  string
 	}{
 		"plain":           {"v1.2.3", goFiles("github.com/acme/widget"), "go get github.com/acme/widget@v1.2.3", ""},
+		"bare host":       {"v1.2.3", goFiles("acme.dev"), "go get acme.dev@v1.2.3", "acme.dev"},
 		"vanity":          {"v1.2.3", goFiles("go.acme.dev/widget"), "go get go.acme.dev/widget@v1.2.3", "go.acme.dev/widget"},
 		"quoted, comment": {"v1.2.3", goFiles(`"go.acme.dev/widget" // Deprecated: no`), "go get go.acme.dev/widget@v1.2.3", "go.acme.dev/widget"},
 		"block":           {"v1.2.3", goFiles("(\n\tgo.acme.dev/widget\n)"), "go get go.acme.dev/widget@v1.2.3", "go.acme.dev/widget"},
@@ -275,6 +279,7 @@ func TestInstall(t *testing.T) {
 			f := newFake()
 			f.releases(rel(tt.tag, "2026-01-01T00:00:00Z"))
 			f.tag(tt.tag, 1, tt.files)
+			f.module(tt.module, tt.tag, sha(1))
 			res := mustBuild(t, f.builder(t))
 			if tt.command == "" {
 				if len(res.Card.Install) != 0 || len(res.Warnings) == 0 {
@@ -286,6 +291,50 @@ func TestInstall(t *testing.T) {
 				t.Errorf("got %+v, warnings %q", in, res.Warnings)
 			}
 		})
+	}
+}
+
+// TestModuleProof checks that a module on another host needs the proxy to say that
+// it is made from the release's commit.
+func TestModuleProof(t *testing.T) {
+	const module, route = "go.acme.dev/Widget", "/proxy/go.acme.dev/!widget/@v/v1.0.0.info"
+	info := func(origin obj) obj { return obj{"Version": "v1.0.0", "Origin": origin} }
+	for name, tt := range map[string]struct {
+		answer any
+		ok     bool
+	}{
+		"same commit":   {info(obj{"VCS": "git", "URL": "https://git.acme.dev/widget", "Hash": sha(1)}), true},
+		"other commit":  {info(obj{"VCS": "git", "URL": "https://github.com/acme/widget", "Hash": sha(2)}), false},
+		"no origin":     {obj{"Version": "v1.0.0"}, false},
+		"subdirectory":  {info(obj{"VCS": "git", "Subdir": "x", "Hash": sha(1)}), false},
+		"not git":       {info(obj{"VCS": "hg", "Hash": sha(1)}), false},
+		"no such thing": {nil, false},
+	} {
+		f := newFake()
+		f.releases(rel("v1.0.0", "2026-01-01T00:00:00Z"))
+		f.tag("v1.0.0", 1, goFiles(module))
+		if tt.answer != nil {
+			f.routes[route] = tt.answer
+		}
+		res := mustBuild(t, f.builder(t))
+		if got := len(res.Card.Install) == 1; got != tt.ok || !got && len(res.Warnings) == 0 {
+			t.Errorf("%s: %+v, %q", name, res.Card.Install, res.Warnings)
+		}
+	}
+	// Trouble with the proxy is an error, not a card without a command.
+	f := newFake()
+	f.releases(rel("v1.0.0", "2026-01-01T00:00:00Z"))
+	f.tag("v1.0.0", 1, goFiles(module))
+	for name, answer := range map[string]http.HandlerFunc{
+		"server error":  func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(500) },
+		"too large":     func(w http.ResponseWriter, _ *http.Request) { w.Write(make([]byte, maxFile+1)) },
+		"other host":    func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "http://localhost:1/", 302) },
+		"other version": func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(`{"Version":"v2.0.0"}`)) },
+	} {
+		f.routes[route] = answer
+		if _, err := f.builder(t).Build(context.Background(), "acme", "widget"); err == nil {
+			t.Errorf("%s: no error", name)
+		}
 	}
 }
 
@@ -511,16 +560,9 @@ func TestRename(t *testing.T) {
 		c.Status != card.StatusActive || c.Release.NotesURL != "https://github.com/Acme/Gadget/releases/tag/v1.0.0" {
 		t.Errorf("%+v", c)
 	}
-	// go.mod still names the old repo, which leads here.
-	if len(c.Install) != 1 || c.Install[0].Module != "github.com/acme/widget" {
+	// go.mod still names the old repo, which someone else could take.
+	if len(c.Install) != 0 || len(res.Warnings) == 0 {
 		t.Errorf("%+v %q", c.Install, res.Warnings)
-	}
-	// Someone else took the old name.
-	f.routes["/Acme/Gadget"] = f.routes["/acme/widget"]
-	prev.Repo, prev.PackageID, prev.Release.NotesURL = c.Repo, "acme/older", ""
-	f.setRepo("acme", "widget", "R_9", nil)
-	if res := refresh(t, f, prev); len(res.Card.Install) != 0 || len(res.Warnings) == 0 {
-		t.Errorf("%+v %q", res.Card.Install, res.Warnings)
 	}
 }
 

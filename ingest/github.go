@@ -178,12 +178,9 @@ func NewGitHub(o Options) (*GitHub, error) {
 	if o.BaseURL == "" {
 		o.BaseURL = "https://api.github.com"
 	}
-	base, err := url.Parse(strings.TrimSuffix(o.BaseURL, "/"))
-	if err != nil || base.Host == "" {
-		return nil, errors.New("ingest: invalid API base URL")
-	}
-	if h := base.Hostname(); base.Scheme != "https" && (base.Scheme != "http" || h != "127.0.0.1" && h != "::1" && h != "localhost") {
-		return nil, errors.New("ingest: the API base URL must be https")
+	base, err := parseBase(o.BaseURL)
+	if err != nil {
+		return nil, err
 	}
 	if strings.ContainsFunc(o.Token, func(r rune) bool { return r <= ' ' || r > '~' }) {
 		return nil, errors.New("ingest: the GitHub token has invalid characters")
@@ -195,8 +192,25 @@ func NewGitHub(o Options) (*GitHub, error) {
 		o.Now = time.Now
 	}
 	g := &GitHub{token: o.Token, base: base, cache: o.Cache, now: o.Now, maxAge: o.MaxAge, reserve: o.Reserve, every: o.Interval}
-	g.client = http.Client{
-		Transport: o.Client,
+	g.client = guardedClient(base, o.Client)
+	return g, nil
+}
+
+func parseBase(s string) (*url.URL, error) {
+	base, err := url.Parse(strings.TrimSuffix(s, "/"))
+	if err != nil || base.Host == "" {
+		return nil, errors.New("ingest: invalid base URL")
+	}
+	if h := base.Hostname(); base.Scheme != "https" && (base.Scheme != "http" || h != "127.0.0.1" && h != "::1" && h != "localhost") {
+		return nil, errors.New("ingest: the base URL must be https")
+	}
+	return base, nil
+}
+
+// guardedClient never follows a redirect to another host.
+func guardedClient(base *url.URL, t http.RoundTripper) http.Client {
+	return http.Client{
+		Transport: t,
 		Timeout:   30 * time.Second,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if req.URL.Scheme != base.Scheme || req.URL.Host != base.Host {
@@ -208,7 +222,6 @@ func NewGitHub(o Options) (*GitHub, error) {
 			return nil
 		},
 	}
-	return g, nil
 }
 
 var (

@@ -629,5 +629,13 @@
   "type": "file",
   "encoding": "base64",
   "content": "bW9kdWxlIGdvbGFuZy5vcmcveC9uZXQKCmdvIDEuMjYuMAoKcmVxdWlyZSAo\nCglnb2xhbmcub3JnL3gvY3J5cHRvIHYwLjYxLjAKCWdvbGFuZy5vcmcveC9z\neXMgdjAuNTEuMAoJZ29sYW5nLm9yZy94L3Rlcm0gdjAuNDkuMAoJZ29sYW5n\nLm9yZy94L3RleHQgdjAuNDUuMAopCg==\n"
+ },
+ "/proxy/golang.org/x/net/@v/v0.65.0.info": {
+  "Version": "v0.65.0",
+  "Origin": {
+   "VCS": "git",
+   "URL": "https://go.googlesource.com/net",
+   "Hash": "58ee280cb858adbec19a82a7ed60523faa49953b"
+  }
  }
 }

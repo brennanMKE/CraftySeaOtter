@@ -2,6 +2,7 @@ package home
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -54,54 +55,110 @@ func Open(s string) (dataset.Fetcher, error) {
 		return nil, err
 	}
 	if filepath.IsAbs(s) {
-		return marked{dataset.Dir(s)}, nil
+		return marked{dataset.Dir(s), trimmed}, nil
 	}
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.ResponseHeaderTimeout = 30 * time.Second
-	return marked{dataset.HTTP{Base: s, Client: &http.Client{
+	return marked{from: dataset.HTTP{Base: s, Client: &http.Client{
 		Transport: t,
 		Timeout:   15 * time.Minute,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			// The signature protects the content; this protects who sees the request.
 			if req.URL.Scheme != "https" && !(loopback(req.URL) && loopback(via[0].URL)) {
-				return errors.New("refused a redirect to plain http")
+				return errPlainRedirect
 			}
 			if len(via) > 5 {
-				return errors.New("too many redirects")
+				return errManyRedirects
 			}
 			return nil
 		},
-	}}}, nil
+	}}, message: httpMessage}, nil
 }
 
+var (
+	errPlainRedirect = errors.New("refused a redirect to plain http")
+	errManyRedirects = errors.New("too many redirects")
+)
+
 // marked wraps every failure to read in ErrUnreachable, to tell it from a file
-// that arrived and was wrong.
-type marked struct{ from dataset.Fetcher }
+// that arrived and was wrong. message says what failed.
+type marked struct {
+	from    dataset.Fetcher
+	message func(error) string
+}
 
 func (m marked) Fetch(ctx context.Context, path string) (io.ReadCloser, error) {
 	body, err := m.from.Fetch(ctx, path)
 	if err != nil {
-		return nil, unreachable(err)
+		return nil, m.unreachable(err)
 	}
-	return markedBody{body}, nil
+	return markedBody{body, m}, nil
 }
 
-type markedBody struct{ io.ReadCloser }
+type markedBody struct {
+	io.ReadCloser
+	m marked
+}
 
 func (b markedBody) Read(p []byte) (int, error) {
 	n, err := b.ReadCloser.Read(p)
 	if err != nil && err != io.EOF {
-		err = unreachable(err)
+		err = b.m.unreachable(readError{err})
 	}
 	return n, err
 }
 
-func unreachable(err error) error {
-	return fmt.Errorf("%w: %w", ErrUnreachable, trimmed{err})
+func (m marked) unreachable(err error) error {
+	return fmt.Errorf("%w: %w", ErrUnreachable, described{err, m.message(err)})
 }
 
-// trimmed drops the package's prefix from a message, since ours precedes it.
-type trimmed struct{ error }
+// described is an error with another message.
+type described struct {
+	error
+	message string
+}
 
-func (t trimmed) Error() string { return strings.TrimPrefix(t.error.Error(), "dataset: ") }
-func (t trimmed) Unwrap() error { return t.error }
+func (d described) Error() string { return d.message }
+func (d described) Unwrap() error { return d.error }
+
+// readError is a failure in the middle of a file.
+type readError struct{ error }
+
+func (r readError) Unwrap() error { return r.error }
+
+// trimmed drops the package's prefix from a message, since ours precedes it.
+func trimmed(err error) string { return strings.TrimPrefix(err.Error(), "dataset: ") }
+
+// httpMessage describes a failed request in our own words. The errors of net/http
+// quote the server: a bad status line, a header, the address of a redirect. No
+// signature covers those, and the message ends up in an agent's context.
+func httpMessage(err error) string {
+	var request *url.Error
+	var read readError
+	if !errors.As(err, &request) && !errors.As(err, &read) {
+		return trimmed(err) // made by package dataset, such as an HTTP status
+	}
+	var network net.Error
+	var dns *net.DNSError
+	var op *net.OpError
+	var cert *tls.CertificateVerificationError
+	switch {
+	case errors.Is(err, errPlainRedirect):
+		return errPlainRedirect.Error()
+	case errors.Is(err, errManyRedirects):
+		return errManyRedirects.Error()
+	case errors.Is(err, context.Canceled):
+		return "interrupted"
+	case errors.As(err, &network) && network.Timeout():
+		return "it did not answer in time"
+	case errors.As(err, &dns):
+		return "its host name can't be resolved"
+	case errors.As(err, &cert):
+		return "its TLS certificate is not valid"
+	case errors.As(err, &op) && op.Op == "dial":
+		return "it can't be connected to"
+	case errors.As(err, &op), errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
+		return "the connection broke"
+	}
+	return "its answer is not valid HTTP"
+}

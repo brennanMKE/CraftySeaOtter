@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
+	"github.com/brennanMKE/CraftySeaOtter/dataset"
 	"github.com/brennanMKE/CraftySeaOtter/internal/home"
 )
 
@@ -115,7 +116,7 @@ type builder struct {
 
 func (b *builder) load(ctx context.Context) error {
 	b.cards, b.signals = map[string]*entry{}, map[string]*Signals{}
-	datasets, err := datasetIDs(filepath.Join(b.home, "datasets"))
+	datasets, err := dataset.Installed(b.home)
 	if err != nil {
 		return err
 	}
@@ -129,7 +130,7 @@ func (b *builder) load(ctx context.Context) error {
 	refused := map[string]entry{}
 	b.refused = refused
 	for _, ds := range datasets {
-		dir := filepath.Join(b.home, "datasets", filepath.FromSlash(ds))
+		dir := dataset.Path(b.home, ds)
 		warn := func(format string, args ...any) {
 			b.report.Warnings = append(b.report.Warnings, fmt.Sprintf(format, args...))
 		}
@@ -282,14 +283,13 @@ func fingerprint(dir string) (string, error) {
 		h.Write(data)
 		return nil
 	}
-	root := filepath.Join(dir, "datasets")
-	datasets, err := datasetIDs(root)
+	datasets, err := dataset.Installed(dir)
 	if err != nil {
 		return "", err
 	}
 	for _, ds := range datasets {
 		for _, name := range []string{"index.jsonl", "signals.jsonl", "keywords.yaml", "modules.yaml", "blueprints.yaml"} {
-			if err := add(filepath.Join(root, filepath.FromSlash(ds), name)); err != nil {
+			if err := add(filepath.Join(dataset.Path(dir, ds), name)); err != nil {
 				return "", err
 			}
 		}
@@ -595,30 +595,6 @@ func (in *inserter) json(v any) string {
 		in.err = err
 	}
 	return string(b)
-}
-
-// datasetIDs finds the synced datasets: every directory with an index.jsonl. A
-// company's dataset id has a slash (acme/platform), so it is a level deeper.
-func datasetIDs(root string) ([]string, error) {
-	var ids []string
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			if path == root && errors.Is(err, fs.ErrNotExist) {
-				return nil
-			}
-			return err
-		}
-		if d.IsDir() || d.Name() != "index.jsonl" {
-			return nil
-		}
-		rel, err := filepath.Rel(root, filepath.Dir(path))
-		if err == nil && rel != "." {
-			ids = append(ids, filepath.ToSlash(rel))
-		}
-		return err
-	})
-	slices.Sort(ids)
-	return ids, err
 }
 
 func eachLine(path string, f func(n int, line []byte) error) error {

@@ -13,6 +13,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -21,6 +22,7 @@ import (
 //
 //	cards/<sha256>.json      shared by all datasets
 //	datasets/<id>/           manifest.json, index.jsonl, signals.jsonl, ...
+//	datasets/<company>+<name>/   the same for a company's <company>/<name>
 //	datasets/<id>/base.tar.zst   the verified base, kept so that a later delta
 //	                             applies to it without another download
 //	tmp/                     work in progress; safe to delete between syncs
@@ -28,6 +30,39 @@ const (
 	manifestFile = "manifest.json"
 	baseFile     = "base.tar.zst"
 )
+
+// folder is the name of a dataset's directory. It is one level deep for every id,
+// so that replacing the public dataset acme can't touch the company's acme/platform.
+// An id can't hold a plus sign.
+func folder(id string) string { return strings.Replace(id, "/", "+", 1) }
+
+// Path returns the directory of an installed dataset. id must be valid.
+func Path(root, id string) string { return filepath.Join(root, "datasets", folder(id)) }
+
+// Installed lists the ids of the datasets that have been synced to root, sorted.
+func Installed(root string) ([]string, error) {
+	dirs, err := os.ReadDir(filepath.Join(root, "datasets"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	var ids []string
+	for _, d := range dirs {
+		id := strings.Replace(d.Name(), "+", "/", 1)
+		if checkID(id) != nil {
+			continue // nothing that Sync made
+		}
+		if _, err := os.Stat(filepath.Join(Path(root, id), IndexFile)); errors.Is(err, fs.ErrNotExist) {
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return ids, nil
+}
 
 // SyncOptions says what to sync and from where.
 type SyncOptions struct {
@@ -70,7 +105,7 @@ func Sync(ctx context.Context, o SyncOptions) (*SyncResult, error) {
 	if err := recoverSwap(o.Root, o.Dataset); err != nil {
 		return nil, err
 	}
-	dir := filepath.Join(o.Root, "datasets", o.Dataset)
+	dir := Path(o.Root, o.Dataset)
 
 	// The installed manifest counts only if a key trusted today signed it.
 	// Otherwise a revoked key's serial could block every later manifest.
@@ -351,7 +386,7 @@ func installCards(ctx context.Context, root, stage string, cards map[string][]by
 // exchange two directories it is one atomic step. Elsewhere it is two renames,
 // and recoverSwap undoes the first if the second never happened.
 func swap(root, id, next string) error {
-	dir := filepath.Join(root, "datasets", id)
+	dir := Path(root, id)
 	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
 		return err
 	}
@@ -364,10 +399,10 @@ func swap(root, id, next string) error {
 	return swapByRename(root, id, next)
 }
 
-func oldDir(root, id string) string { return filepath.Join(root, "tmp", "old-"+id) }
+func oldDir(root, id string) string { return filepath.Join(root, "tmp", "old-"+folder(id)) }
 
 func swapByRename(root, id, next string) error {
-	dir, old := filepath.Join(root, "datasets", id), oldDir(root, id)
+	dir, old := Path(root, id), oldDir(root, id)
 	if err := os.RemoveAll(old); err != nil {
 		return err
 	}
@@ -382,7 +417,7 @@ func swapByRename(root, id, next string) error {
 }
 
 func recoverSwap(root, id string) error {
-	dir, old := filepath.Join(root, "datasets", id), oldDir(root, id)
+	dir, old := Path(root, id), oldDir(root, id)
 	if _, err := os.Lstat(old); err != nil {
 		return nil
 	}
@@ -420,7 +455,7 @@ func Status(root, dataset string, now time.Time) (*State, error) {
 	if err := recoverSwap(root, dataset); err != nil {
 		return nil, err
 	}
-	raw, err := os.ReadFile(filepath.Join(root, "datasets", dataset, manifestFile))
+	raw, err := os.ReadFile(filepath.Join(Path(root, dataset), manifestFile))
 	if err != nil {
 		return nil, err
 	}

@@ -73,7 +73,8 @@ const (
 // Select builds the dataset's current content from every card in the registry
 // and the files to ship with them, by name. Signals may cover any packages;
 // only those in the dataset are kept. A private card that matches a public
-// dataset is an error, so a mistake can't publish it.
+// dataset is an error, so a mistake can't publish it. So is a card in a company's
+// dataset that isn't the company's: clients refuse it (spec section 16.6).
 func (d *Definition) Select(cards []*card.Card, files map[string][]byte) (*Snapshot, error) {
 	if err := d.Validate(); err != nil {
 		return nil, err
@@ -118,6 +119,9 @@ func (d *Definition) Select(cards []*card.Card, files map[string][]byte) (*Snaps
 		}
 		if (id.Company != "" || c.Upstream != "") && d.Visibility != Private {
 			return nil, fmt.Errorf("dataset: private card %s matches public dataset %s", c.PackageID, d.ID)
+		}
+		if company, _, _ := ParseID(d.ID); id.Company != company {
+			return nil, fmt.Errorf("dataset: card %s matches dataset %s, which may hold only ids that start with %s:", c.PackageID, d.ID, company)
 		}
 		b, err := c.Canonical()
 		if err != nil {

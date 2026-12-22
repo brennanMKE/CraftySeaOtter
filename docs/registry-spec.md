@@ -553,7 +553,9 @@ base_schedule: { week_of_month: 2, weekday: tue }
 visibility: public
 ```
 
-Datasets are views. A card appears in every dataset whose query matches it. Built-in cards match the same queries: `swift-macos` contains CryptoKit and Foundation, `go-linux` contains the Go standard library and the Linux system libraries with Go bindings in common use. Company-internal datasets use the same format with `visibility: private` and can include private cards.
+A public dataset's id is a plain name. A company's is `<company>/<name>`, such as `acme/platform`: both parts are lowercase slugs, the visibility is `private`, and the dataset holds only cards whose id starts with `acme:`.
+
+Datasets are views. A card appears in every dataset whose query matches it. Built-in cards match the same queries: `swift-macos` contains CryptoKit and Foundation, `go-linux` contains the Go standard library and the Linux system libraries with Go bindings in common use. Company-internal datasets use the same format with `visibility: private` and hold the company's private cards.
 
 ### 7.2 Base build (monthly, staggered)
 
@@ -651,6 +653,7 @@ Single static Go binary named `otto`. Agents use it through a skill. No network 
   config.yaml              # subscribed datasets, sources and priorities (section 16.8)
   keys/                    # trusted signing keys per registry
   datasets/<id>/manifest.json
+  datasets/<company>+<name>/  # a company's dataset, <company>/<name>
   state.json               # highest accepted manifest serial per dataset
   cards/<sha256>.json      # shared across datasets
   overlay/<package_id>.json

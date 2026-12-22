@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
+	"github.com/brennanMKE/CraftySeaOtter/dataset"
 )
 
 //go:embed testdata/*.yaml
@@ -27,7 +28,7 @@ type Dataset struct {
 // hashes of its cards by package id.
 func Write(t testing.TB, home, id string, ds Dataset) map[string]string {
 	t.Helper()
-	dir := filepath.Join(home, "datasets", filepath.FromSlash(id))
+	dir := dataset.Path(home, id)
 	cards := filepath.Join(home, "cards")
 	for _, d := range []string{dir, cards} {
 		if err := os.MkdirAll(d, 0o755); err != nil {

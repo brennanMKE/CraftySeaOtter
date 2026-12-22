@@ -35,6 +35,8 @@ visibility: public
 		{"week_of_month: 2", "week_of_month: 5"},
 		{"weekday: tue", "weekday: tuesday"},
 		{"visibility: public\n", ""},
+		{"visibility: public", "visibility: private"}, // needs a company's id
+		{"id: swift-macos", "id: acme/swift-macos"},   // and the other way round
 		{"visibility: public\n", "visibility: public\n---\nid: x\n"},
 	} {
 		if _, err := ParseDefinition([]byte(strings.Replace(spec, r[0], r[1], 1))); err == nil {
@@ -87,9 +89,19 @@ func TestSelect(t *testing.T) {
 	if _, err := d.Select([]*card.Card{private}, nil); err == nil || !strings.Contains(err.Error(), "private card") {
 		t.Errorf("a private card in a public dataset: %v", err)
 	}
-	d.Visibility = Private
+	d.ID, d.Visibility = "acme/platform", Private
 	if _, err := d.Select([]*card.Card{private}, nil); err != nil {
 		t.Error(err)
+	}
+	for _, id := range []string{"beta/platform", "acme-2/platform"} {
+		d.ID = id
+		if _, err := d.Select([]*card.Card{private}, nil); err == nil || !strings.Contains(err.Error(), "may hold only ids") {
+			t.Errorf("a card of acme in %s: %v", id, err)
+		}
+	}
+	d.ID = "acme/platform"
+	if _, err := d.Select([]*card.Card{private, pkg("a", "x")}, nil); err == nil || !strings.Contains(err.Error(), "may hold only ids") {
+		t.Errorf("a public card in a company's dataset: %v", err)
 	}
 
 	for name, f := range map[string]func() (*Snapshot, error){
@@ -328,7 +340,7 @@ func TestManifest(t *testing.T) {
 		"traversal":     func(m *Manifest) { m.Base.Path = "../x" },
 		"absolute path": func(m *Manifest) { m.Base.Path = "/x" },
 		"url":           func(m *Manifest) { m.Base.Path = "https://example.com/x" },
-		"dataset":       func(m *Manifest) { m.Dataset = "a/b" },
+		"dataset":       func(m *Manifest) { m.Dataset = "a/b/c" },
 		"base id":       func(m *Manifest) { m.Base.ID = ".." },
 		"hash":          func(m *Manifest) { m.Base.SHA256 = "x" },
 		"size":          func(m *Manifest) { m.Base.Bytes = maxArchive + 1 },

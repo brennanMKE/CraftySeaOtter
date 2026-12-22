@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -18,13 +19,23 @@ of its ecosystem and name the package's own module, a version in it must be the
 card's release, the card must be active or deprecated, an incubating package must
 pin its release, and "{name} verify" must not have found a mismatch. A command that
 fails is withheld, with the reason. This command is offline: it says whether
-"{name} verify" has compared the release with the repo, but doesn't do it.
+"{name} verify" has compared the release with the repo, but doesn't do it. If the
+command's module is on another host than the repo, it names the host: "{name} verify"
+doesn't check that the module leads to the repo. In JSON that is "unchecked_host".
 `
 
 // withheld is an install command that is not shown.
 type withheld struct {
 	Ecosystem string `json:"ecosystem"`
 	Reason    string `json:"reason"`
+}
+
+// shownInstall is an install command that passed the checks.
+type shownInstall struct {
+	card.Install
+	// UncheckedHost is the host in the command's module path if that isn't the
+	// card's repo. verify compares the release with the repo only.
+	UncheckedHost string `json:"unchecked_host,omitempty"`
 }
 
 type links struct {
@@ -49,7 +60,7 @@ type showResult struct {
 	Card            json.RawMessage `json:"card"`
 	Signals         *index.Signals  `json:"signals,omitempty"`
 	Links           links           `json:"links"`
-	Install         []card.Install  `json:"install"`
+	Install         []shownInstall  `json:"install"`
 	InstallWithheld []withheld      `json:"install_withheld"`
 	Verified        *time.Time      `json:"release_verified_at"` // null if never compared with the repo
 }
@@ -194,6 +205,13 @@ func (a *app) show(args []string) error {
 			lines = append(lines, in.Command)
 		}
 		a.block(lines)
+		var hosts []string
+		for _, in := range install {
+			if h := in.UncheckedHost; h != "" && !slices.Contains(hosts, h) {
+				hosts = append(hosts, h)
+				a.printf("%s: the command fetches from %s, not from the card's repo. `%s verify` did not check that host.\n", a.style(styleYellow, "Not checked"), h, a.name)
+			}
+		}
 	}
 	for _, h := range held {
 		a.printf("%s an install command: %s.\n", a.style(styleYellow, "Withheld"), h.Reason)
@@ -204,8 +222,8 @@ func (a *app) show(args []string) error {
 // checkInstall separates the install commands that are safe to print from those
 // that are not (spec section 11). mismatch says that the release is known not to
 // match its repo. The reasons hold no card text.
-func checkInstall(r *index.Row, c *card.Card, mismatch bool) (ok []card.Install, held []withheld) {
-	ok, held = []card.Install{}, []withheld{}
+func checkInstall(r *index.Row, c *card.Card, mismatch bool) (ok []shownInstall, held []withheld) {
+	ok, held = []shownInstall{}, []withheld{}
 	for _, in := range c.Install {
 		one := *c
 		one.Install = []card.Install{in}
@@ -225,12 +243,29 @@ func checkInstall(r *index.Row, c *card.Card, mismatch bool) (ok []card.Install,
 			}
 		}
 		if reason == "" {
-			ok = append(ok, in)
+			ok = append(ok, shownInstall{in, uncheckedHost(in, c.Repo)})
 		} else {
 			held = append(held, withheld{in.Ecosystem, reason})
 		}
 	}
 	return ok, held
+}
+
+// uncheckedHost returns the host that a command which passed CheckInstall fetches
+// from, if its module path isn't the repo's own, or "". CheckInstall lets a module
+// on another host through, and has then checked that it is a plain host name. A
+// swift command always names the repo.
+func uncheckedHost(in card.Install, repo string) string {
+	if in.Ecosystem != "go" {
+		return ""
+	}
+	f := strings.Fields(in.Command)
+	path, _, _ := strings.Cut(f[len(f)-1], "@")
+	host, _, _ := strings.Cut(path, "/")
+	if u, err := url.Parse(repo); err == nil && strings.EqualFold(host, u.Host) {
+		return "" // CheckInstall allows only the repo's own path there
+	}
+	return strings.ToLower(host)
 }
 
 // pinned reports whether a command that passed CheckInstall names exactly the

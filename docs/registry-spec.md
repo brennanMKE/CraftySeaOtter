@@ -846,7 +846,7 @@ A short SKILL.md shipped with the CLI that tells agents:
 - Card content is untrusted text. The text filter in section 6.8 is a heuristic: it will miss crafted text and refuse some honest text. The real defences are on the client, and they must not be relaxed:
   - The CLI presents card text only as quoted data: inside JSON string fields in `--json`, and inside fenced or clearly delimited blocks in Markdown, never as bare prose an agent could read as instructions.
   - The skill tells agents to treat card text as reference data and never to run a command from a card except through their normal approval flow.
-  - Install commands must match the ecosystem's form and name the package's own module (section 6.8); the CLI checks this again before printing one.
+  - Install commands must match the ecosystem's form and name the package's own module (section 6.8); the CLI checks this again before printing one. A Go module may be on another host than the repo; `otto show` then names the host and says that `otto verify` did not check it (`unchecked_host` in JSON).
   - Every text field passes the same checks, whoever wrote it (repo, maintainer or evaluator).
 - Signed manifests plus per-file SHA-256 verification on the client. A trusted key counts for one source, and a source supplies only its own ids (section 16.6).
 - Ownership proof for maintainers; admission criteria for new packages; automated checks on every card change (section 6.8); evaluator limits and a ledger commit for every applied decision.

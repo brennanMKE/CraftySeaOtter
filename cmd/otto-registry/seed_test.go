@@ -220,6 +220,18 @@ func TestLedgerGuidance(t *testing.T) {
 	}
 }
 
+// A seed chosen for a module in a subdirectory gets no command for the root module.
+func TestSeedSubmodule(t *testing.T) {
+	env, ledger := fakeGitHub(t, recorded(t, "zap.json")), t.TempDir()
+	seeds := strings.Replace(testSeeds, "package: go.uber.org/zap, keywords", "package: go.uber.org/zap/exp, keywords", 1)
+	writeFiles(t, ledger, map[string]string{"vocab/keywords.yaml": testVocab, "seeds/go.yaml": seeds})
+	_, out, _ := exe(t, env, "seed", "--ledger", ledger, "--cache", t.TempDir(), "--only", "uber-go/zap")
+	c, err := readCard(filepath.Join(ledger, "cards/uber-go/zap.json"))
+	if err != nil || len(c.Install) != 0 || !strings.Contains(out, "is a module of its own") {
+		t.Errorf("%v, %+v\n%s", err, c, out)
+	}
+}
+
 func TestSeedCriteria(t *testing.T) {
 	seeds := strings.Replace(testSeeds, "repo_id: 1,", "repo_id: 1448589898,", 1)
 	for want, fields := range map[string]map[string]any{

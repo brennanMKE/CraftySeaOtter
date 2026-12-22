@@ -12,7 +12,7 @@ keywords:
   - { keyword: oauth, parent: auth, meaning: "Getting and refreshing access tokens for another service", synonyms: [oauth2, social-login] }
   - { keyword: oidc, parent: auth, meaning: "Sign-in through an OpenID Connect provider", synonyms: [openid, openid-connect, sso] }
   - { keyword: saml, parent: auth, meaning: "Sign-in through a SAML identity provider", synonyms: [saml2] }
-  - { keyword: jwt, parent: auth, meaning: "Creating and verifying JSON Web Tokens and related key sets", synonyms: [jose, jwk, json-web-token] }
+  - { keyword: jwt, parent: auth, meaning: "Creating and verifying JSON Web Tokens and related key sets", synonyms: [jose, jwk, json-web-token, json-web-tokens] }
   - { keyword: sessions, parent: auth, meaning: "Remembering a signed-in person between requests", synonyms: [cookies, session-store] }
   - { keyword: passwords, parent: auth, meaning: "Password sign-in, hashing and reset", synonyms: [password-hashing, bcrypt, argon2] }
   - { keyword: mfa, parent: auth, meaning: "A second proof of identity, such as a one-time code", synonyms: [2fa, totp, otp] }
@@ -22,26 +22,26 @@ keywords:
 
   # storage
   - { keyword: storage, meaning: "Keeping files and other large blobs", synonyms: [blobs, assets] }
-  - { keyword: object-storage, parent: storage, meaning: "Files in a bucket service with an S3-like API", synonyms: [s3, buckets, blob-storage] }
+  - { keyword: object-storage, parent: storage, meaning: "Files in a bucket service with an S3-like API", synonyms: [s3, buckets, blob-storage, s3-client] }
   - { keyword: files, parent: storage, meaning: "Reading, writing and moving files on a file system", synonyms: [filesystem, file-system] }
   - { keyword: uploads, parent: storage, meaning: "Receiving large files, with resume after a break", synonyms: [resumable-upload, file-upload] }
   - { keyword: remote-files, parent: storage, meaning: "Files on another machine over SFTP or similar", synonyms: [sftp, ftp] }
-  - { keyword: compression, parent: storage, meaning: "Making data smaller, and packing files into archives", synonyms: [zip, gzip, zstd, archives] }
-  - { keyword: file-watching, parent: storage, meaning: "Being told when a file or folder changes", synonyms: [file-events, inotify] }
+  - { keyword: compression, parent: storage, meaning: "Making data smaller, and packing files into archives", synonyms: [zip, gzip, zstd, archives, unzip, decompress, decompression, archive, tar, tarball, brotli] }
+  - { keyword: file-watching, parent: storage, meaning: "Being told when a file or folder changes", synonyms: [file-events, inotify, file-watcher, fswatch] }
 
   # networking
   - { keyword: networking, meaning: "Sending and receiving data over a network", synonyms: [network, net, http] }
   - { keyword: http-client, parent: networking, meaning: "Making HTTP requests", synonyms: [http-requests, rest-client] }
   - { keyword: http-server, parent: networking, meaning: "Answering HTTP requests", synonyms: [web-server, web-framework] }
-  - { keyword: routing, parent: networking, meaning: "Matching a request path to the code that handles it", synonyms: [router, url-routing] }
-  - { keyword: websockets, parent: networking, meaning: "A two-way connection that stays open", synonyms: [websocket, realtime] }
+  - { keyword: routing, parent: networking, meaning: "Matching a request path to the code that handles it", synonyms: [router, url-routing, http-router] }
+  - { keyword: websockets, parent: networking, meaning: "A two-way connection that stays open", synonyms: [websocket, realtime, web-sockets] }
   - { keyword: rpc, parent: networking, meaning: "Calling typed operations on another process", synonyms: [grpc, remote-procedure-call, ipc] }
   - { keyword: graphql, parent: networking, meaning: "GraphQL clients and servers", synonyms: [gql] }
   - { keyword: openapi, parent: networking, meaning: "Describing an HTTP API and generating code from it", synonyms: [swagger, api-description] }
-  - { keyword: api-client, parent: networking, meaning: "A client for one named third-party service", synonyms: [sdk, integration] }
+  - { keyword: api-client, parent: networking, meaning: "A client for one named third-party service", synonyms: [sdk] }
   - { keyword: sockets, parent: networking, meaning: "TCP, UDP and QUIC connections below HTTP", synonyms: [tcp, udp, quic] }
   - { keyword: dns, parent: networking, meaning: "Looking up and serving domain names", synonyms: [name-resolution] }
-  - { keyword: resilience, parent: networking, meaning: "Retries, timeouts, backoff and circuit breakers for calls that fail", synonyms: [retry, backoff, circuit-breaker] }
+  - { keyword: resilience, parent: networking, meaning: "Retries, timeouts, backoff and circuit breakers for calls that fail", synonyms: [retry, backoff, circuit-breaker, retries, retrying, retry-policy] }
   - { keyword: mcp, parent: networking, meaning: "Model Context Protocol clients and servers", synonyms: [model-context-protocol] }
   - { keyword: llm-client, parent: networking, meaning: "Calling a language model, hosted or local", synonyms: [llm, language-model] }
 
@@ -62,7 +62,7 @@ keywords:
   - { keyword: notifications, meaning: "Telling a person that something happened", synonyms: [alerts, messaging] }
   - { keyword: push, parent: notifications, meaning: "Push messages to phones and computers", synonyms: [push-notifications, apns, fcm] }
   - { keyword: web-push, parent: notifications, meaning: "Push messages to a web browser", synonyms: [browser-push] }
-  - { keyword: email, parent: notifications, meaning: "Composing and sending email", synonyms: [mail, smtp] }
+  - { keyword: email, parent: notifications, meaning: "Composing and sending email", synonyms: [mail, smtp, e-mail, sending-email] }
   - { keyword: sms, parent: notifications, meaning: "Text messages to a phone number", synonyms: [text-message] }
   - { keyword: chat-messages, parent: notifications, meaning: "Posting to chat services and answering there", synonyms: [slack, telegram, chatbot] }
   - { keyword: local-notifications, parent: notifications, meaning: "Notices a program shows on the computer or phone it runs on", synonyms: [desktop-notifications, toast] }
@@ -70,8 +70,8 @@ keywords:
   # queue
   - { keyword: queue, meaning: "Doing work later or elsewhere, and not losing it", synonyms: [queues, job-queue] }
   - { keyword: background-jobs, parent: queue, meaning: "Durable jobs with retries, run outside the request", synonyms: [jobs, workers, task-queue] }
-  - { keyword: scheduling, parent: queue, meaning: "Running work at set times", synonyms: [cron, timers, scheduler] }
-  - { keyword: message-broker, parent: queue, meaning: "Passing messages between programs through a server", synonyms: [rabbitmq, amqp, nats, pubsub] }
+  - { keyword: scheduling, parent: queue, meaning: "Running work at set times", synonyms: [cron, timers, scheduler, cronjob, cron-jobs, cron-job] }
+  - { keyword: message-broker, parent: queue, meaning: "Passing messages between programs through a server", synonyms: [rabbitmq, amqp, nats, pubsub, pub-sub, publish-subscribe] }
   - { keyword: event-streaming, parent: queue, meaning: "Ordered logs of events that several readers replay", synonyms: [kafka, event-log] }
   - { keyword: mqtt, parent: queue, meaning: "Lightweight messages to and from devices", synonyms: [iot-messaging] }
   - { keyword: workflows, parent: queue, meaning: "Long multi-step work that survives restarts", synonyms: [durable-execution, sagas] }
@@ -80,9 +80,9 @@ keywords:
 
   # config
   - { keyword: config, meaning: "Settings and secrets a program reads when it starts or while it runs", synonyms: [configuration] }
-  - { keyword: environment, parent: config, meaning: "Settings from environment variables and .env files", synonyms: [env, dotenv] }
+  - { keyword: environment, parent: config, meaning: "Settings from environment variables and .env files", synonyms: [env, dotenv, env-vars, environment-variables] }
   - { keyword: config-files, parent: config, meaning: "Reading and merging settings files", synonyms: [settings-files, ini] }
-  - { keyword: yaml, parent: config, meaning: "Reading and writing YAML", synonyms: [yml] }
+  - { keyword: yaml, parent: config, meaning: "Reading and writing YAML", synonyms: [yml, yaml-parser] }
   - { keyword: toml, parent: config, meaning: "Reading and writing TOML", synonyms: [toml-parser] }
   - { keyword: preferences, parent: config, meaning: "Choices a person makes in the app, kept on the device", synonyms: [settings, user-defaults] }
   - { keyword: secrets, parent: config, meaning: "Keeping passwords, tokens and keys in protected storage", synonyms: [keychain, keyring, credentials] }
@@ -100,17 +100,17 @@ keywords:
   - { keyword: diagnostics, parent: logging, meaning: "Profiling a program, and inspecting its state or its binary", synonyms: [profiling, debugging, pprof] }
 
   # payments
-  - { keyword: payments, meaning: "Charging people and knowing what they paid for", synonyms: [billing] }
-  - { keyword: checkout, parent: payments, meaning: "Taking a card or wallet payment through a provider", synonyms: [card-payments, stripe, wallet] }
+  - { keyword: payments, meaning: "Charging people and knowing what they paid for", synonyms: [billing, pay, paying] }
+  - { keyword: checkout, parent: payments, meaning: "Taking a card or wallet payment through a provider", synonyms: [card-payments, stripe, wallet, credit, credit-card, credit-cards] }
   - { keyword: subscriptions, parent: payments, meaning: "Repeating charges and what they give access to", synonyms: [recurring-billing, entitlements] }
   - { keyword: in-app-purchase, parent: payments, meaning: "Selling through an app store and checking receipts", synonyms: [iap, app-store-receipts] }
   - { keyword: money, parent: payments, meaning: "Exact decimal amounts, currencies and rounding", synonyms: [currency, decimal] }
 
   # search
-  - { keyword: search, meaning: "Finding records by words or by meaning", synonyms: [find, search-index] }
+  - { keyword: search, meaning: "Finding records by words or by meaning", synonyms: [search-index] }
   - { keyword: full-text, parent: search, meaning: "Searching the words inside documents, ranked", synonyms: [full-text-search, bm25] }
   - { keyword: hosted-search, parent: search, meaning: "Clients for a separate search server or service", synonyms: [elasticsearch, search-server] }
-  - { keyword: fuzzy-matching, parent: search, meaning: "Matching text in spite of typos", synonyms: [fuzzy, edit-distance] }
+  - { keyword: fuzzy-matching, parent: search, meaning: "Matching text in spite of typos", synonyms: [fuzzy, edit-distance, levenshtein, fuzzy-search] }
   - { keyword: vector-search, parent: search, meaning: "Finding items with similar embeddings", synonyms: [embeddings, semantic-search, similarity-search] }
 
   # ui
@@ -119,7 +119,7 @@ keywords:
   - { keyword: mobile-ui, parent: ui, meaning: "Screens and controls on phones and tablets", synonyms: [touch-ui] }
   - { keyword: web-ui, parent: ui, meaning: "Pages and components shown in a browser", synonyms: [web-components, html-components] }
   - { keyword: components, parent: ui, meaning: "Ready-made controls such as lists, sheets and pickers", synonyms: [widgets, controls] }
-  - { keyword: layout, parent: ui, meaning: "Placing things on a screen and adapting to its size", synonyms: [auto-layout, constraints] }
+  - { keyword: layout, parent: ui, meaning: "Placing things on a screen and adapting to its size", synonyms: [auto-layout, autolayout, constraints] }
   - { keyword: navigation, parent: ui, meaning: "Moving between screens", synonyms: [deep-links] }
   - { keyword: state-management, parent: ui, meaning: "Keeping what is on screen in step with the data behind it", synonyms: [app-state, unidirectional-data-flow] }
   - { keyword: images, parent: ui, meaning: "Loading, caching and showing pictures", synonyms: [image-loading, image-cache] }
@@ -127,12 +127,12 @@ keywords:
   - { keyword: charts, parent: ui, meaning: "Drawing data as charts", synonyms: [graphs, plots] }
   - { keyword: graphics, parent: ui, meaning: "Drawing in two or three dimensions, including games", synonyms: [canvas, game-engine] }
   - { keyword: keyboard, parent: ui, meaning: "Shortcuts, hot keys and on-screen keyboards", synonyms: [hotkeys, keyboard-shortcuts] }
-  - { keyword: localization, parent: ui, meaning: "Text, dates and numbers in a person's language", synonyms: [i18n, l10n, translation] }
+  - { keyword: localization, parent: ui, meaning: "Text, dates and numbers in a person's language", synonyms: [i18n, l10n, translation, localisation, internationalization, internationalisation] }
   - { keyword: accessibility, parent: ui, meaning: "Making screens work with assistive technology", synonyms: [a11y, screen-reader] }
 
   # cli
-  - { keyword: cli, meaning: "A program people and scripts run from a terminal", synonyms: [command-line, terminal] }
-  - { keyword: arguments, parent: cli, meaning: "Parsing commands, flags and help text", synonyms: [flags, argument-parser] }
+  - { keyword: cli, meaning: "A program people and scripts run from a terminal", synonyms: [command-line, terminal, command, commands, console-app] }
+  - { keyword: arguments, parent: cli, meaning: "Parsing commands, flags and help text", synonyms: [flags, argument-parser, args, argv, subcommand, subcommands, argument-parsing, command-line-parser, command-line-flags] }
   - { keyword: terminal-ui, parent: cli, meaning: "Full-screen interactive programs in a terminal", synonyms: [tui] }
   - { keyword: terminal-styling, parent: cli, meaning: "Color, borders and tables in terminal output", synonyms: [ansi-colors, terminal-tables] }
   - { keyword: prompts, parent: cli, meaning: "Asking a person questions in a terminal", synonyms: [terminal-forms] }
@@ -146,7 +146,7 @@ keywords:
   - { keyword: encoding, parent: content, meaning: "Writing bytes as text and back, such as base64, hex and MIME", synonyms: [base64, hex, mime] }
   - { keyword: source-code, parent: content, meaning: "Parsing, analysing, generating and formatting program source", synonyms: [codegen, code-generation, ast] }
   - { keyword: markdown, parent: content, meaning: "Reading Markdown and turning it into other formats", synonyms: [commonmark] }
-  - { keyword: html, parent: content, meaning: "Reading, cleaning and changing HTML", synonyms: [html-parser, scraping] }
+  - { keyword: html, parent: content, meaning: "Reading, cleaning and changing HTML", synonyms: [html-parser, scraping, scrape, scraper, web-scraping, web-scraper] }
   - { keyword: templates, parent: content, meaning: "Filling a text or page template with data", synonyms: [templating, template-engine] }
   - { keyword: site-generator, parent: content, meaning: "Building a folder of finished web pages from source files", synonyms: [static-site, ssg] }
   - { keyword: json, parent: content, meaning: "Reading, querying and writing JSON", synonyms: [json-parser] }
@@ -163,13 +163,13 @@ keywords:
   - { keyword: crypto, meaning: "Protecting data and proving where it came from", synonyms: [cryptography] }
   - { keyword: hashing, parent: crypto, meaning: "Fixed-size fingerprints of data", synonyms: [sha256, digest, checksum] }
   - { keyword: signing, parent: crypto, meaning: "Making and checking signatures and authentication codes", synonyms: [signatures, ed25519, hmac] }
-  - { keyword: encryption, parent: crypto, meaning: "Making data unreadable without a key", synonyms: [aes, cipher, pgp] }
+  - { keyword: encryption, parent: crypto, meaning: "Making data unreadable without a key", synonyms: [aes, cipher, pgp, decrypt, decryption] }
   - { keyword: certificates, parent: crypto, meaning: "Creating, checking and renewing X.509 certificates", synonyms: [x509, acme, pki] }
   - { keyword: tls, parent: crypto, meaning: "Encrypted connections and checks on who answers them", synonyms: [ssl, certificate-pinning] }
   - { keyword: hardware-keys, parent: crypto, meaning: "Keys that never leave a chip or token", synonyms: [hsm, pkcs11, secure-enclave] }
 
   # testing
-  - { keyword: testing, meaning: "Checking automatically that each part does its job", synonyms: [tests, unit-testing] }
+  - { keyword: testing, meaning: "Checking automatically that each part does its job", synonyms: [tests, unit-testing, unit-test, unit-tests] }
   - { keyword: assertions, parent: testing, meaning: "Comparing results with what a test expects", synonyms: [matchers, test-comparison] }
   - { keyword: mocks, parent: testing, meaning: "Stand-ins for a module, written or generated", synonyms: [stubs, fakes, test-doubles] }
   - { keyword: http-stubs, parent: testing, meaning: "Canned answers to HTTP requests in tests", synonyms: [http-mocking] }
@@ -177,18 +177,18 @@ keywords:
   - { keyword: browser-testing, parent: testing, meaning: "Driving a real browser from a test", synonyms: [end-to-end-testing, headless-browser] }
   - { keyword: ui-testing, parent: testing, meaning: "Driving or inspecting app screens from a test", synonyms: [ui-automation] }
   - { keyword: test-services, parent: testing, meaning: "Real or in-memory databases and servers for a test run", synonyms: [test-containers, testcontainers] }
-  - { keyword: test-data, parent: testing, meaning: "Made-up but realistic data for tests", synonyms: [fixtures, fake-data] }
+  - { keyword: test-data, parent: testing, meaning: "Made-up but realistic data for tests", synonyms: [fixtures, fake-data, faker] }
 
   # updates
   - { keyword: updates, meaning: "Getting a new version onto machines that have an old one", synonyms: [software-updates] }
-  - { keyword: self-update, parent: updates, meaning: "A program that replaces itself with a newer version", synonyms: [auto-update, app-updater] }
+  - { keyword: self-update, parent: updates, meaning: "A program that replaces itself with a newer version", synonyms: [auto-update, app-updater, updater, auto-updater] }
   - { keyword: update-security, parent: updates, meaning: "Proving that an update is genuine and current", synonyms: [tuf, update-signing] }
-  - { keyword: versioning, parent: updates, meaning: "Reading and comparing version numbers", synonyms: [semver, version-compare] }
+  - { keyword: versioning, parent: updates, meaning: "Reading and comparing version numbers", synonyms: [semver, version-compare, semantic-version, semantic-versioning] }
   - { keyword: packaging, parent: updates, meaning: "Building installers, system packages and releases", synonyms: [installers, release-automation] }
 
   # device
   - { keyword: device, meaning: "Using the sensors, radios, media and personal data of the device a program runs on", synonyms: [hardware, sensors] }
-  - { keyword: location, parent: device, meaning: "Finding positions and places, and showing them on a map", synonyms: [gps, maps, geocoding] }
+  - { keyword: location, parent: device, meaning: "Finding positions and places, and showing them on a map", synonyms: [gps, maps, geocoding, geolocation] }
   - { keyword: bluetooth, parent: device, meaning: "Finding and talking to Bluetooth devices", synonyms: [ble] }
   - { keyword: audio, parent: device, meaning: "Recording, playing and converting sound", synonyms: [sound, music] }
   - { keyword: video, parent: device, meaning: "Capturing, playing and converting video, and using the camera", synonyms: [camera, movies] }

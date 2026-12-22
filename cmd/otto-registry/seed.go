@@ -12,6 +12,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -27,6 +28,8 @@ const (
 	minSeedStars      = 1000
 	minSeedDependents = 100
 )
+
+var majorRE = regexp.MustCompile(`^v[0-9]+$`)
 
 const signalsName = "signals.jsonl"
 
@@ -280,6 +283,12 @@ func buildSeed(ctx context.Context, b *ingest.Builder, s seedEntry, vocab *inges
 		module := strings.TrimPrefix(strings.TrimSuffix(c.Install[i].Command, "@"+c.Release.Tag), "go get ")
 		if module != s.Package {
 			note("the seed list has module %q, the card %q", s.Package, module)
+		}
+		// The root module of a repo such as an SDK doesn't include the module the
+		// repo was chosen for, so its command would mislead.
+		if sub, ok := strings.CutPrefix(s.Package, module+"/"); ok && !majorRE.MatchString(sub) {
+			c.Install = slices.Delete(c.Install, i, i+1)
+			note("no go install command: %q is a module of its own", s.Package)
 		}
 	}
 	if license := s.License; license != "NOASSERTION" && license != c.License {

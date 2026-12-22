@@ -114,3 +114,81 @@ func TestRealQueries(t *testing.T) {
 		}
 	}
 }
+
+// TestPhrases searches for packages with phrases that people type. A package must be
+// among the first 5 packages; up to 5 built-ins are listed ahead of them. The phrases
+// guard the synonyms in ledger/vocab/keywords.yaml and the seeds' keywords.
+func TestPhrases(t *testing.T) {
+	c := ledgerHome(t)
+	for _, q := range []struct {
+		lang, words, want string
+		found             bool
+	}{
+		{"swift", "command line flags", "apple/swift-argument-parser", true},
+		{"swift", "parse command line arguments", "apple/swift-argument-parser", true},
+		{"go", "build a CLI with subcommands", "urfave/cli", true},
+		{"go", "args parser", "alecthomas/kong", true},
+		{"go", "send an email", "wneessen/go-mail", true},
+		{"swift", "load images from the web", "onevcat/kingfisher", true},
+		{"go", "postgres driver", "jackc/pgx", true},
+		{"go", "talk to redis", "redis/go-redis", true},
+		{"go", "web framework", "gin-gonic/gin", true},
+		{"go", "http router", "go-chi/chi", true},
+		{"go", "validate struct fields", "go-playground/validator", true},
+		{"go", "JWT tokens", "golang-jwt/jwt", true},
+		{"go", "sso login", "coreos/go-oidc", true},
+		{"go", "passkey login", "go-webauthn/webauthn", true},
+		{"swift", "mock objects in tests", "brightify/cuckoo", true},
+		{"go", "fake data for tests", "brianvoe/gofakeit", true},
+		{"go", "schedule a cronjob", "go-co-op/gocron", true},
+		{"go", "background job queue", "riverqueue/river", true},
+		{"go", "kafka consumer", "segmentio/kafka-go", true},
+		{"go", "read an excel file", "qax-os/excelize", true},
+		{"go", "generate a PDF", "pdfcpu/pdfcpu", true},
+		{"go", "progress bar", "schollz/progressbar", true},
+		{"go", "read config from environment variables", "caarlos0/env", true},
+		{"go", "database migrations", "golang-migrate/migrate", true},
+		{"go", "markdown to html", "yuin/goldmark", true},
+		{"go", "scrape a website", "puerkitobio/goquery", true},
+		{"swift", "parse HTML", "scinfu/swiftsoup", true},
+		{"swift", "read YAML", "jpsim/yams", true},
+		{"swift", "unzip a file", "weichsel/zipfoundation", true},
+		{"swift", "extract a tar archive", "weichsel/zipfoundation", true},
+		{"swift", "sqlite database", "groue/grdb.swift", true},
+		{"swift", "keychain wrapper", "square/valet", true},
+		{"swift", "auto update", "sparkle-project/sparkle", true},
+		{"swift", "crash reporting", "kstenerud/kscrash", true},
+		{"swift", "in-app purchases", "revenuecat/purchases-ios", true},
+		{"go", "websocket server", "coder/websocket", true},
+		{"go", "fuzzy search", "sahilm/fuzzy", true},
+		{"go", "distributed tracing", "open-telemetry/opentelemetry-go", true},
+		{"go", "watch files for changes", "fsnotify/fsnotify", true},
+		{"go", "compare semantic versions", "masterminds/semver", true},
+		{"swift", "auto layout constraints", "snapkit/snapkit", true},
+		{"go", "take credit card payments", "stripe/stripe-go", true},
+
+		// Too few of the words are on the card. A synonym for the others would also
+		// match searches that mean something else; guidance would fix these.
+		{"go", "terminal user interface", "charmbracelet/bubbletea", false},
+		{"go", "run cron jobs", "go-co-op/gocron", false},
+		{"go", "scrape a web page", "puerkitobio/goquery", false},
+		{"go", "retry failed requests", "go-resty/resty", false},
+		{"go", "single sign on", "coreos/go-oidc", false},
+		{"go", "compare version numbers", "masterminds/semver", false},
+	} {
+		var ids []string
+		for _, r := range lines[struct {
+			PackageID string `json:"package_id"`
+		}](t, c.ok("find", q.words, "--lang", q.lang, "--json")) {
+			if r.PackageID != "" && !strings.Contains(r.PackageID, ":") {
+				ids = append(ids, r.PackageID)
+			}
+		}
+		switch found := slices.Contains(ids[:min(5, len(ids))], q.want); {
+		case q.found && !found:
+			t.Errorf("%q (%s): %s is not among the first 5 packages of %v", q.words, q.lang, q.want, ids)
+		case !q.found && found:
+			t.Logf("%q (%s): now finds %s; update the table", q.words, q.lang, q.want)
+		}
+	}
+}

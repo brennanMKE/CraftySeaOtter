@@ -981,6 +981,7 @@ seeds:
     repo: swiftlang/swift-testing
     repo_id: 580189446
     keywords: [testing, assertions]
+    platform: [ios, ipados, linux, macos, tvos, visionos, watchos, windows]
     license: Apache-2.0
     created: 2022-12-19
     stars: 2183

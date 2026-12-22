@@ -27,6 +27,18 @@ type Signals struct {
 // is unknown when there are no signals and its last release is old.
 var Activities = []string{"active", "quiet", "unknown", "stale", "archived"}
 
+// A package this widely used, ten times what a seed needs (spec section 6.4.1), is
+// finished rather than abandoned while its last release is under 36 months old.
+const (
+	widelyUsedStars      = 10_000
+	widelyUsedDependents = 1_000
+)
+
+func (s *Signals) widelyUsed() bool {
+	return s.Stars != nil && *s.Stars >= widelyUsedStars ||
+		s.DependentsPublic != nil && *s.DependentsPublic >= widelyUsedDependents
+}
+
 // activity applies the fixed rules of spec section 3.2. Ages are measured from
 // the day the signals were observed, so the same files always give the same
 // label, and packages don't look abandoned only because the last sync is old.
@@ -60,6 +72,8 @@ func activity(s *Signals, releaseDate string, now time.Time) string {
 	case commits >= 10 || within(6, s.LastReleaseDate, releaseDate):
 		return "active"
 	case commits > 0 || within(18, s.LastReleaseDate, releaseDate, s.PushedAt):
+		return "quiet"
+	case s.widelyUsed() && within(36, s.LastReleaseDate, releaseDate):
 		return "quiet"
 	case !observed:
 		return "unknown"

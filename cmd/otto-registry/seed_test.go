@@ -254,6 +254,40 @@ func TestSeedCriteria(t *testing.T) {
 	}
 }
 
+// A package with 10 times the usual adoption may have a release up to 36 months old.
+func TestSeedReleaseAge(t *testing.T) {
+	for _, tt := range []struct {
+		now               string
+		stars, dependents int
+		refused           string
+	}{
+		{"2027-04-27", 9999, 999, ""},
+		{"2027-04-29", 9999, 999, "more than 12 months old"},
+		{"2027-04-29", 10000, 0, ""},
+		{"2027-04-29", 0, 1000, ""},
+		{"2029-04-27", 10000, 1000, ""},
+		{"2029-04-29", 10000, 1000, "more than 36 months old"},
+	} {
+		routes := recorded(t, "zap.json")
+		withFields(t, routes, "/uber-go/zap", map[string]any{"stargazers_count": tt.stars})
+		env, ledger := fakeGitHub(t, routes), t.TempDir()
+		env.now = func() time.Time {
+			now, _ := time.Parse(time.DateOnly, tt.now)
+			return now
+		}
+		seeds := strings.Replace(testSeeds, "count: 9000,", fmt.Sprintf("count: %d,", tt.dependents), 1)
+		writeFiles(t, ledger, map[string]string{"vocab/keywords.yaml": testVocab, "seeds/go.yaml": seeds})
+		_, out, _ := exe(t, env, "seed", "--ledger", ledger, "--cache", t.TempDir(), "--only", "uber-go/zap")
+		want := "1 cards added, 0 already there, 0 refused"
+		if tt.refused != "" {
+			want = tt.refused
+		}
+		if !strings.Contains(out, want) {
+			t.Errorf("%+v: want %q:\n%s", tt, want, out)
+		}
+	}
+}
+
 func TestSeedStopsAtTheRateLimit(t *testing.T) {
 	limited := true
 	routes := recorded(t, "zap.json")

@@ -27,6 +27,10 @@ const (
 	maxSeedsPerRun    = 500 // "at most 500 cards a day": run the job once a day
 	minSeedStars      = 1000
 	minSeedDependents = 100
+	// A seed with widelyUsed times that adoption may have an older release.
+	widelyUsed              = 10
+	releaseMonths           = 12
+	widelyUsedReleaseMonths = 36
 )
 
 var majorRE = regexp.MustCompile(`^v[0-9]+$`)
@@ -313,12 +317,16 @@ func buildSeed(ctx context.Context, b *ingest.Builder, s seedEntry, vocab *inges
 
 	// The release rule can pick an older release than the tag the list was
 	// admitted by, so either date will do.
+	months := releaseMonths
+	if repo.Stars >= widelyUsed*minSeedStars || s.Dependents.Count >= widelyUsed*minSeedDependents {
+		months = widelyUsedReleaseMonths
+	}
 	recent := func(date string) bool {
 		t, err := time.Parse(time.DateOnly, date[:min(len(date), len(time.DateOnly))])
-		return err == nil && t.After(now.AddDate(-1, 0, 0))
+		return err == nil && t.After(now.AddDate(0, -months, 0))
 	}
 	if !recent(c.Release.Date) && !recent(s.LatestDate) {
-		return nil, fmt.Errorf("its latest release, %q, is more than 12 months old", c.Release.Tag)
+		return nil, fmt.Errorf("its latest release, %q, is more than %d months old", c.Release.Tag, months)
 	}
 	if s.LatestTag != c.Release.Tag {
 		note("the seed list has tag %q, the card %q", s.LatestTag, c.Release.Tag)

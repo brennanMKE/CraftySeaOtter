@@ -22,7 +22,7 @@ For a new app or service with several parts, read [references/new-project.md](re
    otto find --module auth --lang swift --target macos=14
    ```
 
-   Modules: `config` (settings; to store a secret or token, search for the word keychain instead), `logging`, `testing`, `persistence` (records), `storage` (files), `networking`, `auth`, `crypto`, `queue`, `notifications`, `payments`, `search`, `content` (documents and formats), `ui`, `cli`, `updates`.
+   Modules: `config` (settings; to store a secret or token, search for the word keychain instead), `logging`, `testing`, `persistence` (records), `storage` (files), `networking`, `auth`, `crypto`, `queue`, `notifications`, `payments`, `search`, `content` (documents and formats), `ui`, `cli`, `updates`, `device` (location, camera, sound, contacts), `utilities` (dates, text, collections, ids).
 
 2. Search without the module, using one or two plain words for the thing itself:
 

@@ -2,45 +2,50 @@ package builtin
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"slices"
 	"strings"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
+	"gopkg.in/yaml.v3"
 )
 
 // Seed is a seed list: ledger/seeds/platforms/<vendor>.yaml or
 // ledger/seeds/stdlib/<lang>.yaml.
 type Seed struct {
-	Vendor string `json:"vendor"` // platform lists
-	Lang   string `json:"lang"`   // standard-library lists
+	Vendor string `yaml:"vendor"` // platform lists
+	Lang   string `yaml:"lang"`   // standard-library lists
 	// Modules groups the entries by the module of spec section 3.3 they serve
 	// first. The group "other" holds the rest. The grouping is for readers of the
 	// list; cards carry only keywords.
-	Modules map[string][]Entry `json:"modules"`
+	Modules map[string][]Entry `yaml:"modules"`
 }
 
 // Entry chooses one built-in.
 type Entry struct {
 	// Name is the path in the vendor's index: net/http for Go, cryptokit or
 	// foundation/xmlparser for Apple.
-	Name     string        `json:"name"`
-	Keywords []string      `json:"keywords"`
-	Summary  string        `json:"summary"` // replaces the vendor's sentence
-	Guidance *SeedGuidance `json:"guidance"`
+	Name     string        `yaml:"name"`
+	Keywords []string      `yaml:"keywords"`
+	Summary  string        `yaml:"summary"` // replaces the vendor's sentence
+	Guidance *SeedGuidance `yaml:"guidance"`
+	// SDKModule is for an Apple library that the documentation index lacks: the
+	// module to import, such as SQLite3. The card's facts then come from the
+	// SDKs alone, and Summary is required.
+	SDKModule string `yaml:"sdk_module"`
 }
 
 // SeedGuidance is starting guidance. Check is required: the directory in this
 // repo with the program that verifies every claim, and its recorded output.
 type SeedGuidance struct {
-	Check        string   `json:"check"`
-	UseWhen      []string `json:"use_when"`
-	AvoidWhen    []string `json:"avoid_when"`
-	Alternatives []string `json:"alternatives"`
-	Pitfalls     []string `json:"pitfalls"`
+	Check        string   `yaml:"check"`
+	UseWhen      []string `yaml:"use_when"`
+	AvoidWhen    []string `yaml:"avoid_when"`
+	Alternatives []string `yaml:"alternatives"`
+	Pitfalls     []string `yaml:"pitfalls"`
 }
 
 func (g *SeedGuidance) card() *card.Guidance {
@@ -53,22 +58,16 @@ func (g *SeedGuidance) card() *card.Guidance {
 	}
 }
 
-// ParseSeed reads a seed list. It accepts the subset of YAML described on
-// parseYAML and refuses unknown fields and repeated names.
+// ParseSeed reads a seed list. It refuses unknown fields and repeated names.
 func ParseSeed(data []byte) (*Seed, error) {
-	tree, err := parseYAML(data)
-	if err != nil {
-		return nil, fmt.Errorf("seed: %w", err)
-	}
-	b, err := json.Marshal(tree)
-	if err != nil {
-		return nil, fmt.Errorf("seed: %w", err)
-	}
 	var s Seed
-	dec := json.NewDecoder(bytes.NewReader(b))
-	dec.DisallowUnknownFields()
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
 	if err := dec.Decode(&s); err != nil {
 		return nil, fmt.Errorf("seed: %w", err)
+	}
+	if err := dec.Decode(new(any)); err != io.EOF {
+		return nil, errors.New("seed: more than one document")
 	}
 	if (s.Vendor == "") == (s.Lang == "") {
 		return nil, errors.New("seed: needs either vendor or lang")
@@ -82,6 +81,8 @@ func ParseSeed(data []byte) (*Seed, error) {
 			return nil, fmt.Errorf("seed: %s is listed twice", e.Name)
 		case len(e.Keywords) == 0:
 			return nil, fmt.Errorf("seed: %s has no keywords", e.Name)
+		case e.SDKModule != "" && (s.Vendor != "apple" || e.Summary == "" || !swiftModuleRE.MatchString(e.SDKModule)):
+			return nil, fmt.Errorf("seed: %s needs a summary and a valid module name, in the list for apple", e.Name)
 		case e.Guidance != nil && e.Guidance.Check == "":
 			return nil, fmt.Errorf("seed: %s has guidance without a check", e.Name)
 		}

@@ -3,10 +3,11 @@
 # name is the path in Apple's documentation: developer.apple.com/documentation/<name>.
 # Facts (availability, deprecation, module name, summary) come from Apple's index
 # and the installed SDKs, never from this file. Guidance needs a check: the
-# program in this repo that verifies every claim.
+# program in this repo that verifies every claim. sdk_module names a C library
+# that Apple's index lacks: its facts come from the SDKs alone, and it needs a
+# summary here.
 #
-# Entries are grouped by the module of spec section 3.3 they serve first; "other"
-# holds the rest.
+# Entries are grouped by the module of spec section 3.3 they serve first.
 vendor: apple
 modules:
   auth:
@@ -15,7 +16,10 @@ modules:
     - name: localauthentication
       keywords: [auth, biometrics]
     - name: security
-      keywords: [auth, keychain, crypto, certificates]
+      keywords: [secrets, certificates, encryption, signing, tls]
+    - name: devicecheck
+      keywords: [auth, hardware-keys]
+  crypto:
     - name: cryptokit
       keywords: [crypto, encryption, hashing, signing]
       guidance:
@@ -23,114 +27,140 @@ modules:
         avoid_when:
           - "Deriving a key from a passphrase: CryptoKit has no password-based key derivation, and HKDF has no work factor to slow guessing"
         alternatives:
-          - "CCKeyDerivationPBKDF in CommonCrypto, to derive a key from a passphrase"
-    - name: devicecheck
-      keywords: [auth, attestation]
+          - "CCKeyDerivationPBKDF in platform:apple/commoncrypto, to derive a key from a passphrase"
+    - name: cryptotokenkit
+      keywords: [hardware-keys]
+    - name: commoncrypto
+      sdk_module: CommonCrypto
+      summary: "C library in the system: hashes, HMAC, symmetric ciphers and password-based key derivation (PBKDF2)."
+      keywords: [crypto, encryption, hashing, passwords]
   storage:
     - name: cloudkit
-      keywords: [storage, sync]
+      keywords: [persistence, data-sync]
     - name: fileprovider
-      keywords: [storage, files, sync]
+      keywords: [files, remote-files, data-sync]
     - name: photos/phphotolibrary # PhotoKit; its own page names no module
-      keywords: [storage, photos]
+      keywords: [images]
     - name: uniformtypeidentifiers
-      keywords: [storage, files, mime]
+      keywords: [files]
     - name: compression
       keywords: [compression]
     - name: applearchive
-      keywords: [compression, archive, files]
+      keywords: [compression, files]
     - name: foundation/filemanager
-      keywords: [storage, files]
+      keywords: [files]
   networking:
     - name: network
-      keywords: [networking, tcp, tls, websocket]
+      keywords: [networking, sockets, websockets, tls]
     - name: foundation/urlsession
-      keywords: [networking, http, websocket]
+      keywords: [networking, http-client, websockets]
     - name: networkextension
-      keywords: [networking, vpn]
+      keywords: [networking]
     - name: multipeerconnectivity
-      keywords: [networking, p2p]
-    - name: corebluetooth
-      keywords: [networking, bluetooth]
+      keywords: [networking, sockets]
     - name: webkit
-      keywords: [ui, web, html]
+      keywords: [web-ui, html]
+    - name: foundationmodels
+      keywords: [llm-client, machine-learning]
   persistence:
     - name: swiftdata
-      keywords: [persistence, database, orm]
+      keywords: [persistence, orm]
     - name: coredata
-      keywords: [persistence, database, orm]
+      keywords: [persistence, orm]
+    - name: sqlite3
+      sdk_module: SQLite3
+      summary: "The copy of the SQLite database library that ships with the system, with its C interface."
+      keywords: [sqlite, sql]
   notifications:
     - name: usernotifications
-      keywords: [notifications, push]
+      keywords: [local-notifications, push]
     - name: usernotificationsui
-      keywords: [notifications, ui]
+      keywords: [local-notifications, push, components]
     - name: pushkit
-      keywords: [notifications, push, voip]
+      keywords: [push]
     - name: activitykit
-      keywords: [notifications, ui]
+      keywords: [notifications, push, components]
   queue:
     - name: dispatch
-      keywords: [queue, concurrency]
+      keywords: [concurrency, worker-pool]
     - name: backgroundtasks
-      keywords: [queue, scheduling]
+      keywords: [background-jobs, scheduling]
     - name: combine
-      keywords: [concurrency, events]
+      keywords: [concurrency, state-management]
     - name: xpc
-      keywords: [ipc]
+      keywords: [rpc]
     - name: servicemanagement
-      keywords: [scheduling, daemon]
+      keywords: [scheduling]
     - name: foundation/operationqueue
-      keywords: [queue, concurrency]
+      keywords: [concurrency, worker-pool]
   config:
     - name: foundation/userdefaults
-      keywords: [config, persistence]
+      keywords: [preferences]
     - name: foundation/propertylistdecoder
-      keywords: [config, parsing, serialization]
+      keywords: [config-files, serialization]
   logging:
     - name: oslog
       keywords: [logging]
+    - name: os
+      keywords: [logging, concurrency]
     - name: os/logger
       keywords: [logging]
     - name: metrickit
-      keywords: [metrics, diagnostics]
+      keywords: [metrics, diagnostics, crash-reporting]
   payments:
     - name: storekit
-      keywords: [payments, subscriptions]
+      keywords: [in-app-purchase, subscriptions]
     - name: passkit
-      keywords: [payments, wallet]
+      keywords: [checkout]
   search:
     - name: corespotlight
-      keywords: [search, indexing]
+      keywords: [search, full-text]
     - name: naturallanguage
-      keywords: [search, nlp]
+      keywords: [search, text, machine-learning]
     - name: appintents
-      keywords: [search, automation]
+      keywords: [search, ui]
   ui:
     - name: swiftui
-      keywords: [ui]
+      keywords: [ui, desktop-ui, mobile-ui]
     - name: appkit
-      keywords: [ui]
+      keywords: [ui, desktop-ui]
     - name: uikit
-      keywords: [ui]
+      keywords: [ui, mobile-ui]
     - name: widgetkit
-      keywords: [ui, widgets]
+      keywords: [components]
     - name: charts
-      keywords: [ui, charts]
-    - name: pdfkit
-      keywords: [ui, pdf]
+      keywords: [charts]
     - name: mapkit
-      keywords: [ui, maps, geocoding]
+      keywords: [location, components]
     - name: quicklook
-      keywords: [ui, files]
+      keywords: [components, files]
     - name: tipkit
-      keywords: [ui]
-  other:
-    - name: foundation
-      keywords: [datetime, files, networking, serialization]
+      keywords: [components]
     - name: observation
-      keywords: [ui, events]
+      keywords: [state-management]
+  testing:
+    - name: testing
+      keywords: [testing, assertions]
+    - name: xctest
+      keywords: [testing, assertions]
+    - name: xcuiautomation
+      keywords: [ui-testing]
+  content:
+    - name: pdfkit
+      keywords: [pdf]
+    - name: tabulardata
+      keywords: [csv]
+    - name: regexbuilder
+      keywords: [regex]
+    - name: foundation/xmlparser
+      keywords: [xml, parsing]
+    - name: foundation/jsondecoder
+      keywords: [json]
+  device:
+    - name: corebluetooth
+      keywords: [bluetooth]
     - name: eventkit
-      keywords: [calendar, reminders]
+      keywords: [calendar]
     - name: contacts
       keywords: [contacts]
     - name: corelocation
@@ -138,19 +168,16 @@ modules:
     - name: avfoundation
       keywords: [audio, video]
     - name: vision/recognizetextrequest # the Vision page gives no versions
-      keywords: [ocr, images, ml]
+      keywords: [machine-learning, images]
     - name: coreml
-      keywords: [ml]
-    - name: foundationmodels
-      keywords: [ml, llm]
+      keywords: [machine-learning]
     - name: speech
-      keywords: [speech, audio]
-    - name: foundation/xmlparser
-      keywords: [parsing, xml]
-    - name: foundation/jsondecoder
-      keywords: [parsing, json, serialization]
+      keywords: [speech]
+  utilities:
+    - name: foundation
+      keywords: [networking, files, dates, text, json, preferences, localization]
     - name: foundation/calendar/recurrencerule
-      keywords: [calendar, recurrence, rrule, datetime]
+      keywords: [recurrence, dates, calendar]
       guidance:
         check: builtin/checks/recurrence
         use_when:

@@ -36,11 +36,15 @@ const (
 	Refused IssueKind = "refused"
 	// Mismatch means that two vendor indexes disagree. The card is still built.
 	Mismatch IssueKind = "mismatch"
+	// Corrected means that the card has the SDK's version instead of an earlier
+	// one from the documentation index.
+	Corrected IssueKind = "corrected"
 	// Unseeded means that the index has an entry the seed list lacks, so its
 	// card has no keywords.
 	Unseeded IssueKind = "unseeded"
 	// Unindexed means that an entry exists but the index gives no version for
-	// it, so it has no card.
+	// it. A Go package then has no card; an Apple library has one without that
+	// platform's version.
 	Unindexed IssueKind = "unindexed"
 	// Stale means that a card exists for an entry this run didn't build. It is
 	// never deleted here: removal is a person's decision (spec section 6.7).

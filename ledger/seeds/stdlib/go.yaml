@@ -6,11 +6,220 @@
 # link. Every public package in the toolchain's API files belongs here; the
 # generator reports the ones that are missing.
 #
-# Packages are grouped by the module of spec section 3.3 they serve first; "other"
-# holds the rest.
+# Packages are grouped by the module of spec section 3.3 they serve first: the one
+# their first keyword belongs to.
 lang: go
 modules:
-  auth:
+  storage:
+    - name: archive/tar
+      keywords: [compression, files]
+    - name: archive/zip
+      keywords: [compression, files]
+    - name: bufio
+      keywords: [files]
+      summary: "Buffered readers, writers and line or token scanners on top of io.Reader and io.Writer."
+    - name: compress/bzip2
+      keywords: [compression]
+    - name: compress/flate
+      keywords: [compression]
+    - name: compress/gzip
+      keywords: [compression]
+    - name: compress/lzw
+      keywords: [compression]
+    - name: compress/zlib
+      keywords: [compression]
+    - name: embed
+      keywords: [files]
+    - name: io
+      keywords: [files]
+    - name: io/fs
+      keywords: [files]
+    - name: io/ioutil
+      keywords: [files]
+    - name: mime/multipart
+      keywords: [uploads, encoding]
+    - name: os
+      keywords: [files, environment]
+    - name: path
+      keywords: [files]
+    - name: path/filepath
+      keywords: [files]
+  networking:
+    - name: net
+      keywords: [networking, sockets, dns]
+    - name: net/http
+      keywords: [networking, http-server, http-client, routing]
+    - name: net/http/cgi
+      keywords: [http-server]
+    - name: net/http/cookiejar
+      keywords: [http-client]
+    - name: net/http/fcgi
+      keywords: [http-server]
+    - name: net/http/httptrace
+      keywords: [http-client, tracing]
+    - name: net/http/httputil
+      keywords: [http-server, http-client]
+    - name: net/netip
+      keywords: [sockets]
+    - name: net/rpc
+      keywords: [rpc]
+    - name: net/rpc/jsonrpc
+      keywords: [rpc, json]
+    - name: net/textproto
+      keywords: [networking, parsing]
+    - name: net/url
+      keywords: [networking, parsing]
+  persistence:
+    - name: database/sql
+      keywords: [sql]
+    - name: database/sql/driver
+      keywords: [sql]
+  notifications:
+    - name: net/mail
+      keywords: [email, parsing]
+    - name: net/smtp
+      keywords: [email]
+  queue:
+    - name: context
+      keywords: [concurrency]
+    - name: sync
+      keywords: [concurrency]
+    - name: sync/atomic
+      keywords: [concurrency]
+  logging:
+    - name: debug/buildinfo
+      keywords: [diagnostics, versioning]
+    - name: debug/dwarf
+      keywords: [diagnostics]
+      summary: "Reads DWARF debugging information from executable files."
+    - name: debug/elf
+      keywords: [diagnostics]
+    - name: debug/gosym
+      keywords: [diagnostics]
+    - name: debug/macho
+      keywords: [diagnostics]
+    - name: debug/pe
+      keywords: [diagnostics]
+    - name: debug/plan9obj
+      keywords: [diagnostics]
+    - name: expvar
+      keywords: [metrics]
+    - name: log
+      keywords: [logging]
+    - name: log/slog
+      keywords: [logging, structured-logging]
+    - name: log/syslog
+      keywords: [logging]
+    - name: net/http/pprof
+      keywords: [diagnostics, http-server]
+    - name: runtime/metrics
+      keywords: [metrics]
+    - name: runtime/pprof
+      keywords: [diagnostics]
+    - name: runtime/trace
+      keywords: [tracing, diagnostics]
+  search:
+    - name: index/suffixarray
+      keywords: [search, text]
+  ui:
+    - name: image
+      keywords: [images]
+    - name: image/color
+      keywords: [images]
+    - name: image/color/palette
+      keywords: [images]
+    - name: image/draw
+      keywords: [images]
+    - name: image/gif
+      keywords: [images]
+    - name: image/jpeg
+      keywords: [images]
+    - name: image/png
+      keywords: [images]
+  cli:
+    - name: flag
+      keywords: [arguments]
+    - name: os/exec
+      keywords: [subprocess]
+    - name: text/tabwriter
+      keywords: [terminal-styling, text]
+  content:
+    - name: encoding
+      keywords: [encoding, serialization]
+    - name: encoding/ascii85
+      keywords: [encoding]
+    - name: encoding/asn1
+      keywords: [serialization, certificates]
+    - name: encoding/base32
+      keywords: [encoding]
+    - name: encoding/base64
+      keywords: [encoding]
+    - name: encoding/binary
+      keywords: [serialization, encoding]
+    - name: encoding/csv
+      keywords: [csv]
+    - name: encoding/gob
+      keywords: [serialization]
+    - name: encoding/hex
+      keywords: [encoding]
+    - name: encoding/json
+      keywords: [json]
+    - name: encoding/json/jsontext
+      keywords: [json, parsing]
+    - name: encoding/json/v2
+      keywords: [json]
+    - name: encoding/pem
+      keywords: [encoding, certificates]
+    - name: encoding/xml
+      keywords: [xml, parsing]
+    - name: go/ast
+      keywords: [source-code]
+    - name: go/build
+      keywords: [source-code]
+    - name: go/build/constraint
+      keywords: [source-code, parsing]
+    - name: go/constant
+      keywords: [source-code]
+    - name: go/doc
+      keywords: [source-code]
+    - name: go/doc/comment
+      keywords: [source-code, parsing]
+      summary: "Parses and reformats Go doc comments."
+    - name: go/format
+      keywords: [source-code]
+    - name: go/importer
+      keywords: [source-code]
+    - name: go/parser
+      keywords: [source-code, parsing]
+    - name: go/printer
+      keywords: [source-code]
+    - name: go/scanner
+      keywords: [source-code, parsing]
+    - name: go/token
+      keywords: [source-code]
+    - name: go/types
+      keywords: [source-code]
+    - name: go/version
+      keywords: [source-code, versioning]
+    - name: html
+      keywords: [html]
+    - name: html/template
+      keywords: [templates, html, web-ui]
+    - name: mime
+      keywords: [encoding]
+    - name: mime/quotedprintable
+      keywords: [encoding, email]
+    - name: regexp
+      keywords: [regex]
+    - name: regexp/syntax
+      keywords: [regex, parsing]
+    - name: text/scanner
+      keywords: [parsing, text]
+    - name: text/template
+      keywords: [templates]
+    - name: text/template/parse
+      keywords: [templates, parsing]
+  crypto:
     - name: crypto
       keywords: [crypto]
     - name: crypto/aes
@@ -46,7 +255,7 @@ modules:
     - name: crypto/mlkem/mlkemtest
       keywords: [crypto, testing]
     - name: crypto/pbkdf2
-      keywords: [auth, crypto, passwords]
+      keywords: [crypto, passwords]
     - name: crypto/rand
       keywords: [crypto, random]
     - name: crypto/rc4
@@ -64,213 +273,11 @@ modules:
     - name: crypto/subtle
       keywords: [crypto]
     - name: crypto/tls
-      keywords: [networking, crypto, tls, certificates]
+      keywords: [tls, certificates, networking]
     - name: crypto/x509
-      keywords: [crypto, certificates, tls]
+      keywords: [certificates, tls]
     - name: crypto/x509/pkix
-      keywords: [crypto, certificates]
-  storage:
-    - name: archive/tar
-      keywords: [archive, files]
-    - name: archive/zip
-      keywords: [archive, compression, files]
-    - name: bufio
-      keywords: [io]
-      summary: "Buffered readers, writers and line or token scanners on top of io.Reader and io.Writer."
-    - name: compress/bzip2
-      keywords: [compression]
-    - name: compress/flate
-      keywords: [compression]
-    - name: compress/gzip
-      keywords: [compression]
-    - name: compress/lzw
-      keywords: [compression]
-    - name: compress/zlib
-      keywords: [compression]
-    - name: embed
-      keywords: [files]
-    - name: io
-      keywords: [io]
-    - name: io/fs
-      keywords: [files, io]
-    - name: io/ioutil
-      keywords: [files, io]
-    - name: mime
-      keywords: [mime]
-    - name: mime/multipart
-      keywords: [mime, http]
-    - name: mime/quotedprintable
-      keywords: [mime, encoding]
-    - name: os
-      keywords: [files]
-    - name: path
-      keywords: [files]
-    - name: path/filepath
-      keywords: [files]
-  networking:
-    - name: net
-      keywords: [networking, tcp, dns]
-    - name: net/http
-      keywords: [networking, http, server]
-    - name: net/http/cgi
-      keywords: [http, server]
-    - name: net/http/cookiejar
-      keywords: [http]
-    - name: net/http/fcgi
-      keywords: [http, server]
-    - name: net/http/httptest
-      keywords: [http, testing]
-    - name: net/http/httptrace
-      keywords: [http, tracing]
-    - name: net/http/httputil
-      keywords: [http, proxy]
-    - name: net/http/pprof
-      keywords: [http, profiling]
-    - name: net/mail
-      keywords: [email, parsing]
-    - name: net/netip
-      keywords: [networking]
-    - name: net/rpc
-      keywords: [networking, rpc]
-    - name: net/rpc/jsonrpc
-      keywords: [networking, rpc, json]
-    - name: net/smtp
-      keywords: [email, networking]
-    - name: net/textproto
-      keywords: [networking, parsing]
-    - name: net/url
-      keywords: [networking, parsing]
-  persistence:
-    - name: database/sql
-      keywords: [persistence, database, sql]
-    - name: database/sql/driver
-      keywords: [persistence, database, sql]
-  queue:
-    - name: container/heap
-      keywords: [collections, queue]
-    - name: context
-      keywords: [concurrency]
-    - name: sync
-      keywords: [concurrency]
-    - name: sync/atomic
-      keywords: [concurrency]
-  config:
-    - name: flag
-      keywords: [config, cli]
-  logging:
-    - name: expvar
-      keywords: [metrics]
-    - name: log
-      keywords: [logging]
-    - name: log/slog
-      keywords: [logging]
-    - name: log/syslog
-      keywords: [logging]
-    - name: runtime/coverage
-      keywords: [testing]
-    - name: runtime/metrics
-      keywords: [metrics]
-    - name: runtime/pprof
-      keywords: [profiling]
-    - name: runtime/trace
-      keywords: [tracing, profiling]
-  search:
-    - name: index/suffixarray
-      keywords: [search, indexing]
-    - name: regexp
-      keywords: [regex, search, parsing]
-    - name: regexp/syntax
-      keywords: [regex, parsing]
-  ui:
-    - name: html
-      keywords: [html]
-    - name: html/template
-      keywords: [html, templates, web]
-  other:
-    - name: bytes
-      keywords: [text]
-    - name: cmp
-      keywords: [sorting]
-    - name: container/list
-      keywords: [collections]
-    - name: container/ring
-      keywords: [collections]
-    - name: debug/buildinfo
-      keywords: [debugging]
-    - name: debug/dwarf
-      keywords: [debugging]
-      summary: "Reads DWARF debugging information from executable files."
-    - name: debug/elf
-      keywords: [debugging]
-    - name: debug/gosym
-      keywords: [debugging]
-    - name: debug/macho
-      keywords: [debugging]
-    - name: debug/pe
-      keywords: [debugging]
-    - name: debug/plan9obj
-      keywords: [debugging]
-    - name: encoding
-      keywords: [serialization]
-    - name: encoding/ascii85
-      keywords: [encoding]
-    - name: encoding/asn1
-      keywords: [serialization, parsing]
-    - name: encoding/base32
-      keywords: [encoding]
-    - name: encoding/base64
-      keywords: [encoding]
-    - name: encoding/binary
-      keywords: [serialization, encoding]
-    - name: encoding/csv
-      keywords: [csv, parsing, serialization]
-    - name: encoding/gob
-      keywords: [serialization]
-    - name: encoding/hex
-      keywords: [encoding]
-    - name: encoding/json
-      keywords: [json, parsing, serialization]
-    - name: encoding/json/jsontext
-      keywords: [json, parsing, serialization]
-    - name: encoding/json/v2
-      keywords: [json, parsing, serialization]
-    - name: encoding/pem
-      keywords: [encoding, certificates]
-    - name: encoding/xml
-      keywords: [xml, parsing, serialization]
-    - name: errors
-      keywords: [errors]
-    - name: fmt
-      keywords: [text, formatting]
-    - name: go/ast
-      keywords: [codegen, parsing]
-    - name: go/build
-      keywords: [codegen]
-    - name: go/build/constraint
-      keywords: [codegen, parsing]
-    - name: go/constant
-      keywords: [codegen]
-    - name: go/doc
-      keywords: [codegen, docs]
-    - name: go/doc/comment
-      keywords: [codegen, docs, parsing]
-      summary: "Parses and reformats Go doc comments."
-    - name: go/format
-      keywords: [codegen, formatting]
-    - name: go/importer
-      keywords: [codegen]
-    - name: go/parser
-      keywords: [codegen, parsing]
-    - name: go/printer
-      keywords: [codegen, formatting]
-    - name: go/scanner
-      keywords: [codegen, parsing]
-    - name: go/token
-      keywords: [codegen]
-    - name: go/types
-      keywords: [codegen]
-    - name: go/version
-      keywords: [versioning]
+      keywords: [certificates]
     - name: hash
       keywords: [hashing]
     - name: hash/adler32
@@ -283,20 +290,40 @@ modules:
       keywords: [hashing]
     - name: hash/maphash
       keywords: [hashing]
-    - name: image
-      keywords: [images]
-    - name: image/color
-      keywords: [images]
-    - name: image/color/palette
-      keywords: [images]
-    - name: image/draw
-      keywords: [images]
-    - name: image/gif
-      keywords: [images]
-    - name: image/jpeg
-      keywords: [images]
-    - name: image/png
-      keywords: [images]
+  testing:
+    - name: net/http/httptest
+      keywords: [testing, http-stubs, test-services]
+    - name: runtime/coverage
+      keywords: [testing]
+    - name: testing
+      keywords: [testing]
+    - name: testing/cryptotest
+      keywords: [testing, crypto]
+    - name: testing/fstest
+      keywords: [testing, mocks, files]
+    - name: testing/iotest
+      keywords: [testing, mocks]
+    - name: testing/quick
+      keywords: [testing, test-data]
+    - name: testing/slogtest
+      keywords: [testing, logging]
+    - name: testing/synctest
+      keywords: [testing, concurrency]
+  utilities:
+    - name: bytes
+      keywords: [text]
+    - name: cmp
+      keywords: [collections]
+    - name: container/heap
+      keywords: [collections]
+    - name: container/list
+      keywords: [collections]
+    - name: container/ring
+      keywords: [collections]
+    - name: errors
+      keywords: [utilities]
+    - name: fmt
+      keywords: [text]
     - name: iter
       keywords: [collections]
     - name: maps
@@ -304,7 +331,7 @@ modules:
     - name: math
       keywords: [math]
     - name: math/big
-      keywords: [math]
+      keywords: [math, money]
     - name: math/bits
       keywords: [math]
     - name: math/cmplx
@@ -313,26 +340,24 @@ modules:
       keywords: [random]
     - name: math/rand/v2
       keywords: [random]
-    - name: os/exec
-      keywords: [process]
     - name: os/signal
-      keywords: [process]
+      keywords: [runtime]
     - name: os/user
-      keywords: [process]
+      keywords: [runtime]
     - name: plugin
-      keywords: [plugins]
+      keywords: [runtime]
     - name: reflect
-      keywords: [reflection]
+      keywords: [runtime]
     - name: runtime
       keywords: [runtime]
     - name: runtime/cgo
       keywords: [runtime]
     - name: runtime/debug
-      keywords: [runtime, debugging]
+      keywords: [runtime, diagnostics]
     - name: slices
-      keywords: [collections, sorting]
+      keywords: [collections]
     - name: sort
-      keywords: [collections, sorting]
+      keywords: [collections]
     - name: strconv
       keywords: [text, parsing]
     - name: strings
@@ -341,39 +366,17 @@ modules:
       keywords: [runtime]
     - name: syscall
       keywords: [runtime]
-    - name: testing
-      keywords: [testing]
-    - name: testing/cryptotest
-      keywords: [testing, crypto]
-    - name: testing/fstest
-      keywords: [testing, files]
-    - name: testing/iotest
-      keywords: [testing, io]
-    - name: testing/quick
-      keywords: [testing]
-    - name: testing/slogtest
-      keywords: [testing, logging]
-    - name: testing/synctest
-      keywords: [testing, concurrency]
-    - name: text/scanner
-      keywords: [parsing, text]
-    - name: text/tabwriter
-      keywords: [text, formatting]
-    - name: text/template
-      keywords: [templates, text]
-    - name: text/template/parse
-      keywords: [templates, parsing]
     - name: time
-      keywords: [datetime, scheduling]
+      keywords: [dates, scheduling]
     - name: unicode
-      keywords: [text, unicode]
+      keywords: [text]
     - name: unicode/utf16
-      keywords: [text, unicode]
+      keywords: [text, encoding]
     - name: unicode/utf8
-      keywords: [text, unicode]
+      keywords: [text, encoding]
     - name: unique
       keywords: [runtime]
     - name: uuid
-      keywords: [uuid]
+      keywords: [identifiers]
     - name: weak
       keywords: [runtime]

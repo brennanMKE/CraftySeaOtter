@@ -22,7 +22,39 @@ func (db *DB) Get(id string) (*Row, error) {
 }
 
 // Card reads the row's card and verifies it again.
-func (db *DB) Card(r *Row) (*card.Card, error) { return ReadCard(db.home, r.CardHash) }
+func (db *DB) Card(r *Row) (*card.Card, error) {
+	if r.Source != "local" {
+		return ReadCard(db.home, r.CardHash)
+	}
+	l, hash, err := readLocal(db.home, r.PackageID)
+	if err != nil {
+		return nil, err
+	}
+	if hash != r.CardHash {
+		return nil, errors.New("the local card changed after the index was built")
+	}
+	if l.GuidanceEdited && l.Card.Guidance != nil {
+		l.Card.Guidance.Source = "" // see home.LocalCard
+	}
+	return l.Card, nil
+}
+
+// Has reports which of these packages the index has.
+func (db *DB) Has(ids []string) (map[string]bool, error) {
+	list, err := json.Marshal(append([]string{}, ids...))
+	if err != nil {
+		return nil, err
+	}
+	found, err := db.strings("SELECT package_id FROM packages WHERE package_id IN (SELECT value FROM json_each(?))", string(list))
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, id := range found {
+		out[id] = true
+	}
+	return out, nil
+}
 
 // SimilarIDs returns up to five package ids close to one that wasn't found.
 func (db *DB) SimilarIDs(id string) ([]string, error) {

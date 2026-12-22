@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"runtime"
 	"runtime/debug"
@@ -74,9 +73,10 @@ func (a *app) keywords(args []string) error {
 		return err
 	}
 	if len(list) == 0 {
-		if prefix == "" {
-			a.note("the index has no keyword vocabulary")
-			return nil
+		if all, err := db.Keywords(""); err != nil {
+			return err
+		} else if len(all) == 0 {
+			return a.noVocabulary("keyword vocabulary")
 		}
 		_, similar, _, err := db.ResolveKeyword(prefix)
 		if err != nil {
@@ -106,8 +106,15 @@ func (a *app) keywords(args []string) error {
 	return nil
 }
 
+// moduleBuiltin is a built-in that covers a module, and whether its card is here.
+type moduleBuiltin struct {
+	PackageID string `json:"package_id"`
+	HasCard   bool   `json:"has_card"`
+}
+
 func (a *app) modules(args []string) error {
-	if _, err := a.optionalArg("modules", "", args); err != nil {
+	name, err := a.optionalArg("modules", "[<name>]", args)
+	if err != nil {
 		return err
 	}
 	db, err := a.openIndex()
@@ -120,27 +127,85 @@ func (a *app) modules(args []string) error {
 		return err
 	}
 	if len(list) == 0 {
-		a.note("the index has no module catalogue")
+		return a.noVocabulary("module catalogue")
+	}
+	if name != "" {
+		if name, err = a.resolveModule(db, name); err != nil {
+			return err
+		}
+		i := slices.IndexFunc(list, func(m index.Module) bool { return m.Module == name })
+		return a.printModule(db, list[i])
 	}
 	if a.json {
-		return printList(a, list)
+		type short struct {
+			Module string `json:"module"`
+			Job    string `json:"job"`
+		}
+		for _, m := range list {
+			if err := a.printJSON(short{m.Module, m.Job}); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
-	for i, m := range list {
-		if i > 0 {
-			a.printf("\n")
+	var f fields
+	for _, m := range list {
+		f.add(m.Module, m.Job)
+	}
+	a.block(f)
+	a.printf("Run `%s modules <name>` for a module's interface, keywords and built-ins.\n", a.name)
+	return nil
+}
+
+func (a *app) printModule(db *index.DB, m index.Module) error {
+	var ids []string
+	for _, k := range sortedKeys(m.Builtins) {
+		ids = append(ids, m.Builtins[k]...)
+	}
+	has, err := db.Has(ids)
+	if err != nil {
+		return err
+	}
+	if a.json {
+		builtins := map[string][]moduleBuiltin{}
+		for k, list := range m.Builtins {
+			builtins[k] = []moduleBuiltin{}
+			for _, id := range list {
+				builtins[k] = append(builtins[k], moduleBuiltin{id, has[id]})
+			}
 		}
-		a.printf("%s\n", a.style(styleBold, m.Module))
-		var f fields
-		f.add("job", m.Job)
-		f.items("not_responsible_for", m.NotResponsibleFor)
-		f.items("interface", m.Interface)
-		f.list("keywords", m.Keywords)
-		for _, k := range sortedKeys(m.Builtins) {
-			f.list("built in, "+k, m.Builtins[k])
+		return a.printJSON(struct {
+			index.Module
+			Builtins map[string][]moduleBuiltin `json:"builtins"`
+		}{m, builtins})
+	}
+	a.printf("%s\n", a.style(styleBold, m.Module))
+	var f fields
+	f.add("job", m.Job)
+	f.items("not_responsible_for", m.NotResponsibleFor)
+	f.items("interface", m.Interface)
+	f.list("keywords", m.Keywords)
+	missing := false
+	for _, k := range sortedKeys(m.Builtins) {
+		var marked []string
+		for _, id := range m.Builtins[k] {
+			if !has[id] {
+				id, missing = id+" (no card)", true
+			}
+			marked = append(marked, id)
 		}
-		a.block(f)
+		f.items("built in, "+k, marked)
+	}
+	a.block(f)
+	if missing {
+		a.printf("\"no card\" means that this index can't show it; the built-in may still exist.\n")
 	}
 	return nil
+}
+
+// noVocabulary is the error for data that came without its vocabulary.
+func (a *app) noVocabulary(what string) error {
+	return &cliError{exit: exitFailure, code: "no_vocabulary", message: sprintf("the index has no %s; `%s datasets` lists the data it was built from", what, a.name)}
 }
 
 func (a *app) blueprints(args []string) error {
@@ -169,7 +234,7 @@ func (a *app) blueprints(args []string) error {
 		return err
 	}
 	if len(list) == 0 {
-		a.note("the index has no blueprints")
+		return a.noVocabulary("blueprints")
 	}
 	if a.json {
 		return printList(a, list)
@@ -244,7 +309,14 @@ func (a *app) index(args []string) error {
 	if err != nil {
 		return err
 	}
-	report, err := index.Build(context.Background(), home, index.Options{})
+	ctx, stop := netContext()
+	defer stop()
+	unlock, err := a.lock(ctx, home)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	report, err := index.Build(ctx, home, index.Options{})
 	if err != nil {
 		return err
 	}
@@ -253,6 +325,16 @@ func (a *app) index(args []string) error {
 			return err
 		}
 	} else {
+		a.printReport(report)
+	}
+	if len(report.Refused) > 0 {
+		return exitError(exitProblems)
+	}
+	return nil
+}
+
+func (a *app) printReport(report *index.Report) {
+	{
 		a.printf("Indexed %d %s from %d %s: %d keywords, %d modules, %d blueprints.\n",
 			report.Cards, plural(report.Cards, "card", "cards"), report.Datasets, plural(report.Datasets, "dataset", "datasets"),
 			report.Keywords, report.Modules, report.Blueprints)
@@ -262,11 +344,10 @@ func (a *app) index(args []string) error {
 		for _, r := range report.Refused {
 			a.printf("%s: %s line %d: %s\n", a.style(styleRed, "Refused"), safetext.Line(strings.TrimSpace(r.PackageID+" in "+r.Dataset)), r.Line, safetext.Line(r.Reason))
 		}
+		for _, id := range report.LocalReplaced {
+			a.printf("Local card replaced by a dataset's: %s\n", id)
+		}
 	}
-	if len(report.Refused) > 0 {
-		return errProblems
-	}
-	return nil
 }
 
 // version is set by the release build: -ldflags "-X main.version=v0.1.0".

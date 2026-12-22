@@ -202,7 +202,7 @@ func (a *app) planCheck() error {
 		}
 	}
 	if !res.OK {
-		return errProblems
+		return exitError(exitProblems)
 	}
 	return nil
 }

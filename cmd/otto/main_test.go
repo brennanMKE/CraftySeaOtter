@@ -73,7 +73,9 @@ func (c *cli) find(args ...string) []string {
 	c.t.Helper()
 	ids := []string{}
 	for _, r := range lines[result](c.t, c.ok(append([]string{"find", "--json"}, args...)...)) {
-		ids = append(ids, r.PackageID)
+		if r.PackageID != "" { // else it is a notice
+			ids = append(ids, r.PackageID)
+		}
 	}
 	return ids
 }
@@ -261,7 +263,7 @@ func TestErrors(t *testing.T) {
 		{"find --limit 0", 2, "from 1 to 1000"},
 		{"find --nope", 2, "nope"},
 		{"fnd", 2, "close matches: find"},
-		{"sync", 2, "unknown command"},
+		{"submit x", 2, "unknown command"},
 		{"show", 2, "usage: otto show"},
 		{"show Not/An/Id", 2, "package id must be"},
 		{"show someone/portika", 3, "close matches: kolonnade/portiko"},
@@ -289,7 +291,7 @@ func TestErrors(t *testing.T) {
 	}
 
 	empty := newCLI(t)
-	if _, errOut, code := empty.run("find", "x"); code != 1 || !strings.Contains(errOut, "run `otto index`") {
+	if _, errOut, code := empty.run("find", "x"); code != 1 || !strings.Contains(errOut, "otto init --source") {
 		t.Errorf("no index: exit %d, %s", code, errOut)
 	}
 	// Nothing matches, but something is hidden by a default filter.
@@ -483,8 +485,17 @@ func TestVocabulary(t *testing.T) {
 		t.Errorf("%d keywords, want 12", n)
 	}
 	contains(t, c.ok("keywords", "passk"), "passkeys (under auth)")
-	contains(t, c.ok("modules"), "job: Find out who is asking", "built in, apple: platform:apple/cryptokit", "Read and write records by id")
-	contains(t, c.ok("modules", "--json"), `"module":"auth"`, `"builtins":{"apple":["platform:apple/cryptokit"]`)
+	contains(t, c.ok("modules"), "auth: Find out who is asking")
+	if out := c.ok("modules"); strings.Count(out, "\n") != 5+3 || strings.Contains(out, "interface:") {
+		t.Errorf("the list is not one line each:\n%s", out)
+	}
+	contains(t, c.ok("modules", "--json"), `{"module":"auth","job":"Find out`)
+	contains(t, c.ok("modules", "Persistence"), "Read and write records by id")
+	contains(t, c.ok("modules", "auth"), "interface:", "keywords: passkeys, oidc, sessions", "platform:apple/cryptokit (no card)", "  - platform:apple/authkit\n")
+	contains(t, c.ok("modules", "auth", "--json"), `"builtins":{"apple":[{"package_id":"platform:apple/cryptokit","has_card":false},{"package_id":"platform:apple/authkit","has_card":true}]`)
+	if _, errOut, code := c.run("modules", "aut"); code != 2 || !strings.Contains(errOut, "close matches: auth") {
+		t.Errorf("unknown module: exit %d, %s", code, errOut)
+	}
 	contains(t, c.ok("blueprints"), "web-app", "cli")
 	contains(t, c.ok("blueprints", "web-app"), "## foundation", "- payments (optional), after persistence")
 	contains(t, c.ok("blueprints", "web-app", "--json"), `"stage":"systems"`)
@@ -603,5 +614,48 @@ func BenchmarkFindProcess(b *testing.B) {
 				c.ok(append([]string{"find", "--json"}, args...)...)
 			}
 		})
+	}
+}
+
+func TestNotices(t *testing.T) {
+	c := newCLI(t)
+	var cards []*card.Card
+	for i := range 8 {
+		cards = append(cards, indextest.Platform(fmt.Sprintf("platform:apple/kit%d", i), "Dates that repeat.", fmt.Sprintf("%d.0", 10+i), "logging"))
+	}
+	p := indextest.Package("a/repeat", "Dates that repeat.", "logging")
+	p.Guidance = &card.Guidance{AvoidWhen: []string{"The calendar is not Gregorian"}, Pitfalls: []string{"Midnight may not exist", "Weeks differ"}, Source: card.SourceEvaluator}
+	indextest.Write(t, c.home, "d", indextest.Dataset{Cards: append(cards, p)})
+	c.ok("index")
+
+	out := c.ok("find", "repeat")
+	contains(t, out, "3 more built-ins match; add --builtin only to list them.", "pitfalls: 2", "avoid_when:\n  - The calendar is not Gregorian")
+	contains(t, c.ok("find", "repeat", "--json"), `"pitfalls":2`, `"avoid_when":["The calendar is not Gregorian"]`, `{"notice":"more_builtins","message":"3 more built-ins match`)
+	if got := c.find("repeat", "--builtin", "only"); len(got) != 8 {
+		t.Errorf("--builtin only lists %d", len(got))
+	}
+	contains(t, c.ok("find", "repeat", "--builtin", "only", "--limit", "6"), "2 more built-ins match; raise --limit")
+	if out := c.ok("find", "repeat", "--builtin", "exclude"); strings.Contains(out, "more built-in") {
+		t.Errorf("excluded built-ins are announced:\n%s", out)
+	}
+
+	write(t, filepath.Join(c.dir, ".otto", "modules.yaml"), "targets: { macos: 16 }\n")
+	contains(t, c.ok("find", "repeat"), "1 built-in also matches, but not at the project's minimum versions", "- platform:apple/kit7 needs macos 17.0; the target is 16")
+	out = c.ok("find", "repeat", "--builtin", "only", "--target", "macos=9", "--json")
+	contains(t, out, `{"notice":"unavailable"`, `"count":8`, `{"package_id":"platform:apple/kit0","platform":"macos","target":"9","introduced":"10.0"}`)
+	contains(t, c.ok("find", "repeat", "--builtin", "only", "--target", "macos=9"), "No cards match.", "8 built-ins also match")
+}
+
+func TestNoVocabulary(t *testing.T) {
+	c := newCLI(t)
+	indextest.Write(t, c.home, "d", indextest.Dataset{Cards: []*card.Card{indextest.Package("a/b", "s")}, NoVocab: true})
+	if _, errOut, code := c.run("find", "x"); code != 1 || !strings.Contains(errOut, "run `otto index`") {
+		t.Errorf("files without an index: exit %d, %s", code, errOut)
+	}
+	c.ok("index")
+	for _, args := range []string{"find --module auth", "find --keyword auth", "modules", "keywords", "blueprints"} {
+		if _, errOut, code := c.run(strings.Fields(args)...); code != 1 || !strings.Contains(errOut, "the index has no ") {
+			t.Errorf("%s: exit %d, %s", args, code, errOut)
+		}
 	}
 }

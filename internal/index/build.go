@@ -5,7 +5,9 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +19,7 @@ import (
 	"time"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
+	"github.com/brennanMKE/CraftySeaOtter/internal/home"
 )
 
 // Options changes how Build works. The zero value is right for the CLI.
@@ -35,6 +38,8 @@ type Report struct {
 	Blueprints int       `json:"blueprints"`
 	Refused    []Refusal `json:"refused"`  // cards and lines left out
 	Warnings   []string  `json:"warnings"` // text is safe to print once escaped
+	// LocalReplaced lists local cards left out because a dataset has the package.
+	LocalReplaced []string `json:"local_replaced"`
 }
 
 // Refusal is one card or line that did not enter the index.
@@ -51,6 +56,7 @@ type Refusal struct {
 //
 //	cards/<sha256>.json
 //	datasets/<id>/index.jsonl, signals.jsonl, keywords.yaml, modules.yaml, blueprints.yaml
+//	local/<owner>/<repo>.json
 //
 // The new index is written to its own file and renamed, so a lookup sees the old
 // index or the new one and never a part of either. If Build returns an error the
@@ -63,8 +69,16 @@ func Build(ctx context.Context, home string, opts Options) (*Report, error) {
 	if opts.Now.IsZero() {
 		opts.Now = time.Now().UTC()
 	}
-	b := &builder{home: home, now: opts.Now, report: &Report{Refused: []Refusal{}, Warnings: []string{}}}
+	b := &builder{home: home, now: opts.Now, report: &Report{Refused: []Refusal{}, Warnings: []string{}, LocalReplaced: []string{}}}
+	removeStale(home)
+	var err error
+	if b.fingerprint, err = fingerprint(home); err != nil {
+		return nil, err
+	}
 	if err := b.load(ctx); err != nil {
+		return nil, err
+	}
+	if err := b.loadLocal(); err != nil {
 		return nil, err
 	}
 	if err := b.replaceUpstreams(); err != nil {
@@ -83,15 +97,19 @@ type entry struct {
 	guidance   string
 	stale      bool
 	replacedBy string
+	dataset    string
+	local      bool
+	fallback   bool
 }
 
 type builder struct {
-	home    string
-	now     time.Time
-	report  *Report
-	vocab   vocabulary
-	cards   map[string]*entry   // by package id
-	signals map[string]*Signals // by package id
+	home        string
+	now         time.Time
+	fingerprint string
+	report      *Report
+	vocab       vocabulary
+	cards       map[string]*entry   // by package id
+	signals     map[string]*Signals // by package id
 }
 
 func (b *builder) load(ctx context.Context) error {
@@ -107,6 +125,7 @@ func (b *builder) load(ctx context.Context) error {
 		err error
 	}
 	read := map[string]loaded{} // cards are shared between datasets
+	refused := map[string]entry{}
 	for _, ds := range datasets {
 		dir := filepath.Join(b.home, "datasets", filepath.FromSlash(ds))
 		warn := func(format string, args ...any) {
@@ -133,6 +152,9 @@ func (b *builder) load(ctx context.Context) error {
 					r.CardHash = line.CardHash
 				}
 				b.report.Refused = append(b.report.Refused, r)
+				if old, ok := refused[r.PackageID]; r.PackageID != "" && (!ok || statusRank(line.Status) > statusRank(old.status)) {
+					refused[r.PackageID] = entry{status: line.Status, dataset: ds}
+				}
 				return nil
 			}
 			if err := json.Unmarshal(data, &line); err != nil {
@@ -149,7 +171,7 @@ func (b *builder) load(ctx context.Context) error {
 			if l.c.PackageID != line.PackageID {
 				return refuse("the card is for another package")
 			}
-			e := &entry{card: l.c, hash: line.CardHash, status: l.c.Status}
+			e := &entry{card: l.c, hash: line.CardHash, status: l.c.Status, dataset: ds}
 			if line.Status != "" {
 				rank := statusRank(line.Status)
 				if rank < 0 {
@@ -185,10 +207,130 @@ func (b *builder) load(ctx context.Context) error {
 			return err
 		}
 	}
+	// Where one dataset's version of a card was refused, another dataset may have
+	// a version, perhaps an older one. Use it, but say so, and keep a yank or a
+	// suspension that the refused line announced.
+	for _, id := range sortedKeys(refused) {
+		e, r := b.cards[id], refused[id]
+		if e == nil {
+			continue
+		}
+		e.fallback = true
+		if statusRank(r.status) > statusRank(e.status) {
+			e.status = r.status
+		}
+		b.report.Warnings = append(b.report.Warnings, fmt.Sprintf("%s: the card in dataset %s was refused; using the one in %s, which may be older", id, r.dataset, e.dataset))
+	}
 	for _, e := range b.cards {
 		e.guidance, e.stale = guidanceState(e.card)
 	}
 	return nil
+}
+
+// loadLocal adds the cards made on this machine. A dataset's card for the same
+// package always wins, whatever its status.
+func (b *builder) loadLocal() error {
+	ids, err := home.LocalIDs(b.home)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if b.cards[id] != nil {
+			b.report.LocalReplaced = append(b.report.LocalReplaced, id)
+			continue
+		}
+		l, hash, err := readLocal(b.home, id)
+		if err != nil {
+			b.report.Refused = append(b.report.Refused, Refusal{Dataset: "local", PackageID: id, Reason: err.Error()})
+			continue
+		}
+		e := &entry{card: l.Card, hash: hash, status: l.Card.Status, local: true}
+		e.guidance, e.stale = guidanceState(l.Card)
+		if l.GuidanceEdited && e.guidance != "none" {
+			e.guidance = "local"
+		}
+		b.cards[id] = e
+		b.signals[id] = nil // never another package's numbers
+		var s Signals
+		if len(l.Signals) > 0 && json.Unmarshal(l.Signals, &s) == nil {
+			b.signals[id] = &s
+		}
+	}
+	return nil
+}
+
+// fingerprint is a hash of everything an index is made from, except the cards:
+// those are named by their hash in index.jsonl.
+func fingerprint(dir string) (string, error) {
+	h := sha256.New()
+	fmt.Fprintln(h, "format", formatVersion)
+	add := func(path string) error {
+		data, err := os.ReadFile(path)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		} else if err != nil {
+			return err
+		}
+		fmt.Fprintf(h, "%q %d\n", path, len(data))
+		h.Write(data)
+		return nil
+	}
+	root := filepath.Join(dir, "datasets")
+	datasets, err := datasetIDs(root)
+	if err != nil {
+		return "", err
+	}
+	for _, ds := range datasets {
+		for _, name := range []string{"index.jsonl", "signals.jsonl", "keywords.yaml", "modules.yaml", "blueprints.yaml"} {
+			if err := add(filepath.Join(root, filepath.FromSlash(ds), name)); err != nil {
+				return "", err
+			}
+		}
+	}
+	local, err := home.LocalIDs(dir)
+	if err != nil {
+		return "", err
+	}
+	for _, id := range local {
+		if err := add(filepath.Join(dir, "local", filepath.FromSlash(id)+".json")); err != nil {
+			return "", err
+		}
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// Current reports whether the index in home was built by this version from the
+// files that are there now. Cards that were repaired in place don't show.
+func Current(home string) (bool, error) {
+	db, err := Open(home)
+	if errors.Is(err, ErrNoIndex) || errors.Is(err, ErrFormat) {
+		return false, nil
+	} else if err != nil {
+		return false, err
+	}
+	defer db.Close()
+	var have string
+	if err := db.sql.QueryRow("SELECT value FROM meta WHERE key = 'fingerprint'").Scan(&have); err != nil {
+		return false, err
+	}
+	want, err := fingerprint(home)
+	return have == want, err
+}
+
+const tempPattern = "index-*.sqlite.tmp"
+
+// removeStale deletes the unfinished files of builds that were killed. A build
+// takes seconds, so one an hour old has no owner.
+func removeStale(home string) {
+	entries, _ := os.ReadDir(home)
+	for _, e := range entries {
+		if ok, _ := filepath.Match(tempPattern, e.Name()); !ok {
+			continue
+		}
+		if info, err := e.Info(); err == nil && time.Since(info.ModTime()) > time.Hour {
+			os.Remove(filepath.Join(home, e.Name()))
+		}
+	}
 }
 
 // newer decides between two versions of a card when datasets were synced at
@@ -243,7 +385,7 @@ func (b *builder) replaceUpstreams() error {
 }
 
 func (b *builder) write(ctx context.Context) (err error) {
-	tmp, err := os.CreateTemp(b.home, "index-*.sqlite.tmp")
+	tmp, err := os.CreateTemp(b.home, tempPattern)
 	if err != nil {
 		return err
 	}
@@ -293,6 +435,7 @@ func (b *builder) fill(ctx context.Context, db *sql.DB) error {
 		return err
 	}
 	in := &inserter{tx: tx, stmts: map[string]*sql.Stmt{}}
+	in.row("INSERT INTO meta VALUES ('fingerprint', ?)", b.fingerprint)
 	b.fillVocabulary(in)
 	for i, id := range sortedKeys(b.cards) {
 		if err := ctx.Err(); err != nil {
@@ -344,7 +487,8 @@ type detail struct {
 	Lang         []string                     `json:"lang,omitempty"`
 	Platform     []string                     `json:"platform,omitempty"`
 	Runtime      []string                     `json:"runtime,omitempty"`
-	AvoidWhen    []string                     `json:"avoid_when,omitempty"` // built-ins only
+	AvoidWhen    []string                     `json:"avoid_when,omitempty"`
+	Pitfalls     int                          `json:"pitfalls,omitempty"`
 	Availability map[string]card.Availability `json:"availability,omitempty"`
 }
 
@@ -360,9 +504,7 @@ func (b *builder) fillCard(in *inserter, rowid int, e *entry) {
 	if c.Guidance != nil {
 		g = *c.Guidance
 	}
-	if c.BuiltIn() {
-		d.AvoidWhen = g.AvoidWhen
-	}
+	d.AvoidWhen, d.Pitfalls = g.AvoidWhen, len(g.Pitfalls)
 	var rel card.Release
 	if c.Release != nil {
 		rel = *c.Release
@@ -371,10 +513,14 @@ func (b *builder) fillCard(in *inserter, rowid int, e *entry) {
 	if t, ok := parseDay(day); ok {
 		day = t.Format(time.DateOnly)
 	}
-	in.row("INSERT INTO packages VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+	source := "registry"
+	if e.local {
+		source = "local"
+	}
+	in.row("INSERT INTO packages VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
 		rowid, id, c.Name, c.Summary, c.Repo, c.License, string(e.status), rel.Tag, day,
-		e.guidance, e.stale, false, e.hash, "registry", Company(id), string(c.Kind), string(c.Stage),
-		sql.NullString{String: e.replacedBy, Valid: e.replacedBy != ""}, in.json(d))
+		e.guidance, e.stale, false, e.hash, source, Company(id), string(c.Kind), string(c.Stage),
+		sql.NullString{String: e.replacedBy, Valid: e.replacedBy != ""}, e.fallback, in.json(d))
 
 	for _, t := range []struct {
 		kind   string

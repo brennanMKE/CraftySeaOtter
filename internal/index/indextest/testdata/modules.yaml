@@ -9,7 +9,7 @@ modules:
       - Return the signed-in person for a request
     keywords: [passkeys, oidc, sessions]
     builtins:
-      apple: ["platform:apple/cryptokit"]
+      apple: ["platform:apple/cryptokit", "platform:apple/authkit"]
       go: []
     reviewed: true
   - module: persistence

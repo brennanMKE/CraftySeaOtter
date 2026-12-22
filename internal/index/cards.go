@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
+	"github.com/brennanMKE/CraftySeaOtter/internal/home"
 )
 
 var hashRE = regexp.MustCompile(`^[0-9a-f]{64}$`)
@@ -43,21 +44,40 @@ func ReadCard(home, hash string) (*card.Card, error) {
 		// The error can quote the card, and callers print reasons as their own words.
 		return nil, errors.New("the card can't be decoded")
 	}
+	return c, accept(c)
+}
+
+// readLocal reads a card made on this machine. It has no published hash, so the
+// one returned only tells one version of the file from another.
+func readLocal(dir, id string) (l *home.LocalCard, hash string, err error) {
+	l, err = home.ReadLocal(dir, id)
+	if err != nil {
+		return nil, "", errors.New("the local card can't be read")
+	}
+	if hash, err = l.Card.Hash(); err != nil {
+		return nil, "", err
+	}
+	return l, hash, accept(l.Card)
+}
+
+// accept fills in a card's defaults and refuses one that this version can't
+// present safely.
+func accept(c *card.Card) error {
 	if c.Schema != card.SchemaVersion {
-		return nil, fmt.Errorf("the card has schema %d, which this version can't read", c.Schema)
+		return fmt.Errorf("the card has schema %d, which this version can't read", c.Schema)
 	}
 	if c.Kind == "" {
 		c.Kind = card.KindPackage
 	}
 	id, err := card.ParseID(c.PackageID)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if id.Kind != c.Kind {
-		return nil, errors.New("the card's kind does not match its id")
+		return errors.New("the card's kind does not match its id")
 	}
 	if statusRank(c.Status) < 0 {
-		return nil, errors.New("the card has an unknown status")
+		return errors.New("the card has an unknown status")
 	}
 	switch {
 	case c.BuiltIn():
@@ -65,9 +85,9 @@ func ReadCard(home, hash string) (*card.Card, error) {
 	case c.Stage == "":
 		c.Stage = card.StageEstablished
 	case c.Stage != card.StageEstablished && c.Stage != card.StageIncubating:
-		return nil, errors.New("the card has an unknown stage")
+		return errors.New("the card has an unknown stage")
 	}
-	return c, nil
+	return nil
 }
 
 // statusRank orders statuses from the least to the most restrictive. An unknown
@@ -163,6 +183,11 @@ func comparePart(a, b string) int {
 func isDigits(s string) bool {
 	return s != "" && strings.Trim(s, "0123456789") == ""
 }
+
+var versionRE = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z.+~:_-]{0,39}$`)
+
+// PlainVersion reports whether v holds only the characters of a version.
+func PlainVersion(v string) bool { return versionRE.MatchString(v) }
 
 // NumericVersion reports whether v starts with a number, so that comparing it
 // with another version means something.

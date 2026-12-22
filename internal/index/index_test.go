@@ -46,7 +46,7 @@ func find(t testing.TB, db *index.DB, q index.Query) []string {
 		t.Fatal(err)
 	}
 	ids := []string{}
-	for _, r := range rows {
+	for _, r := range rows.Rows {
 		ids = append(ids, r.PackageID)
 	}
 	return ids
@@ -343,4 +343,68 @@ func BenchmarkBuild10k(b *testing.B) {
 	for b.Loop() {
 		build(b, home)
 	}
+}
+
+func TestRefusedCardWarnsAboutAnOlderCopy(t *testing.T) {
+	home := t.TempDir()
+	old, cur, held := indextest.Package("e/pkg", "old"), indextest.Package("e/pkg", "new"), indextest.Package("e/held", "s")
+	old.Release.Date, old.Release.Tag = "2026-01-01T00:00:00Z", "v1.0.0"
+	yanked := indextest.Package("e/held", "s")
+	yanked.Status = card.StatusYanked
+	h := indextest.Write(t, home, "a", indextest.Dataset{Cards: []*card.Card{cur, yanked}})
+	indextest.Write(t, home, "b", indextest.Dataset{Cards: []*card.Card{old, held}})
+	for _, hash := range h {
+		if err := os.WriteFile(filepath.Join(home, "cards", hash+".json"), []byte("{}"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := build(t, home)
+	if len(r.Refused) != 2 || len(r.Warnings) != 2 || !strings.Contains(r.Warnings[1], "e/pkg: the card in dataset a was refused; using the one in b, which may be older") {
+		t.Errorf("report: %+v", r)
+	}
+	db := open(t, home)
+	if row, err := db.Get("e/pkg"); err != nil || !row.Fallback || row.Summary != "old" {
+		t.Errorf("e/pkg: %+v, %v", row, err)
+	}
+	// The refused line said yanked. That outlives the unreadable card.
+	if row, err := db.Get("e/held"); err != nil || row.Status != "yanked" {
+		t.Errorf("e/held: %+v, %v", row, err)
+	}
+}
+
+func TestBuildRemovesStaleTemporaryFiles(t *testing.T) {
+	home := t.TempDir()
+	stale, fresh := filepath.Join(home, "index-1.sqlite.tmp"), filepath.Join(home, "index-2.sqlite.tmp")
+	for _, p := range []string{stale, fresh} {
+		if err := os.WriteFile(p, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	old := time.Now().Add(-2 * time.Hour)
+	if err := os.Chtimes(stale, old, old); err != nil {
+		t.Fatal(err)
+	}
+	build(t, home)
+	if _, err := os.Stat(stale); err == nil {
+		t.Error("the stale file is still there")
+	}
+	if _, err := os.Stat(fresh); err != nil {
+		t.Error("the file of a build that may be running is gone")
+	}
+}
+
+func TestCurrent(t *testing.T) {
+	home := t.TempDir()
+	check := func(want bool) {
+		t.Helper()
+		if got, err := index.Current(home); err != nil || got != want {
+			t.Errorf("Current = %v, %v; want %v", got, err, want)
+		}
+	}
+	check(false)
+	indextest.Write(t, home, "d", indextest.Dataset{Cards: []*card.Card{indextest.Package("a/one", "s")}})
+	build(t, home)
+	check(true)
+	indextest.Write(t, home, "d", indextest.Dataset{Cards: []*card.Card{indextest.Package("a/two", "s")}})
+	check(false)
 }

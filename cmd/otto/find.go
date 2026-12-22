@@ -6,8 +6,10 @@ import (
 	"strings"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
+	"github.com/brennanMKE/CraftySeaOtter/internal/home"
 	"github.com/brennanMKE/CraftySeaOtter/internal/index"
 	"github.com/brennanMKE/CraftySeaOtter/internal/plan"
+	"github.com/brennanMKE/CraftySeaOtter/internal/safetext"
 )
 
 const findHelp = `Filters combine with AND. A value list can be repeated or separated by commas.
@@ -29,12 +31,17 @@ const findHelp = `Filters combine with AND. A value list can be repeated or sepa
                        .otto/modules.yaml
   --builtin include|only|exclude
                        Platform and standard-library cards (default include)
+  --no-local           Leave out cards made on this machine
   --limit <n>          The most cards to list, 1 to 1000 (default 20)
 
 A card matches words when it has at least half of them; common words don't
 count. Order: a company's own cards, up to 5 built-ins, public packages, then up
-to 3 incubating packages. Within each: text match, number of matching keywords,
+to 3 incubating packages. --builtin only lists every built-in. Within each: text match, number of matching keywords,
 activity, public dependents, stars, id.
+
+With --json, a line with "notice" in place of "package_id" may follow the cards.
+It names built-ins that were left out by the cap or by the project's minimum
+versions, and, when nothing matches, cards that have only a few of the words.
 `
 
 // result is one line of find --json.
@@ -58,7 +65,8 @@ type result struct {
 	Activity          string                       `json:"activity,omitempty"`
 	Status            string                       `json:"status"`
 	Guidance          string                       `json:"guidance"`
-	AvoidWhen         []string                     `json:"avoid_when,omitempty"`   // built-ins only
+	AvoidWhen         []string                     `json:"avoid_when,omitempty"`
+	Pitfalls          int                          `json:"pitfalls"`               // how many; show has them
 	Availability      map[string]card.Availability `json:"availability,omitempty"` // built-ins only
 	Flags             []string                     `json:"flags"`
 }
@@ -72,7 +80,7 @@ func sourceName(r *index.Row) string {
 	case r.Source == "local":
 		return "local"
 	}
-	return publicSource
+	return home.PublicSource
 }
 
 // rowFlags lists what a reader should notice before choosing a card.
@@ -83,6 +91,9 @@ func rowFlags(r *index.Row) []string {
 	}
 	if r.GuidanceStale {
 		flags = append(flags, "guidance_stale")
+	}
+	if r.Fallback {
+		flags = append(flags, "older_copy")
 	}
 	if r.Overlay {
 		flags = append(flags, "overlay")
@@ -96,7 +107,7 @@ func newResult(r *index.Row) result {
 		PackageID: r.PackageID, Name: r.Name, Summary: r.Summary, Kind: r.Kind, Source: sourceName(r), Stage: r.Stage,
 		Keywords: list(r.Keywords), Lang: list(r.Lang), Platform: list(r.Platform), Runtime: r.Runtime,
 		LatestTag: r.LatestTag, LatestReleaseDate: r.LatestReleaseDate, Activity: r.Activity, Status: r.Status,
-		Guidance: r.Guidance, AvoidWhen: r.AvoidWhen, Availability: r.Availability, Flags: rowFlags(r),
+		Guidance: r.Guidance, AvoidWhen: r.AvoidWhen, Pitfalls: r.Pitfalls, Availability: r.Availability, Flags: rowFlags(r),
 	}
 	if s := r.Signals; s != nil {
 		res.Stars, res.Forks, res.Commits90d, res.DependentsPublic = s.Stars, s.Forks, s.Commits90d, s.DependentsPublic
@@ -165,6 +176,7 @@ func (a *app) find(args []string) error {
 	fs.Var(&status, "status", "")
 	fs.Var(&target, "target", "")
 	builtin := fs.String("builtin", string(index.BuiltinInclude), "")
+	fs.BoolVar(&q.NoLocal, "no-local", false, "")
 	fs.IntVar(&q.Limit, "limit", 20, "")
 	words, err := a.parse(fs, args)
 	if err != nil {
@@ -201,27 +213,29 @@ func (a *app) find(args []string) error {
 	if q.Keywords, err = a.resolveKeywords(db, keywords); err != nil {
 		return err
 	}
-	if q.Module, err = resolveModule(db, *module); err != nil {
+	if q.Module, err = a.resolveModule(db, *module); err != nil {
 		return err
 	}
 	if len(target) == 0 {
 		q.Targets = a.projectTargets()
 	}
-	home, err := a.homeDir()
+	_, cfg, err := a.config()
 	if err != nil {
 		return err
 	}
-	rank, err := loadRanking(home)
-	if err != nil {
-		return err
-	}
-	q.Priority, q.PublicPriority, q.BuiltinsFirst = rank.company, rank.priority[publicSource], rank.builtinsFirst
+	q.Priority, q.PublicPriority, q.BuiltinsFirst = cfg.Priority, cfg.PublicPriority(), cfg.BuiltinsBeforePrivate
 
-	rows, err := db.Find(q)
+	res, err := db.Find(q)
 	if err != nil {
 		return err
 	}
-	if len(rows) == 0 {
+	rows, found := res.Rows, notices(res, q.Builtin)
+	if len(rows) == 0 && len(res.Unavailable) == 0 {
+		partial, err := partialMatches(db, q)
+		if err != nil {
+			return err
+		}
+		found = append(found, partial...)
 		if err := a.explainEmpty(db, q); err != nil {
 			return err
 		}
@@ -232,10 +246,85 @@ func (a *app) find(args []string) error {
 				return err
 			}
 		}
+		for _, n := range found {
+			if err := a.printJSON(n); err != nil {
+				return err
+			}
+		}
 		return nil
 	}
 	a.printRows(rows)
+	for _, n := range found {
+		a.printf("\n%s\n", n.Message)
+		for _, u := range n.Cards {
+			a.printf("- %s\n", unavailableText(u))
+		}
+		for _, id := range n.PackageIDs {
+			a.printf("- %s\n", id)
+		}
+	}
 	return nil
+}
+
+// notice says what a list of cards leaves out.
+type notice struct {
+	Notice     string              `json:"notice"`
+	Message    string              `json:"message"`
+	Count      int                 `json:"count"`
+	Cards      []index.Unavailable `json:"cards,omitempty"`
+	PackageIDs []string            `json:"package_ids,omitempty"`
+}
+
+// partialMatches names cards that have only some of the words, for a search that
+// found nothing. They are not results: most of them are about something else.
+func partialMatches(db *index.DB, q index.Query) ([]notice, error) {
+	if len(q.Words) == 0 {
+		return nil, nil
+	}
+	q.AnyWord, q.Limit = true, maxUnavailable
+	res, err := db.Find(q)
+	if err != nil || len(res.Rows) == 0 {
+		return nil, err
+	}
+	n := notice{Notice: "partial_matches", Count: len(res.Rows), Message: "No card has at least half of the words. These have fewer, and may be about something else:"}
+	for _, r := range res.Rows {
+		n.PackageIDs = append(n.PackageIDs, r.PackageID)
+	}
+	return []notice{n}, nil
+}
+
+// maxUnavailable keeps a notice from outgrowing the results.
+const maxUnavailable = 5
+
+func notices(res *index.Results, mode index.Builtins) []notice {
+	var out []notice
+	if n := res.MoreBuiltins; n > 0 {
+		how := "add --builtin only to list them"
+		if mode == index.BuiltinOnly {
+			how = "raise --limit to list them"
+		}
+		out = append(out, notice{Notice: "more_builtins", Count: n, Message: sprintf("%d more %s; %s.", n, plural(n, "built-in matches", "built-ins match"), how)})
+	}
+	if n := len(res.Unavailable); n > 0 {
+		out = append(out, notice{Notice: "unavailable", Count: n, Cards: res.Unavailable[:min(n, maxUnavailable)],
+			Message: sprintf("%d %s, but not at the project's minimum versions. Raise the target, or check availability in the code:", n, plural(n, "built-in also matches", "built-ins also match"))})
+	}
+	return out
+}
+
+func unavailableText(u index.Unavailable) string {
+	// The versions come from a card; one that isn't a plain version is not shown.
+	version := func(s string) string {
+		if !index.PlainVersion(s) {
+			return "another version"
+		}
+		return s
+	}
+	s := sprintf("%s needs %s %s", u.PackageID, u.Platform, version(u.Introduced))
+	if index.CompareVersions(u.Introduced, u.Target) <= 0 {
+		s = sprintf("%s is gone since %s %s", u.PackageID, u.Platform, version(u.Obsoleted))
+	}
+	return s + "; the target is " + safetext.Line(u.Target)
 }
 
 func (a *app) resolveKeywords(db *index.DB, names []string) ([]string, error) {
@@ -246,6 +335,11 @@ func (a *app) resolveKeywords(db *index.DB, names []string) ([]string, error) {
 			return nil, err
 		}
 		if !ok {
+			if all, err := db.Keywords(""); err != nil {
+				return nil, err
+			} else if len(all) == 0 {
+				return nil, a.noVocabulary("keyword vocabulary")
+			}
 			return nil, &cliError{exitUsage, "unknown_keyword", sprintf("%q is not a keyword; `%s keywords` lists them", n, a.name), similar}
 		}
 		if !slices.Contains(out, k) {
@@ -255,13 +349,16 @@ func (a *app) resolveKeywords(db *index.DB, names []string) ([]string, error) {
 	return out, nil
 }
 
-func resolveModule(db *index.DB, name string) (string, error) {
+func (a *app) resolveModule(db *index.DB, name string) (string, error) {
 	if name == "" {
 		return "", nil
 	}
 	modules, err := db.Modules()
 	if err != nil {
 		return "", err
+	}
+	if len(modules) == 0 {
+		return "", a.noVocabulary("module catalogue")
 	}
 	want := index.NormalizeName(name)
 	var names []string
@@ -313,11 +410,14 @@ func (a *app) explainEmpty(db *index.DB, q index.Query) error {
 		}
 	}
 	q.Status, q.Activity, q.Limit = nil, nil, 1000
-	rows, err := db.Find(q)
-	if err == nil && len(rows) > 0 {
-		a.note("nothing matches, but %d would with --status any --activity any", len(rows))
+	res, err := db.Find(q)
+	if err != nil {
+		return err
 	}
-	return err
+	if n := len(res.Rows); n > 0 {
+		a.note("nothing matches, but %d would with --status any --activity any", n)
+	}
+	return nil
 }
 
 func (a *app) printRows(rows []*index.Row) {
@@ -358,6 +458,9 @@ func (a *app) printRow(r *index.Row) {
 		line = append(line, a.word(r.Activity))
 	}
 	line = append(line, "guidance: "+r.Guidance)
+	if r.Pitfalls > 0 {
+		line = append(line, sprintf("pitfalls: %d", r.Pitfalls))
+	}
 	for _, f := range rowFlags(r) {
 		line = append(line, a.word(f))
 	}

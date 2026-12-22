@@ -1,0 +1,206 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/brennanMKE/CraftySeaOtter/card"
+	"github.com/brennanMKE/CraftySeaOtter/internal/home"
+	"github.com/brennanMKE/CraftySeaOtter/internal/index"
+)
+
+const verifyHelp = `Asks the package's repo, with "git ls-remote" and your own git credentials, which
+commit the card's release tag points to, and compares it with the card.
+
+Exit code 0 means they match, and "show" then says so. Exit code 6 means the tag
+is gone or points to another commit: don't install the package, and tell the
+person. Exit code 5 means the repo couldn't be reached.
+`
+
+const verifyTimeout = 30 * time.Second
+
+// verified is verified.json: the releases found to match their repo.
+type verified map[string]verification
+
+type verification struct {
+	Repo   string    `json:"repo"`
+	Tag    string    `json:"tag"`
+	Commit string    `json:"commit"`
+	At     time.Time `json:"at"`
+}
+
+func verifiedPath(dir string) string { return filepath.Join(dir, "verified.json") }
+
+func readVerified(dir string) verified {
+	v := verified{}
+	if data, err := os.ReadFile(verifiedPath(dir)); err == nil && json.Unmarshal(data, &v) != nil {
+		return verified{} // it is only a record of past checks
+	}
+	return v
+}
+
+// of returns when exactly this release was verified.
+func (v verified) of(c *card.Card) (time.Time, bool) {
+	r := v[c.PackageID]
+	if c.Release == nil || r.Commit == "" || r.Repo != c.Repo || r.Tag != c.Release.Tag || r.Commit != c.Release.Commit {
+		return time.Time{}, false
+	}
+	return r.At, true
+}
+
+func (a *app) verify(args []string) error {
+	r, c, err := a.lookup("verify", args)
+	if err != nil {
+		return err
+	}
+	if c.BuiltIn() || c.Release == nil {
+		return usageError("%s has no release to verify; it is not a package from a repo", r.PackageID)
+	}
+	ctx, stop := netContext()
+	defer stop()
+	dir, err := a.homeDir()
+	if err != nil {
+		return err
+	}
+	commit, err := remoteTag(ctx, dir, c.Repo, c.Release.Tag)
+	var bad *cliError
+	if err == nil && commit != c.Release.Commit {
+		found := "the repo has no such tag"
+		if commit != "" {
+			found = "the repo's tag points to " + commit
+		}
+		bad = &cliError{exit: exitRefused, code: "mismatch", message: sprintf("%s does not match its repo: the card says commit %s, but %s; don't install it", r.PackageID, shownCommit(c.Release.Commit), found)}
+	} else if err != nil {
+		return err
+	}
+	if err := a.recordVerified(ctx, dir, c, bad == nil); err != nil {
+		return err
+	}
+	if bad != nil {
+		return bad
+	}
+	if a.json {
+		return a.printJSON(map[string]string{"package_id": r.PackageID, "result": "match", "tag": c.Release.Tag, "commit": commit})
+	}
+	a.printf("%s: %s. The card's release tag points to commit %s in its repo.\n", a.style(styleCyan, r.PackageID), a.style(styleGreen, "match"), commit)
+	return nil
+}
+
+func (a *app) recordVerified(ctx context.Context, dir string, c *card.Card, ok bool) error {
+	unlock, err := a.lock(ctx, dir)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	v := readVerified(dir)
+	if ok {
+		v[c.PackageID] = verification{c.Repo, c.Release.Tag, c.Release.Commit, time.Now().UTC().Truncate(time.Second)}
+	} else {
+		delete(v, c.PackageID)
+	}
+	data, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+	return home.WriteFile(verifiedPath(dir), append(data, '\n'))
+}
+
+var (
+	commitRE  = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	gitTagRE  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+/-]*$`)
+	repoURLRE = regexp.MustCompile(`^https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?(/[A-Za-z0-9._~-]+)+/?$`)
+)
+
+func shownCommit(s string) string {
+	if commitRE.MatchString(s) {
+		return s
+	}
+	return "(not a commit hash)"
+}
+
+// remoteTag asks a repo which commit a tag points to, through annotated tags. It
+// returns "" if the tag doesn't exist.
+//
+// The URL and the tag come from a card, so git must not read them as anything
+// else: both are matched against a strict pattern, neither can start with a
+// hyphen or hold a wildcard, and "--" ends the options. Git may use only https,
+// or ssh when the user's own config rewrites the URL to it.
+func remoteTag(ctx context.Context, dir, repo, tag string) (string, error) {
+	u, err := url.Parse(repo)
+	if err != nil || !repoURLRE.MatchString(repo) || slices.ContainsFunc(strings.Split(u.Path, "/"), func(s string) bool { return s == "." || s == ".." }) {
+		return "", &cliError{exit: exitRefused, code: "bad_repo", message: "the card's repo is not a plain https URL, so it was not contacted"}
+	}
+	if !gitTagRE.MatchString(tag) || len(tag) > 200 {
+		return "", &cliError{exit: exitRefused, code: "bad_tag", message: "the card's release tag has unusual characters, so the repo was not contacted"}
+	}
+	ref := "refs/tags/" + tag
+	ctx, cancel := context.WithTimeout(ctx, verifyTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", "ls-remote", "--", repo, ref, ref+"^{}")
+	cmd.Dir = dir // not the project's directory, whose git config isn't the user's
+	cmd.Env = append(cleanGitEnv(os.Environ()), "GIT_TERMINAL_PROMPT=0", "GIT_ALLOW_PROTOCOL=https:ssh", "LC_ALL=C")
+	cmd.WaitDelay = time.Second
+	var out, errOut bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errOut
+	if err := cmd.Run(); errors.Is(err, exec.ErrNotFound) {
+		return "", &cliError{exit: exitFailure, code: "no_git", message: "git is not installed"}
+	} else if err != nil {
+		reason := "it did not answer in time"
+		if ctx.Err() == nil {
+			reason, _, _ = strings.Cut(strings.TrimSpace(errOut.String()), "\n")
+		}
+		return "", &cliError{exit: exitUnreachable, code: "unreachable", message: sprintf("the repo can't be read: %q", reason)}
+	}
+	var direct, peeled string
+	for line := range strings.Lines(out.String()) {
+		hash, name, _ := strings.Cut(strings.TrimSpace(line), "\t")
+		if !commitRE.MatchString(hash) {
+			continue
+		}
+		switch name {
+		case ref:
+			direct = hash
+		case ref + "^{}":
+			peeled = hash
+		}
+	}
+	if peeled != "" { // an annotated tag: the commit is behind it
+		return peeled, nil
+	}
+	return direct, nil
+}
+
+// cleanGitEnv drops the variables that point git at a repository, which a hook
+// or a script may have set.
+func cleanGitEnv(env []string) []string {
+	var out []string
+	for _, kv := range env {
+		switch name, _, _ := strings.Cut(kv, "="); name {
+		case "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_TERMINAL_PROMPT", "GIT_ALLOW_PROTOCOL", "LC_ALL":
+		default:
+			out = append(out, kv)
+		}
+	}
+	return out
+}
+
+// releaseCheck says for show whether the release was compared with the repo.
+func (a *app) releaseCheck(r *index.Row, c *card.Card) (at *time.Time, text string) {
+	dir, err := a.homeDir()
+	if err == nil {
+		if t, ok := readVerified(dir).of(c); ok {
+			return &t, "The release matched the repo on " + t.Format(time.DateOnly) + "."
+		}
+	}
+	return nil, sprintf("The release was not compared with the repo; `%s verify %s` does that.", a.name, r.PackageID)
+}

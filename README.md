@@ -14,7 +14,7 @@ Packages stay on their forge (GitHub); package managers still install them. The 
 
 ## Status
 
-Early development. The only code so far is the Go package `card`, which defines, validates, hashes and renders cards. The registry service, the datasets and the CLI don't exist yet. The first cards will be the Kolonnade packages: Portiko (passkey OIDC auth), Poikile (S3-compatible asset storage) and Kampanile (notifications).
+Early development; nothing is released. The `otto` CLI works from source: it syncs signed datasets and searches them offline. The repo also has cards for about 225 Go and Swift packages, the Go standard library and Apple frameworks, and the tools that build them. No public dataset or registry service exists yet, so `otto` needs a dataset you build yourself (`cmd/otto-registry`). Whether cards make agents' code better is still being tested; see [research](research/).
 
 ## Docs
 

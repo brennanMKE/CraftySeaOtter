@@ -14,13 +14,21 @@ Packages stay on their forge (GitHub). The registry does not host code, skills o
 
 ## Status
 
-Early development. The only code is the Go package `card` (schema types, canonical JSON, hashing, validation, Markdown rendering). There is no CLI, service, ingestion or dataset build yet. The rest of the repo is the spec, the brand guide and the issue tracker.
+Early development. The offline half works: cards are built from GitHub, vendor indexes and reviewed guidance; datasets are built, signed and synced from a directory or URL; `otto` searches them. There is no service, API, scheduled job or published dataset yet. P2 and later server work waits for the E0 comparisons (issue 0024).
 
 ## Where things are
 
 | Path | Contents |
 | --- | --- |
 | `card/` | Go package for cards, schema 1. Other packages import it; read its doc comments first. |
+| `dataset/` | Datasets: definitions, bases, deltas, manifests, signing, publishing and client sync. |
+| `ingest/` | Builds package cards and signals from GitHub. `ledgerrepo/` writes them to a ledger. |
+| `builtin/` | Built-in cards from the Go toolchain and Apple's indexes and SDKs. `builtin/checks/` proves their guidance. |
+| `cmd/otto/`, `internal/` | The CLI, its index, config and safe output. |
+| `cmd/otto-registry/`, `cmd/otto-builtin/` | Operator tools: seed cards, signals, keys and dataset builds; built-in cards. |
+| `ledger/` | Draft contents of the future ledger repo: vocabulary, seed lists, cards, guidance, dataset definitions. Run `ledger/check.py` after a change. |
+| `checks/packages/` | Runnable checks for package guidance: `run.sh` (Go), `run-swift.sh` (Swift). |
+| `skill/` | The agent skill, with a test that runs every command it shows. |
 | `docs/registry-spec.md` | The handoff spec. Source of truth for architecture, schema, CLI, MCP, security and phases. |
 | `docs/architecture-guide.md` | Modular design explained for non-engineers, as building a house. Plain language; keep it in step with spec 3.5. |
 | `docs/brand-guide.md` | Name, voice, mascot, palette, typography, vocabulary, domains, open brand decisions. |

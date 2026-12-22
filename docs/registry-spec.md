@@ -698,6 +698,8 @@ Single static Go binary named `otto`. Agents use it through a skill. No network 
 
 `otto sync` rebuilds `index.sqlite` from the cards, `signals.jsonl` and the vocabulary, in one transaction written to a new file and renamed over the old one, so a lookup during a sync never sees half an index. At 10,000 cards this takes seconds; incremental updates wait until profiling says otherwise.
 
+One dataset's bad data never stops the index for the others. A refused card, line of signals or dataset is left out and reported, with exit code 4. So is a vocabulary file that can't be read: the index is built without it, and the report says that filters may miss some keywords or modules. While no public copy of a file can be read, a company's file of that kind is ignored too, since nothing shows what it may not redefine (section 16.6). The dataset build refuses such a file, so clients should never see one.
+
 ```sql
 CREATE TABLE packages (
   package_id TEXT PRIMARY KEY, name TEXT, summary TEXT, repo TEXT, license TEXT,

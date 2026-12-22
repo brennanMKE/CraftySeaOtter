@@ -50,13 +50,14 @@ type Report struct {
 	LocalReplaced []string `json:"local_replaced"`
 }
 
-// Refusal is one card or line that did not enter the index, or a whole dataset if
-// Line is 0.
+// Refusal is one card or line that did not enter the index, or a file of a
+// dataset, or a whole dataset.
 type Refusal struct {
 	Dataset   string `json:"dataset"`
 	PackageID string `json:"package_id,omitempty"`
 	CardHash  string `json:"card_hash,omitempty"`
 	Line      int    `json:"line,omitempty"`
+	File      string `json:"file,omitempty"` // a file left out whole, or from Line on
 	Reason    string `json:"reason"`
 }
 
@@ -70,7 +71,8 @@ type Refusal struct {
 // The new index is written to its own file and renamed, so a lookup sees the old
 // index or the new one and never a part of either. If Build returns an error the
 // old index is untouched. A card that fails its hash, can't be decoded or is
-// missing is left out and listed in Report.Refused; that is not an error.
+// missing is left out and listed in Report.Refused; that is not an error. Neither is
+// a vocabulary file that can't be read: the index is built without it.
 //
 // A source supplies only the ids that belong to it (spec section 16.6). Cards and
 // signals for other ids are refused, whatever their status, and have no effect on
@@ -194,9 +196,9 @@ func (b *builder) load(ctx context.Context) error {
 		warn := func(format string, args ...any) {
 			b.report.Warnings = append(b.report.Warnings, fmt.Sprintf(format, args...))
 		}
-		if err := b.vocab.add(dir, ds, d.source.Name, warn); err != nil {
-			return err
-		}
+		b.vocab.add(dir, ds, d.source.Name, warn, func(file, reason string) {
+			b.report.Refused = append(b.report.Refused, Refusal{Dataset: ds, File: file, Reason: reason})
+		})
 		err := eachLine(filepath.Join(dir, "index.jsonl"), func(n int, data []byte) error {
 			if err := ctx.Err(); err != nil {
 				return err
@@ -276,7 +278,9 @@ func (b *builder) load(ctx context.Context) error {
 			}
 			return nil
 		})
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if errors.Is(err, bufio.ErrTooLong) { // one dataset must not stop the others
+			b.report.Refused = append(b.report.Refused, Refusal{Dataset: ds, File: "signals.jsonl", Reason: "a line is too long; the signals from there on are left out, so activity may be wrong"})
+		} else if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 	}

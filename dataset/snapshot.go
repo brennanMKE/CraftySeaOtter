@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
+	"github.com/brennanMKE/CraftySeaOtter/internal/vocab"
 )
 
 // Entry is one line of index.jsonl.
@@ -75,6 +76,7 @@ const (
 // only those in the dataset are kept. A private card that matches a public
 // dataset is an error, so a mistake can't publish it. So is a card in a company's
 // dataset that isn't the company's: clients refuse it (spec section 16.6).
+// A vocabulary file that a client couldn't read in full is an error.
 func (d *Definition) Select(cards []*card.Card, files map[string][]byte) (*Snapshot, error) {
 	if err := d.Validate(); err != nil {
 		return nil, err
@@ -83,9 +85,12 @@ func (d *Definition) Select(cards []*card.Card, files map[string][]byte) (*Snaps
 	if err != nil {
 		return nil, err
 	}
-	for name := range files {
+	for name, data := range files {
 		if !slices.Contains(extraFiles, name) {
 			return nil, fmt.Errorf("dataset: unexpected file %.100q", name)
+		}
+		if err := vocab.Check(name, data); err != nil {
+			return nil, fmt.Errorf("dataset: %w", err)
 		}
 	}
 	s := &Snapshot{Cards: map[string][]byte{}, Files: maps.Clone(files), left: map[string]Removal{}}

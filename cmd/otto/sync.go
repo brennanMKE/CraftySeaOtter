@@ -56,7 +56,8 @@ data that was there stays in use.
   --if-older <time>   Do nothing if every dataset was checked this recently,
                       such as 24h
 
-Exit code 5 means a source couldn't be reached or has expired: try again later.
+Exit code 4 means that the index was built without some of the data, which is
+listed. Exit code 5 means a source couldn't be reached or has expired: try again later.
 Exit code 6 means that data was refused, because its signature, serial number or
 hash is wrong: tell the person.
 `

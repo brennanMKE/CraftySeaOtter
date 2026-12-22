@@ -278,11 +278,11 @@ func TestFailedBuildKeepsTheOldIndex(t *testing.T) {
 	}
 	indextest.Write(t, home, "d", indextest.Dataset{Cards: []*card.Card{indextest.Package("a/one", "s")}})
 	build(t, home)
-	if err := os.WriteFile(filepath.Join(home, "datasets", "d", "keywords.yaml"), []byte("keywords: {"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := index.Build(context.Background(), home, options(t, home)); err == nil {
-		t.Error("a broken vocabulary built an index")
+	indextest.Write(t, home, "d", indextest.Dataset{Cards: []*card.Card{indextest.Package("a/two", "s")}})
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := index.Build(ctx, home, options(t, home)); err == nil {
+		t.Error("a cancelled build made an index")
 	}
 	expect(t, find(t, open(t, home), index.Query{}), "a/one")
 	if left, _ := filepath.Glob(filepath.Join(home, "*.tmp*")); len(left) > 0 {

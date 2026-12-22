@@ -125,6 +125,35 @@ func TestSelect(t *testing.T) {
 	}
 }
 
+func TestSelectChecksVocabulary(t *testing.T) {
+	try := func(name, text string) error {
+		_, err := goLinux().Select(nil, map[string][]byte{name: []byte(text)})
+		return err
+	}
+	for _, bad := range [][2]string{
+		{KeywordsFile, "keywords: {"}, {KeywordsFile, "keywords: 5"}, {KeywordsFile, "words: []"}, {KeywordsFile, "- auth"},
+		{KeywordsFile, "- keyword: Not A Name"}, {KeywordsFile, "- { keyword: a, parent: '../x' }"}, {KeywordsFile, "- keyword: auth\n#" + strings.Repeat("x", 1<<20)},
+		{ModulesFile, "modules: *nope"}, {ModulesFile, "- { module: '' }"},
+		{BlueprintsFile, "\t- id: x"}, {BlueprintsFile, "- { id: x, modules: [{ module: auth, stage: attic }] }"}, {BlueprintsFile, "- { id: x, modules: [auth] }"},
+	} {
+		if err := try(bad[0], bad[1]); err == nil || !strings.Contains(err.Error(), bad[0]) {
+			t.Errorf("%s %.40q: %v", bad[0], bad[1], err)
+		}
+	}
+	for _, name := range []string{"keywords", "modules", "blueprints"} {
+		data, err := os.ReadFile("../ledger/vocab/" + name + ".yaml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := try(name+".yaml", string(data)); err != nil {
+			t.Errorf("the ledger's own file: %v", err)
+		}
+		if err := try(name+".yaml", ""); err != nil {
+			t.Errorf("an empty file: %v", err)
+		}
+	}
+}
+
 func TestDeterministic(t *testing.T) {
 	var cards []*card.Card
 	for _, n := range strings.Split("abcdefghijklmnopqrstuvwxyz", "") {

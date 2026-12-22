@@ -16,7 +16,8 @@ hash, and replaces index.sqlite. A card that fails is left out and listed, and
 the exit code is 4. So is a card that its source may not supply: the source public
 supplies ids without a company's prefix, and any other source only ids with its
 own. A dataset whose manifest isn't signed by a key trusted for its source is left
-out whole. Lookups keep working from the old index meanwhile.
+out whole. A vocabulary file that can't be read is left out too, with exit code 4,
+and filters may then not know every keyword or module. Lookups keep working from the old index meanwhile.
 `
 
 func sprintf(format string, args ...any) string { return fmt.Sprintf(format, args...) }
@@ -356,6 +357,8 @@ func (a *app) printReport(report *index.Report) {
 			switch {
 			case r.Line > 0:
 				where += sprintf(" line %d", r.Line)
+			case r.File != "":
+				where = r.File + " in " + r.Dataset
 			case r.PackageID == "":
 				where = "dataset " + r.Dataset
 			}

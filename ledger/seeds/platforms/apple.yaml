@@ -1,0 +1,165 @@
+# Apple frameworks and types that get a built-in card (spec sections 3.4 and 6.12).
+#
+# name is the path in Apple's documentation: developer.apple.com/documentation/<name>.
+# Facts (availability, deprecation, module name, summary) come from Apple's index
+# and the installed SDKs, never from this file. Guidance needs a check: the
+# program in this repo that verifies every claim.
+#
+# Entries are grouped by the module of spec section 3.3 they serve first; "other"
+# holds the rest.
+vendor: apple
+modules:
+  auth:
+    - name: authenticationservices
+      keywords: [auth, passkeys, oauth]
+    - name: localauthentication
+      keywords: [auth, biometrics]
+    - name: security
+      keywords: [auth, keychain, crypto, certificates]
+    - name: cryptokit
+      keywords: [crypto, encryption, hashing, signing]
+      guidance:
+        check: builtin/checks/cryptokit
+        avoid_when:
+          - "Deriving a key from a passphrase: CryptoKit has no password-based key derivation, and HKDF has no work factor to slow guessing"
+        alternatives:
+          - "CCKeyDerivationPBKDF in CommonCrypto, to derive a key from a passphrase"
+    - name: devicecheck
+      keywords: [auth, attestation]
+  storage:
+    - name: cloudkit
+      keywords: [storage, sync]
+    - name: fileprovider
+      keywords: [storage, files, sync]
+    - name: photos/phphotolibrary # PhotoKit; its own page names no module
+      keywords: [storage, photos]
+    - name: uniformtypeidentifiers
+      keywords: [storage, files, mime]
+    - name: compression
+      keywords: [compression]
+    - name: applearchive
+      keywords: [compression, archive, files]
+    - name: foundation/filemanager
+      keywords: [storage, files]
+  networking:
+    - name: network
+      keywords: [networking, tcp, tls, websocket]
+    - name: foundation/urlsession
+      keywords: [networking, http, websocket]
+    - name: networkextension
+      keywords: [networking, vpn]
+    - name: multipeerconnectivity
+      keywords: [networking, p2p]
+    - name: corebluetooth
+      keywords: [networking, bluetooth]
+    - name: webkit
+      keywords: [ui, web, html]
+  persistence:
+    - name: swiftdata
+      keywords: [persistence, database, orm]
+    - name: coredata
+      keywords: [persistence, database, orm]
+  notifications:
+    - name: usernotifications
+      keywords: [notifications, push]
+    - name: usernotificationsui
+      keywords: [notifications, ui]
+    - name: pushkit
+      keywords: [notifications, push, voip]
+    - name: activitykit
+      keywords: [notifications, ui]
+  queue:
+    - name: dispatch
+      keywords: [queue, concurrency]
+    - name: backgroundtasks
+      keywords: [queue, scheduling]
+    - name: combine
+      keywords: [concurrency, events]
+    - name: xpc
+      keywords: [ipc]
+    - name: servicemanagement
+      keywords: [scheduling, daemon]
+    - name: foundation/operationqueue
+      keywords: [queue, concurrency]
+  config:
+    - name: foundation/userdefaults
+      keywords: [config, persistence]
+    - name: foundation/propertylistdecoder
+      keywords: [config, parsing, serialization]
+  logging:
+    - name: oslog
+      keywords: [logging]
+    - name: os/logger
+      keywords: [logging]
+    - name: metrickit
+      keywords: [metrics, diagnostics]
+  payments:
+    - name: storekit
+      keywords: [payments, subscriptions]
+    - name: passkit
+      keywords: [payments, wallet]
+  search:
+    - name: corespotlight
+      keywords: [search, indexing]
+    - name: naturallanguage
+      keywords: [search, nlp]
+    - name: appintents
+      keywords: [search, automation]
+  ui:
+    - name: swiftui
+      keywords: [ui]
+    - name: appkit
+      keywords: [ui]
+    - name: uikit
+      keywords: [ui]
+    - name: widgetkit
+      keywords: [ui, widgets]
+    - name: charts
+      keywords: [ui, charts]
+    - name: pdfkit
+      keywords: [ui, pdf]
+    - name: mapkit
+      keywords: [ui, maps, geocoding]
+    - name: quicklook
+      keywords: [ui, files]
+    - name: tipkit
+      keywords: [ui]
+  other:
+    - name: foundation
+      keywords: [datetime, files, networking, serialization]
+    - name: observation
+      keywords: [ui, events]
+    - name: eventkit
+      keywords: [calendar, reminders]
+    - name: contacts
+      keywords: [contacts]
+    - name: corelocation
+      keywords: [location]
+    - name: avfoundation
+      keywords: [audio, video]
+    - name: vision/recognizetextrequest # the Vision page gives no versions
+      keywords: [ocr, images, ml]
+    - name: coreml
+      keywords: [ml]
+    - name: foundationmodels
+      keywords: [ml, llm]
+    - name: speech
+      keywords: [speech, audio]
+    - name: foundation/xmlparser
+      keywords: [parsing, xml]
+    - name: foundation/jsondecoder
+      keywords: [parsing, json, serialization]
+    - name: foundation/calendar/recurrencerule
+      keywords: [calendar, recurrence, rrule, datetime]
+      guidance:
+        check: builtin/checks/recurrence
+        use_when:
+          - "Computing the dates of a repeating event; recurrences(of:) returns them as a lazy sequence"
+        avoid_when:
+          - "Reading or writing RRULE text or iCalendar files: Foundation has no parser for them"
+        pitfalls:
+          - "With recurrences(of:in:), .afterOccurrences(n) counts from the start of the range, not from the event's start. To respect the count, iterate without a range and filter"
+          - "The default matching policy moves missing days: a monthly event on the 31st lands on March 1. RFC 5545 skips such months; use matchingPolicy: .strict"
+          - "With .strict, a time skipped by daylight saving is dropped as well. RFC 5545 keeps it, shifted by the gap (02:30 becomes 03:30)"
+          - "Negative setPositions with plain weekdays give wrong dates: the last workday of February 2026 came back as March 6. Expand the period and pick the position yourself"
+          - "The week start (WKST) is calendar.firstWeekday. RFC 5545 defaults to Monday; a Gregorian calendar can default to Sunday. It changes results when the interval is above 1"

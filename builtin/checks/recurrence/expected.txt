@@ -1,0 +1,23 @@
+ok   recurrences(of:) on an endless rule can be read with prefix
+       got 2026-01-01 09:00, 2026-01-02 09:00, 2026-01-03 09:00
+ok   with in:, afterOccurrences(3) counts from the range start
+       got 2026-01-03 09:00, 2026-01-04 09:00, 2026-01-05 09:00
+ok   iterating without a range and filtering respects the count
+       got 2026-01-03 09:00
+ok   by default, monthly on the 31st lands on March 1
+       got 2026-01-31 09:00, 2026-03-01 09:00, 2026-03-31 09:00
+ok   with .strict, months without a 31st are skipped
+       got 2026-01-31 09:00, 2026-03-31 09:00, 2026-05-31 09:00
+ok   with .strict, 02:30 on the spring-forward day is dropped
+       got 2026-03-07 02:30, 2026-03-09 02:30
+note default policy on that day: 2026-03-07 02:30, 2026-03-08 03:30
+ok   setPositions [-1] with plain weekdays misses the last workday of February 2026 (Feb 27)
+       got 2026-02-06 09:00, 2026-03-06 09:00, 2026-04-07 09:00
+ok   firstWeekday = 2 gives the RFC 5545 dates for WKST=MO
+       got 1997-08-05 09:00, 1997-08-10 09:00, 1997-08-19 09:00, 1997-08-24 09:00
+ok   firstWeekday = 1 gives the RFC 5545 dates for WKST=SU
+       got 1997-08-05 09:00, 1997-08-17 09:00, 1997-08-19 09:00, 1997-08-31 09:00
+note a new Gregorian calendar here has firstWeekday 1
+ok   Foundation's public interface names no RRULE or iCalendar parser
+       got []
+macOS Version 27.0 (Build 26A428)

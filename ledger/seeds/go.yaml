@@ -1,0 +1,2363 @@
+# Seed list for Go (docs/registry-spec.md section 6.4.1).
+#
+# Every fact comes from an API response on the `checked` date, never from memory:
+# - github: the GraphQL API (name, id, license, created, stars, archived, fork, tags).
+#   `latest_tag` is the highest stable version tagged or released in the 12 months
+#   before `checked`. NOASSERTION means GitHub found a license file but could not
+#   identify the license: a person should read it.
+# - ecosyste.ms: `dependents`, the public packages that depend on `package`. Listed
+#   only when the count is at least 100, because coverage is partial. deps.dev
+#   returned no dependents for Go modules when this list was made.
+# `package` is the module path in go.mod at `latest_tag`.
+#
+# Seeds are ordered by stars within a module. `rejected` holds well-known packages
+# that miss a requirement, so nobody repeats the check. Most are good packages whose
+# latest stable tag is more than 12 months old, whatever pre-releases came since.
+schema: 1
+ecosystem: go
+seeds:
+  # auth
+  - module: auth
+    repo: apache/casbin
+    package: github.com/casbin/casbin/v3
+    repo_id: 87617508
+    keywords: [authorization]
+    license: Apache-2.0
+    created: 2017-04-08
+    stars: 20560
+    latest_tag: v3.12.0
+    latest_tag_date: 2026-12-13
+    archived: false
+    fork: false
+    dependents: { count: 270, package: github.com/casbin/casbin/v3, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: auth
+    repo: golang-jwt/jwt
+    package: github.com/golang-jwt/jwt/v5
+    repo_id: 368683828
+    keywords: [jwt]
+    license: MIT
+    created: 2021-05-18
+    stars: 9289
+    latest_tag: v5.4.0
+    latest_tag_date: 2026-11-30
+    archived: false
+    fork: false
+    dependents: { count: 33512, package: github.com/golang-jwt/jwt/v5, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: auth
+    repo: golang/oauth2
+    package: golang.org/x/oauth2
+    repo_id: 18765044
+    keywords: [oauth]
+    license: BSD-3-Clause
+    created: 2014-04-14
+    stars: 5909
+    latest_tag: v0.38.0
+    latest_tag_date: 2026-11-06
+    archived: false
+    fork: false
+    dependents: { count: 125830, package: golang.org/x/oauth2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: auth
+    repo: coreos/go-oidc
+    package: github.com/coreos/go-oidc/v3
+    repo_id: 38275789
+    keywords: [oidc]
+    license: Apache-2.0
+    created: 2015-06-29
+    stars: 2524
+    latest_tag: v3.22.0
+    latest_tag_date: 2026-12-03
+    archived: false
+    fork: false
+    dependents: { count: 7587, package: github.com/coreos/go-oidc/v3, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: auth
+    repo: go-ldap/ldap
+    package: github.com/go-ldap/ldap/v3
+    repo_id: 25279567
+    keywords: [directory]
+    license: NOASSERTION
+    created: 2014-10-16
+    stars: 2466
+    latest_tag: v3.4.15
+    latest_tag_date: 2026-10-07
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: auth
+    repo: lestrrat-go/jwx
+    package: github.com/lestrrat-go/jwx/v4
+    repo_id: 45516769
+    keywords: [jwt, signing]
+    license: MIT
+    created: 2015-11-04
+    stars: 2452
+    latest_tag: v4.7.2
+    latest_tag_date: 2026-12-05
+    archived: false
+    fork: false
+    dependents: { count: 198, package: github.com/lestrrat-go/jwx/v4, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: auth
+    repo: zitadel/oidc
+    package: github.com/zitadel/oidc/v3
+    repo_id: 221917370
+    keywords: [oidc, oauth]
+    license: Apache-2.0
+    created: 2019-11-15
+    stars: 1936
+    latest_tag: v3.56.0
+    latest_tag_date: 2026-12-21
+    archived: false
+    fork: false
+    dependents: { count: 915, package: github.com/zitadel/oidc/v3, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: auth
+    repo: go-webauthn/webauthn
+    package: github.com/go-webauthn/webauthn
+    repo_id: 438441323
+    keywords: [passkeys]
+    license: BSD-3-Clause
+    created: 2021-12-15
+    stars: 1380
+    latest_tag: v0.18.2
+    latest_tag_date: 2026-09-19
+    archived: false
+    fork: false
+    dependents: { count: 1313, package: github.com/go-webauthn/webauthn, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: auth
+    repo: crewjam/saml
+    package: github.com/crewjam/saml
+    repo_id: 47095665
+    keywords: [saml]
+    license: BSD-2-Clause
+    created: 2015-11-30
+    stars: 1119
+    latest_tag: v0.6.3
+    latest_tag_date: 2026-11-08
+    archived: false
+    fork: false
+    dependents: { count: 614, package: github.com/crewjam/saml, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: auth
+    repo: go-jose/go-jose
+    package: github.com/go-jose/go-jose/v4
+    repo_id: 285864234
+    keywords: [jwt, signing, encryption]
+    license: Apache-2.0
+    created: 2020-08-07
+    stars: 562
+    latest_tag: v4.1.9
+    latest_tag_date: 2026-11-05
+    archived: false
+    fork: false
+    dependents: { count: 18459, package: github.com/go-jose/go-jose/v4, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # storage
+  - module: storage
+    repo: fsnotify/fsnotify
+    package: github.com/fsnotify/fsnotify
+    repo_id: 21306961
+    keywords: [file-watching]
+    license: BSD-3-Clause
+    created: 2014-06-28
+    stars: 10824
+    latest_tag: v1.10.1
+    latest_tag_date: 2026-05-04
+    archived: false
+    fork: false
+    dependents: { count: 137774, package: github.com/fsnotify/fsnotify, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: storage
+    repo: google/go-cloud
+    package: gocloud.dev
+    repo_id: 126250425
+    keywords: [object-storage, message-broker]
+    license: Apache-2.0
+    created: 2018-03-21
+    stars: 9939
+    latest_tag: v0.51.0
+    latest_tag_date: 2026-12-19
+    archived: false
+    fork: false
+    dependents: { count: 4324, package: gocloud.dev, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: storage
+    repo: spf13/afero
+    package: github.com/spf13/afero
+    repo_id: 25872841
+    keywords: [files]
+    license: Apache-2.0
+    created: 2014-10-28
+    stars: 6733
+    latest_tag: v1.16.1
+    latest_tag_date: 2026-12-02
+    archived: false
+    fork: false
+    dependents: { count: 82943, package: github.com/spf13/afero, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: storage
+    repo: klauspost/compress
+    package: github.com/klauspost/compress
+    repo_id: 39468142
+    keywords: [compression]
+    license: NOASSERTION
+    created: 2015-07-21
+    stars: 5759
+    latest_tag: v1.21.0
+    latest_tag_date: 2026-12-14
+    archived: false
+    fork: false
+    dependents: { count: 124559, package: github.com/klauspost/compress, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: storage
+    repo: googleapis/google-cloud-go
+    package: cloud.google.com/go/storage
+    repo_id: 19608522
+    keywords: [object-storage, api-client]
+    license: Apache-2.0
+    created: 2014-05-09
+    stars: 4559
+    latest_tag: storage/v1.72.0
+    latest_tag_date: 2026-12-17
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: storage
+    repo: tus/tusd
+    package: github.com/tus/tusd/v2
+    repo_id: 8825137
+    keywords: [uploads]
+    license: MIT
+    created: 2013-03-16
+    stars: 3941
+    latest_tag: v2.10.4
+    latest_tag_date: 2026-11-26
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: storage
+    repo: aws/aws-sdk-go-v2
+    package: github.com/aws/aws-sdk-go-v2/service/s3
+    repo_id: 96004375
+    keywords: [object-storage, api-client]
+    license: Apache-2.0
+    created: 2017-07-02
+    stars: 3703
+    latest_tag: service/s3/v1.119.2
+    latest_tag_date: 2026-12-17
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: storage
+    repo: minio/minio-go
+    package: github.com/minio/minio-go/v7
+    repo_id: 34933072
+    keywords: [object-storage]
+    license: Apache-2.0
+    created: 2015-05-02
+    stars: 3026
+    latest_tag: v7.4.1
+    latest_tag_date: 2026-10-12
+    archived: false
+    fork: false
+    dependents: { count: 7138, package: github.com/minio/minio-go/v7, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: storage
+    repo: Azure/azure-sdk-for-go
+    package: github.com/Azure/azure-sdk-for-go/sdk/storage/azblob
+    repo_id: 22855240
+    keywords: [object-storage, api-client]
+    license: MIT
+    created: 2014-08-11
+    stars: 1859
+    latest_tag: sdk/storage/azblob/v1.8.4
+    latest_tag_date: 2026-12-01
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: storage
+    repo: pkg/sftp
+    package: github.com/pkg/sftp
+    repo_id: 14132192
+    keywords: [remote-files]
+    license: BSD-2-Clause
+    created: 2013-11-05
+    stars: 1673
+    latest_tag: v1.13.13
+    latest_tag_date: 2026-11-24
+    archived: false
+    fork: false
+    dependents: { count: 6545, package: github.com/pkg/sftp, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # networking
+  - module: networking
+    repo: gin-gonic/gin
+    package: github.com/gin-gonic/gin
+    repo_id: 20904437
+    keywords: [http-server, routing]
+    license: MIT
+    created: 2014-06-16
+    stars: 89779
+    latest_tag: v1.12.0
+    latest_tag_date: 2026-02-28
+    archived: false
+    fork: false
+    dependents: { count: 62081, package: github.com/gin-gonic/gin, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: networking
+    repo: gofiber/fiber
+    package: github.com/gofiber/fiber/v3
+    repo_id: 234231371
+    keywords: [http-server, routing]
+    license: MIT
+    created: 2020-01-16
+    stars: 41144
+    latest_tag: v3.8.0
+    latest_tag_date: 2026-12-14
+    archived: false
+    fork: false
+    dependents: { count: 1371, package: github.com/gofiber/fiber/v3, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: networking
+    repo: labstack/echo
+    package: github.com/labstack/echo/v5
+    repo_id: 31504491
+    keywords: [http-server, routing]
+    license: MIT
+    created: 2015-03-01
+    stars: 32925
+    latest_tag: v5.5.0
+    latest_tag_date: 2026-12-12
+    archived: false
+    fork: false
+    dependents: { count: 859, package: github.com/labstack/echo/v5, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: networking
+    repo: go-chi/chi
+    package: github.com/go-chi/chi/v5
+    repo_id: 44344606
+    keywords: [routing, http-server]
+    license: MIT
+    created: 2015-10-15
+    stars: 23321
+    latest_tag: v5.5.0
+    latest_tag_date: 2026-10-14
+    archived: false
+    fork: false
+    dependents: { count: 19641, package: github.com/go-chi/chi/v5, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: networking
+    repo: grpc/grpc-go
+    package: google.golang.org/grpc
+    repo_id: 27729907
+    keywords: [rpc]
+    license: Apache-2.0
+    created: 2014-12-08
+    stars: 23147
+    latest_tag: v1.86.0
+    latest_tag_date: 2026-12-11
+    archived: false
+    fork: false
+    dependents: { count: 189482, package: google.golang.org/grpc, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: networking
+    repo: go-resty/resty
+    package: github.com/go-resty/resty/v2
+    repo_id: 41561105
+    keywords: [http-client, resilience]
+    license: MIT
+    created: 2015-08-28
+    stars: 11835
+    latest_tag: v2.17.2
+    latest_tag_date: 2026-02-14
+    archived: false
+    fork: false
+    dependents: { count: 13547, package: github.com/go-resty/resty/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: networking
+    repo: coder/websocket
+    package: github.com/coder/websocket
+    repo_id: 144590177
+    keywords: [websockets]
+    license: ISC
+    created: 2018-08-13
+    stars: 5626
+    latest_tag: v1.8.17
+    latest_tag_date: 2026-12-18
+    archived: false
+    fork: false
+    dependents: { count: 7887, package: github.com/coder/websocket, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: networking
+    repo: modelcontextprotocol/go-sdk
+    package: github.com/modelcontextprotocol/go-sdk
+    repo_id: 971300888
+    keywords: [mcp]
+    license: NOASSERTION
+    created: 2025-04-23
+    stars: 5494
+    latest_tag: v1.9.1
+    latest_tag_date: 2026-12-07
+    archived: false
+    fork: false
+    dependents: { count: 7142, package: github.com/modelcontextprotocol/go-sdk, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: networking
+    repo: danielgtaylor/huma
+    package: github.com/danielgtaylor/huma/v2
+    repo_id: 245763170
+    keywords: [openapi, http-server]
+    license: MIT
+    created: 2020-03-08
+    stars: 4626
+    latest_tag: v2.41.0
+    latest_tag_date: 2026-11-17
+    archived: false
+    fork: false
+    dependents: { count: 752, package: github.com/danielgtaylor/huma/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: networking
+    repo: connectrpc/connect-go
+    package: connectrpc.com/connect/v2
+    repo_id: 391811592
+    keywords: [rpc]
+    license: Apache-2.0
+    created: 2021-08-02
+    stars: 4188
+    latest_tag: v2.2.0
+    latest_tag_date: 2026-12-09
+    archived: false
+    fork: false
+    dependents: { count: 524, package: connectrpc.com/connect/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # persistence
+  - module: persistence
+    repo: go-gorm/gorm
+    package: gorm.io/gorm
+    repo_id: 13855476
+    keywords: [orm, sql]
+    license: MIT
+    created: 2013-10-25
+    stars: 40041
+    latest_tag: v1.31.2
+    latest_tag_date: 2026-06-25
+    archived: false
+    fork: false
+    dependents: { count: 41358, package: gorm.io/gorm, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: persistence
+    repo: redis/go-redis
+    package: github.com/redis/go-redis/v9
+    repo_id: 5179099
+    keywords: [key-value, cache]
+    license: BSD-2-Clause
+    created: 2012-07-25
+    stars: 22306
+    latest_tag: v9.24.1
+    latest_tag_date: 2026-11-27
+    archived: false
+    fork: false
+    dependents: { count: 23545, package: github.com/redis/go-redis/v9, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: persistence
+    repo: golang-migrate/migrate
+    package: github.com/golang-migrate/migrate/v4
+    repo_id: 118105436
+    keywords: [migrations]
+    license: NOASSERTION
+    created: 2018-01-19
+    stars: 19177
+    latest_tag: v4.20.1
+    latest_tag_date: 2026-09-09
+    archived: false
+    fork: false
+    dependents: { count: 8513, package: github.com/golang-migrate/migrate/v4, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: persistence
+    repo: sqlc-dev/sqlc
+    package: github.com/sqlc-dev/sqlc
+    repo_id: 193160679
+    keywords: [sql]
+    license: MIT
+    created: 2019-06-21
+    stars: 18638
+    latest_tag: v1.31.1
+    latest_tag_date: 2026-04-22
+    archived: false
+    fork: false
+    dependents: { count: 436, package: github.com/sqlc-dev/sqlc, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: persistence
+    repo: ent/ent
+    package: entgo.io/ent
+    repo_id: 191655189
+    keywords: [orm, sql]
+    license: Apache-2.0
+    created: 2019-06-12
+    stars: 17261
+    latest_tag: v0.14.6
+    latest_tag_date: 2026-03-23
+    archived: false
+    fork: false
+    dependents: { count: 2329, package: entgo.io/ent, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: persistence
+    repo: dgraph-io/badger
+    package: github.com/dgraph-io/badger/v4
+    repo_id: 80087836
+    keywords: [key-value]
+    license: Apache-2.0
+    created: 2017-01-26
+    stars: 15903
+    latest_tag: v4.9.6
+    latest_tag_date: 2026-08-05
+    archived: false
+    fork: false
+    dependents: { count: 4008, package: github.com/dgraph-io/badger/v4, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: persistence
+    repo: go-sql-driver/mysql
+    package: github.com/go-sql-driver/mysql
+    repo_id: 7083242
+    keywords: [mysql, sql]
+    license: MPL-2.0
+    created: 2012-12-09
+    stars: 15292
+    latest_tag: v1.11.0
+    latest_tag_date: 2026-11-27
+    archived: false
+    fork: false
+    dependents: { count: 68512, package: github.com/go-sql-driver/mysql, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: persistence
+    repo: jackc/pgx
+    package: github.com/jackc/pgx/v5
+    repo_id: 9120526
+    keywords: [postgres, sql]
+    license: MIT
+    created: 2013-03-30
+    stars: 14573
+    latest_tag: v5.13.0
+    latest_tag_date: 2026-11-11
+    archived: false
+    fork: false
+    dependents: { count: 35666, package: github.com/jackc/pgx/v5, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: persistence
+    repo: etcd-io/bbolt
+    package: go.etcd.io/bbolt
+    repo_id: 94593596
+    keywords: [key-value]
+    license: MIT
+    created: 2017-06-17
+    stars: 9940
+    latest_tag: v1.5.1
+    latest_tag_date: 2026-12-07
+    archived: false
+    fork: false
+    dependents: { count: 41755, package: go.etcd.io/bbolt, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: persistence
+    repo: mattn/go-sqlite3
+    package: github.com/mattn/go-sqlite3
+    repo_id: 2755696
+    keywords: [sqlite, sql]
+    license: MIT
+    created: 2011-11-11
+    stars: 9292
+    latest_tag: v1.14.55
+    latest_tag_date: 2026-12-13
+    archived: false
+    fork: false
+    dependents: { count: 39497, package: github.com/mattn/go-sqlite3, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # notifications
+  - module: notifications
+    repo: slack-go/slack
+    package: github.com/slack-go/slack
+    repo_id: 29778781
+    keywords: [chat-messages, api-client]
+    license: BSD-2-Clause
+    created: 2015-01-24
+    stars: 4981
+    latest_tag: v0.36.0
+    latest_tag_date: 2026-11-14
+    archived: false
+    fork: false
+    dependents: { count: 4259, package: github.com/slack-go/slack, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: notifications
+    repo: nikoksr/notify
+    package: github.com/nikoksr/notify
+    repo_id: 332576508
+    keywords: [chat-messages, email, push]
+    license: MIT
+    created: 2021-01-24
+    stars: 3938
+    latest_tag: v1.6.0
+    latest_tag_date: 2026-08-31
+    archived: false
+    fork: false
+    dependents: { count: 144, package: github.com/nikoksr/notify, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: notifications
+    repo: go-telegram/bot
+    package: github.com/go-telegram/bot
+    repo_id: 485438083
+    keywords: [chat-messages, api-client]
+    license: MIT
+    created: 2022-04-25
+    stars: 1908
+    latest_tag: v1.32.0
+    latest_tag_date: 2026-12-14
+    archived: false
+    fork: false
+    dependents: { count: 383, package: github.com/go-telegram/bot, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: notifications
+    repo: gen2brain/beeep
+    package: github.com/gen2brain/beeep
+    repo_id: 113837306
+    keywords: [local-notifications]
+    license: BSD-2-Clause
+    created: 2017-12-11
+    stars: 1781
+    latest_tag: v0.12.0
+    latest_tag_date: 2026-11-13
+    archived: false
+    fork: false
+    dependents: { count: 962, package: github.com/gen2brain/beeep, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: notifications
+    repo: wneessen/go-mail
+    package: github.com/wneessen/go-mail
+    repo_id: 466428468
+    keywords: [email]
+    license: MIT
+    created: 2022-03-05
+    stars: 1527
+    latest_tag: v0.8.2
+    latest_tag_date: 2026-11-08
+    archived: false
+    fork: false
+    dependents: { count: 722, package: github.com/wneessen/go-mail, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: notifications
+    repo: firebase/firebase-admin-go
+    package: firebase.google.com/go/v4
+    repo_id: 84979182
+    keywords: [push, auth]
+    license: Apache-2.0
+    created: 2017-03-14
+    stars: 1292
+    latest_tag: v4.23.0
+    latest_tag_date: 2026-11-12
+    archived: false
+    fork: false
+    dependents: { count: 1048, package: firebase.google.com/go/v4, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: notifications
+    repo: xhit/go-simple-mail
+    package: github.com/xhit/go-simple-mail/v2
+    repo_id: 208547678
+    keywords: [email]
+    license: MIT
+    created: 2019-09-15
+    stars: 700
+    latest_tag: v2.17.0
+    latest_tag_date: 2026-10-29
+    archived: false
+    fork: false
+    dependents: { count: 620, package: github.com/xhit/go-simple-mail/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: notifications
+    repo: twilio/twilio-go
+    package: github.com/twilio/twilio-go
+    repo_id: 232178298
+    keywords: [sms, api-client]
+    license: MIT
+    created: 2020-01-06
+    stars: 382
+    latest_tag: v1.34.1
+    latest_tag_date: 2026-12-15
+    archived: false
+    fork: false
+    dependents: { count: 471, package: github.com/twilio/twilio-go, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: notifications
+    repo: appleboy/go-fcm
+    package: github.com/appleboy/go-fcm
+    repo_id: 93027591
+    keywords: [push]
+    license: MIT
+    created: 2017-06-01
+    stars: 332
+    latest_tag: v1.2.12
+    latest_tag_date: 2026-09-29
+    archived: false
+    fork: false
+    dependents: { count: 123, package: github.com/appleboy/go-fcm, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # queue
+  - module: queue
+    repo: panjf2000/ants
+    package: github.com/panjf2000/ants/v2
+    repo_id: 134018330
+    keywords: [worker-pool]
+    license: MIT
+    created: 2018-05-19
+    stars: 14524
+    latest_tag: v2.12.1
+    latest_tag_date: 2026-05-25
+    archived: false
+    fork: false
+    dependents: { count: 3451, package: github.com/panjf2000/ants/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: queue
+    repo: hibiken/asynq
+    package: github.com/hibiken/asynq
+    repo_id: 221849341
+    keywords: [background-jobs, scheduling]
+    license: MIT
+    created: 2019-11-15
+    stars: 13896
+    latest_tag: v0.26.0
+    latest_tag_date: 2026-02-03
+    archived: false
+    fork: false
+    dependents: { count: 1277, package: github.com/hibiken/asynq, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: queue
+    repo: IBM/sarama
+    package: github.com/IBM/sarama
+    repo_id: 11206255
+    keywords: [event-streaming]
+    license: MIT
+    created: 2013-07-05
+    stars: 12522
+    latest_tag: v1.62.0
+    latest_tag_date: 2026-11-20
+    archived: false
+    fork: false
+    dependents: { count: 3340, package: github.com/IBM/sarama, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: queue
+    repo: ThreeDotsLabs/watermill
+    package: github.com/ThreeDotsLabs/watermill
+    repo_id: 156768326
+    keywords: [message-broker, event-streaming]
+    license: MIT
+    created: 2018-11-08
+    stars: 9996
+    latest_tag: v1.5.3
+    latest_tag_date: 2026-08-25
+    archived: false
+    fork: false
+    dependents: { count: 1274, package: github.com/ThreeDotsLabs/watermill, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: queue
+    repo: segmentio/kafka-go
+    package: github.com/segmentio/kafka-go
+    repo_id: 90798757
+    keywords: [event-streaming]
+    license: MIT
+    created: 2017-05-09
+    stars: 8644
+    latest_tag: v0.4.51
+    latest_tag_date: 2026-04-23
+    archived: false
+    fork: false
+    dependents: { count: 4904, package: github.com/segmentio/kafka-go, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: queue
+    repo: go-co-op/gocron
+    package: github.com/go-co-op/gocron/v2
+    repo_id: 248790367
+    keywords: [scheduling]
+    license: MIT
+    created: 2020-03-20
+    stars: 7203
+    latest_tag: v2.23.2
+    latest_tag_date: 2026-11-18
+    archived: false
+    fork: false
+    dependents: { count: 902, package: github.com/go-co-op/gocron/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: queue
+    repo: nats-io/nats.go
+    package: github.com/nats-io/nats.go
+    repo_id: 5425992
+    keywords: [message-broker, event-streaming]
+    license: Apache-2.0
+    created: 2012-08-15
+    stars: 6834
+    latest_tag: v1.56.0
+    latest_tag_date: 2026-11-17
+    archived: false
+    fork: false
+    dependents: { count: 22038, package: github.com/nats-io/nats.go, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: queue
+    repo: riverqueue/river
+    package: github.com/riverqueue/river
+    repo_id: 716228772
+    keywords: [background-jobs, scheduling, postgres]
+    license: MPL-2.0
+    created: 2023-11-08
+    stars: 6026
+    latest_tag: v0.51.3
+    latest_tag_date: 2026-12-18
+    archived: false
+    fork: false
+    dependents: { count: 407, package: github.com/riverqueue/river, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: queue
+    repo: twmb/franz-go
+    package: github.com/twmb/franz-go
+    repo_id: 177659629
+    keywords: [event-streaming]
+    license: BSD-3-Clause
+    created: 2019-03-25
+    stars: 3181
+    latest_tag: v1.22.4
+    latest_tag_date: 2026-12-01
+    archived: false
+    fork: false
+    dependents: { count: 1575, package: github.com/twmb/franz-go, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: queue
+    repo: rabbitmq/amqp091-go
+    package: github.com/rabbitmq/amqp091-go
+    repo_id: 375324499
+    keywords: [message-broker]
+    license: NOASSERTION
+    created: 2021-06-09
+    stars: 2050
+    latest_tag: v1.17.0
+    latest_tag_date: 2026-11-17
+    archived: false
+    fork: false
+    dependents: { count: 5872, package: github.com/rabbitmq/amqp091-go, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # config
+  - module: config
+    repo: go-playground/validator
+    package: github.com/go-playground/validator/v10
+    repo_id: 30711774
+    keywords: [validation]
+    license: MIT
+    created: 2015-02-12
+    stars: 20256
+    latest_tag: v10.30.6
+    latest_tag_date: 2026-11-02
+    archived: false
+    fork: false
+    dependents: { count: 70028, package: github.com/go-playground/validator/v10, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: config
+    repo: caarlos0/env
+    package: github.com/caarlos0/env/v11
+    repo_id: 39808208
+    keywords: [environment]
+    license: MIT
+    created: 2015-07-28
+    stars: 6371
+    latest_tag: v11.4.2
+    latest_tag_date: 2026-11-03
+    archived: false
+    fork: false
+    dependents: { count: 2524, package: github.com/caarlos0/env/v11, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: config
+    repo: knadh/koanf
+    package: github.com/knadh/koanf/v2
+    repo_id: 192480120
+    keywords: [config-files, environment]
+    license: MIT
+    created: 2019-06-18
+    stars: 4260
+    latest_tag: v2.4.1
+    latest_tag_date: 2026-10-18
+    archived: false
+    fork: false
+    dependents: { count: 7081, package: github.com/knadh/koanf/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: config
+    repo: go-ini/ini
+    package: gopkg.in/ini.v1
+    repo_id: 28173298
+    keywords: [config-files]
+    license: Apache-2.0
+    created: 2014-12-18
+    stars: 3538
+    latest_tag: v1.68.0
+    latest_tag_date: 2026-11-11
+    archived: false
+    fork: false
+    dependents: { count: 84571, package: gopkg.in/ini.v1, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: config
+    repo: goccy/go-yaml
+    package: github.com/goccy/go-yaml
+    repo_id: 213852395
+    keywords: [yaml, config-files]
+    license: MIT
+    created: 2019-10-09
+    stars: 2251
+    latest_tag: v1.19.2
+    latest_tag_date: 2026-01-08
+    archived: false
+    fork: false
+    dependents: { count: 16638, package: github.com/goccy/go-yaml, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: config
+    repo: thomaspoignant/go-feature-flag
+    package: github.com/thomaspoignant/go-feature-flag
+    repo_id: 320579524
+    keywords: [feature-flags]
+    license: MIT
+    created: 2020-12-11
+    stars: 2172
+    latest_tag: v1.59.1
+    latest_tag_date: 2026-11-18
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: config
+    repo: pelletier/go-toml
+    package: github.com/pelletier/go-toml/v2
+    repo_id: 8393979
+    keywords: [toml, config-files]
+    license: NOASSERTION
+    created: 2013-02-24
+    stars: 2011
+    latest_tag: v2.4.3
+    latest_tag_date: 2026-07-05
+    archived: false
+    fork: false
+    dependents: { count: 97159, package: github.com/pelletier/go-toml/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: config
+    repo: zalando/go-keyring
+    package: github.com/zalando/go-keyring
+    repo_id: 63615252
+    keywords: [secrets]
+    license: MIT
+    created: 2016-07-18
+    stars: 1389
+    latest_tag: v0.2.9
+    latest_tag_date: 2026-12-14
+    archived: false
+    fork: false
+    dependents: { count: 4387, package: github.com/zalando/go-keyring, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: config
+    repo: sethvargo/go-envconfig
+    package: github.com/sethvargo/go-envconfig/v2
+    repo_id: 269495508
+    keywords: [environment]
+    license: Apache-2.0
+    created: 2020-06-05
+    stars: 1239
+    latest_tag: v2.0.0
+    latest_tag_date: 2026-09-23
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: config
+    repo: open-feature/go-sdk
+    package: github.com/open-feature/go-sdk
+    repo_id: 486747055
+    keywords: [feature-flags]
+    license: Apache-2.0
+    created: 2022-04-28
+    stars: 258
+    latest_tag: v1.20.1
+    latest_tag_date: 2026-12-05
+    archived: false
+    fork: false
+    dependents: { count: 315, package: github.com/open-feature/go-sdk, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # logging
+  - module: logging
+    repo: sirupsen/logrus
+    package: github.com/sirupsen/logrus
+    repo_id: 13628513
+    keywords: [structured-logging]
+    license: MIT
+    created: 2013-10-16
+    stars: 25778
+    latest_tag: v1.10.2
+    latest_tag_date: 2026-08-25
+    archived: false
+    fork: false
+    dependents: { count: 139332, package: github.com/sirupsen/logrus, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: logging
+    repo: uber-go/zap
+    package: go.uber.org/zap
+    repo_id: 52034309
+    keywords: [structured-logging]
+    license: MIT
+    created: 2016-02-18
+    stars: 24716
+    latest_tag: v1.28.0
+    latest_tag_date: 2026-04-28
+    archived: false
+    fork: false
+    dependents: { count: 119700, package: go.uber.org/zap, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: logging
+    repo: rs/zerolog
+    package: github.com/rs/zerolog
+    repo_id: 91054480
+    keywords: [structured-logging]
+    license: MIT
+    created: 2017-05-12
+    stars: 12543
+    latest_tag: v1.35.1
+    latest_tag_date: 2026-04-20
+    archived: false
+    fork: false
+    dependents: { count: 37347, package: github.com/rs/zerolog, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: logging
+    repo: open-telemetry/opentelemetry-go
+    package: go.opentelemetry.io/otel
+    repo_id: 187086161
+    keywords: [tracing, metrics]
+    license: Apache-2.0
+    created: 2019-05-16
+    stars: 6639
+    latest_tag: v1.48.0
+    latest_tag_date: 2026-12-03
+    archived: false
+    fork: false
+    dependents: { count: 94762, package: go.opentelemetry.io/otel, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: logging
+    repo: prometheus/client_golang
+    package: github.com/prometheus/client_golang
+    repo_id: 7823926
+    keywords: [metrics]
+    license: Apache-2.0
+    created: 2013-01-25
+    stars: 6055
+    latest_tag: v1.25.0
+    latest_tag_date: 2026-10-08
+    archived: false
+    fork: false
+    dependents: { count: 118181, package: github.com/prometheus/client_golang, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: logging
+    repo: charmbracelet/log
+    package: charm.land/log/v2
+    repo_id: 573542519
+    keywords: [structured-logging, terminal-styling]
+    license: MIT
+    created: 2022-12-02
+    stars: 3440
+    latest_tag: v2.0.1
+    latest_tag_date: 2026-09-03
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: logging
+    repo: go-logr/logr
+    package: github.com/go-logr/logr
+    repo_id: 79188507
+    keywords: [structured-logging]
+    license: Apache-2.0
+    created: 2017-01-17
+    stars: 1405
+    latest_tag: v1.4.4
+    latest_tag_date: 2026-07-20
+    archived: false
+    fork: false
+    dependents: { count: 116482, package: github.com/go-logr/logr, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: logging
+    repo: lmittmann/tint
+    package: github.com/lmittmann/tint
+    repo_id: 616184794
+    keywords: [structured-logging, terminal-styling]
+    license: MIT
+    created: 2023-03-19
+    stars: 1381
+    latest_tag: v1.2.1
+    latest_tag_date: 2026-10-02
+    archived: false
+    fork: false
+    dependents: { count: 2861, package: github.com/lmittmann/tint, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: logging
+    repo: getsentry/sentry-go
+    package: github.com/getsentry/sentry-go
+    repo_id: 174522026
+    keywords: [error-tracking, tracing]
+    license: MIT
+    created: 2019-03-08
+    stars: 1111
+    latest_tag: v0.50.1
+    latest_tag_date: 2026-12-10
+    archived: false
+    fork: false
+    dependents: { count: 14952, package: github.com/getsentry/sentry-go, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: logging
+    repo: samber/slog-multi
+    package: github.com/samber/slog-multi
+    repo_id: 625972152
+    keywords: [structured-logging]
+    license: MIT
+    created: 2023-04-10
+    stars: 647
+    latest_tag: v1.9.0
+    latest_tag_date: 2026-10-23
+    archived: false
+    fork: false
+    dependents: { count: 624, package: github.com/samber/slog-multi, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # payments
+  - module: payments
+    repo: shopspring/decimal
+    package: github.com/shopspring/decimal
+    repo_id: 31333618
+    keywords: [money]
+    license: NOASSERTION
+    created: 2015-02-25
+    stars: 7544
+    latest_tag: v1.6.0
+    latest_tag_date: 2026-10-18
+    archived: false
+    fork: false
+    dependents: { count: 34076, package: github.com/shopspring/decimal, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: payments
+    repo: go-pay/gopay
+    package: github.com/go-pay/gopay
+    repo_id: 164622061
+    keywords: [checkout, api-client]
+    license: Apache-2.0
+    created: 2019-01-08
+    stars: 5857
+    latest_tag: v1.5.123
+    latest_tag_date: 2026-08-22
+    archived: false
+    fork: false
+    dependents: { count: 150, package: github.com/go-pay/gopay, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: payments
+    repo: stripe/stripe-go
+    package: github.com/stripe/stripe-go/v87
+    repo_id: 20545279
+    keywords: [checkout, subscriptions, api-client]
+    license: MIT
+    created: 2014-06-05
+    stars: 2661
+    latest_tag: v87.3.0
+    latest_tag_date: 2026-12-17
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: payments
+    repo: smartwalle/alipay
+    package: github.com/smartwalle/alipay/v3
+    repo_id: 79306723
+    keywords: [checkout, api-client]
+    license: MIT
+    created: 2017-01-18
+    stars: 2123
+    latest_tag: v3.2.31
+    latest_tag_date: 2026-07-26
+    archived: false
+    fork: false
+    dependents: { count: 154, package: github.com/smartwalle/alipay/v3, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: payments
+    repo: awa/go-iap
+    package: github.com/awa/go-iap
+    repo_id: 27529089
+    keywords: [in-app-purchase]
+    license: MIT
+    created: 2014-12-04
+    stars: 1062
+    latest_tag: v1.61.0
+    latest_tag_date: 2026-12-17
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: payments
+    repo: cockroachdb/apd
+    package: github.com/cockroachdb/apd/v3
+    repo_id: 75918965
+    keywords: [money]
+    license: Apache-2.0
+    created: 2016-12-08
+    stars: 813
+    latest_tag: v3.2.3
+    latest_tag_date: 2026-03-23
+    archived: false
+    fork: false
+    dependents: { count: 2393, package: github.com/cockroachdb/apd/v3, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: payments
+    repo: bojanz/currency
+    package: github.com/bojanz/currency
+    repo_id: 256256886
+    keywords: [money]
+    license: MIT
+    created: 2020-04-16
+    stars: 644
+    latest_tag: v1.5.1
+    latest_tag_date: 2026-11-14
+    archived: false
+    fork: false
+    dependents: { count: 121, package: github.com/bojanz/currency, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # search
+  - module: search
+    repo: blevesearch/bleve
+    package: github.com/blevesearch/bleve/v2
+    repo_id: 18893367
+    keywords: [full-text]
+    license: Apache-2.0
+    created: 2014-04-17
+    stars: 11271
+    latest_tag: v2.6.4
+    latest_tag_date: 2026-11-25
+    archived: false
+    fork: false
+    dependents: { count: 909, package: github.com/blevesearch/bleve/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: search
+    repo: elastic/go-elasticsearch
+    package: github.com/elastic/go-elasticsearch/v9
+    repo_id: 86367047
+    keywords: [hosted-search, full-text]
+    license: Apache-2.0
+    created: 2017-03-27
+    stars: 6065
+    latest_tag: v9.6.0
+    latest_tag_date: 2026-12-07
+    archived: false
+    fork: false
+    dependents: { count: 242, package: github.com/elastic/go-elasticsearch/v9, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: search
+    repo: sahilm/fuzzy
+    package: github.com/sahilm/fuzzy
+    repo_id: 107894234
+    keywords: [fuzzy-matching]
+    license: MIT
+    created: 2017-10-22
+    stars: 1455
+    latest_tag: v0.1.3
+    latest_tag_date: 2026-06-11
+    archived: false
+    fork: false
+    dependents: { count: 5734, package: github.com/sahilm/fuzzy, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: search
+    repo: lithammer/fuzzysearch
+    package: github.com/lithammer/fuzzysearch
+    repo_id: 39438126
+    keywords: [fuzzy-matching]
+    license: MIT
+    created: 2015-07-21
+    stars: 1322
+    latest_tag: v1.1.10
+    latest_tag_date: 2026-12-16
+    archived: false
+    fork: false
+    dependents: { count: 3028, package: github.com/lithammer/fuzzysearch, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: search
+    repo: meilisearch/meilisearch-go
+    package: github.com/meilisearch/meilisearch-go
+    repo_id: 226735754
+    keywords: [hosted-search, full-text]
+    license: MIT
+    created: 2019-12-08
+    stars: 683
+    latest_tag: v0.38.1
+    latest_tag_date: 2026-12-17
+    archived: false
+    fork: false
+    dependents: { count: 358, package: github.com/meilisearch/meilisearch-go, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: search
+    repo: agnivade/levenshtein
+    package: github.com/agnivade/levenshtein
+    repo_id: 22430054
+    keywords: [fuzzy-matching]
+    license: MIT
+    created: 2014-07-30
+    stars: 483
+    latest_tag: v1.2.2
+    latest_tag_date: 2026-10-17
+    archived: false
+    fork: false
+    dependents: { count: 7077, package: github.com/agnivade/levenshtein, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: search
+    repo: pgvector/pgvector-go
+    package: github.com/pgvector/pgvector-go
+    repo_id: 377662063
+    keywords: [vector-search, postgres]
+    license: MIT
+    created: 2021-06-17
+    stars: 361
+    latest_tag: v0.4.1
+    latest_tag_date: 2026-07-30
+    archived: false
+    fork: false
+    dependents: { count: 651, package: github.com/pgvector/pgvector-go, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: search
+    repo: qdrant/go-client
+    package: github.com/qdrant/go-client
+    repo_id: 506916087
+    keywords: [vector-search, hosted-search]
+    license: Apache-2.0
+    created: 2022-06-24
+    stars: 350
+    latest_tag: v1.21.0
+    latest_tag_date: 2026-12-21
+    archived: false
+    fork: false
+    dependents: { count: 374, package: github.com/qdrant/go-client, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # ui
+  - module: ui
+    repo: wailsapp/wails
+    package: github.com/wailsapp/wails/v3
+    repo_id: 161951219
+    keywords: [desktop-ui]
+    license: MIT
+    created: 2018-12-15
+    stars: 37401
+    latest_tag: v3.1.0
+    latest_tag_date: 2026-11-01
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: ui
+    repo: fyne-io/fyne
+    package: fyne.io/fyne/v2
+    repo_id: 120227732
+    keywords: [desktop-ui, mobile-ui, components]
+    license: BSD-3-Clause
+    created: 2018-02-04
+    stars: 28923
+    latest_tag: v2.8.5
+    latest_tag_date: 2026-12-15
+    archived: false
+    fork: false
+    dependents: { count: 2491, package: fyne.io/fyne/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: ui
+    repo: hajimehoshi/ebiten
+    package: github.com/hajimehoshi/ebiten/v2
+    repo_id: 10721619
+    keywords: [graphics]
+    license: Apache-2.0
+    created: 2013-06-16
+    stars: 13726
+    latest_tag: v2.10.7
+    latest_tag_date: 2026-12-08
+    archived: false
+    fork: false
+    dependents: { count: 2212, package: github.com/hajimehoshi/ebiten/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: ui
+    repo: a-h/templ
+    package: github.com/a-h/templ
+    repo_id: 356677177
+    keywords: [web-ui, templates, html]
+    license: MIT
+    created: 2021-04-10
+    stars: 10632
+    latest_tag: v0.3.1118
+    latest_tag_date: 2026-11-12
+    archived: false
+    fork: false
+    dependents: { count: 2569, package: github.com/a-h/templ, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: ui
+    repo: maxence-charriere/go-app
+    package: github.com/maxence-charriere/go-app/v11
+    repo_id: 70646781
+    keywords: [web-ui]
+    license: MIT
+    created: 2016-10-12
+    stars: 8989
+    latest_tag: v11.1.5
+    latest_tag_date: 2026-11-03
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: ui
+    repo: go-echarts/go-echarts
+    package: github.com/go-echarts/go-echarts/v2
+    repo_id: 165092572
+    keywords: [charts, web-ui]
+    license: MIT
+    created: 2019-01-10
+    stars: 7655
+    latest_tag: v2.7.3
+    latest_tag_date: 2026-09-27
+    archived: false
+    fork: false
+    dependents: { count: 693, package: github.com/go-echarts/go-echarts/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: ui
+    repo: nicksnyder/go-i18n
+    package: github.com/nicksnyder/go-i18n/v2
+    repo_id: 3180553
+    keywords: [localization]
+    license: MIT
+    created: 2012-01-14
+    stars: 3556
+    latest_tag: v2.7.0
+    latest_tag_date: 2026-10-27
+    archived: false
+    fork: false
+    dependents: { count: 3468, package: github.com/nicksnyder/go-i18n/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: ui
+    repo: AllenDang/giu
+    package: github.com/AllenDang/giu
+    repo_id: 231019989
+    keywords: [desktop-ui, components]
+    license: MIT
+    created: 2019-12-31
+    stars: 2797
+    latest_tag: v0.15.0
+    latest_tag_date: 2026-06-02
+    archived: false
+    fork: false
+    dependents: { count: 107, package: github.com/AllenDang/giu, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: ui
+    repo: gioui/gio
+    package: gioui.org
+    repo_id: 321485314
+    keywords: [desktop-ui, mobile-ui]
+    license: NOASSERTION
+    created: 2020-12-14
+    stars: 2327
+    latest_tag: v0.10.3
+    latest_tag_date: 2026-09-28
+    archived: false
+    fork: false
+    dependents: { count: 814, package: gioui.org, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: ui
+    repo: maragudk/gomponents
+    package: maragu.dev/gomponents
+    repo_id: 294889564
+    keywords: [web-ui, html]
+    license: MIT
+    created: 2020-09-12
+    stars: 1932
+    latest_tag: v1.4.0
+    latest_tag_date: 2026-10-06
+    archived: false
+    fork: false
+    dependents: { count: 249, package: maragu.dev/gomponents, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # cli
+  - module: cli
+    repo: charmbracelet/bubbletea
+    package: charm.land/bubbletea/v2
+    repo_id: 233130089
+    keywords: [terminal-ui]
+    license: MIT
+    created: 2020-01-10
+    stars: 46177
+    latest_tag: v2.4.1
+    latest_tag_date: 2026-12-16
+    archived: false
+    fork: false
+    dependents: { count: 4958, package: charm.land/bubbletea/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: cli
+    repo: urfave/cli
+    package: github.com/urfave/cli/v3
+    repo_id: 11393110
+    keywords: [arguments]
+    license: MIT
+    created: 2013-07-13
+    stars: 24341
+    latest_tag: v3.16.1
+    latest_tag_date: 2026-12-21
+    archived: false
+    fork: false
+    dependents: { count: 4005, package: github.com/urfave/cli/v3, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: cli
+    repo: charmbracelet/lipgloss
+    package: charm.land/lipgloss/v2
+    repo_id: 343533419
+    keywords: [terminal-styling]
+    license: MIT
+    created: 2021-03-01
+    stars: 12168
+    latest_tag: v2.1.1
+    latest_tag_date: 2026-11-15
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: cli
+    repo: charmbracelet/bubbles
+    package: charm.land/bubbles/v2
+    repo_id: 234757030
+    keywords: [terminal-ui, progress]
+    license: MIT
+    created: 2020-01-18
+    stars: 9124
+    latest_tag: v2.2.2
+    latest_tag_date: 2026-11-20
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: cli
+    repo: fatih/color
+    package: github.com/fatih/color
+    repo_id: 16907502
+    keywords: [terminal-styling]
+    license: MIT
+    created: 2014-02-17
+    stars: 8020
+    latest_tag: v1.19.0
+    latest_tag_date: 2026-03-20
+    archived: false
+    fork: false
+    dependents: { count: 84232, package: github.com/fatih/color, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: cli
+    repo: charmbracelet/huh
+    package: charm.land/huh/v2
+    repo_id: 703663547
+    keywords: [prompts]
+    license: MIT
+    created: 2023-10-11
+    stars: 7311
+    latest_tag: v2.0.3
+    latest_tag_date: 2026-03-10
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: cli
+    repo: pterm/pterm
+    package: github.com/pterm/pterm
+    repo_id: 296373527
+    keywords: [terminal-styling, progress, prompts]
+    license: MIT
+    created: 2020-09-17
+    stars: 5573
+    latest_tag: v0.12.85
+    latest_tag_date: 2026-12-12
+    archived: false
+    fork: false
+    dependents: { count: 2667, package: github.com/pterm/pterm, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: cli
+    repo: olekukonko/tablewriter
+    package: github.com/olekukonko/tablewriter
+    repo_id: 16511484
+    keywords: [terminal-styling]
+    license: MIT
+    created: 2014-02-04
+    stars: 4833
+    latest_tag: v1.1.5
+    latest_tag_date: 2026-09-15
+    archived: false
+    fork: false
+    dependents: { count: 40712, package: github.com/olekukonko/tablewriter, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: cli
+    repo: schollz/progressbar
+    package: github.com/schollz/progressbar/v3
+    repo_id: 108450241
+    keywords: [progress]
+    license: MIT
+    created: 2017-10-26
+    stars: 4705
+    latest_tag: v3.19.1
+    latest_tag_date: 2026-06-30
+    archived: false
+    fork: false
+    dependents: { count: 4851, package: github.com/schollz/progressbar/v3, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: cli
+    repo: alecthomas/kong
+    package: github.com/alecthomas/kong
+    repo_id: 128887107
+    keywords: [arguments]
+    license: MIT
+    created: 2018-04-10
+    stars: 3221
+    latest_tag: v1.17.0
+    latest_tag_date: 2026-10-30
+    archived: false
+    fork: false
+    dependents: { count: 4571, package: github.com/alecthomas/kong, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # content
+  - module: content
+    repo: qax-os/excelize
+    package: github.com/xuri/excelize/v2
+    repo_id: 66841911
+    keywords: [spreadsheets]
+    license: BSD-3-Clause
+    created: 2016-08-29
+    stars: 21193
+    latest_tag: v2.11.1
+    latest_tag_date: 2026-11-02
+    archived: false
+    fork: false
+    dependents: { count: 3627, package: github.com/xuri/excelize/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: content
+    repo: tidwall/gjson
+    package: github.com/tidwall/gjson
+    repo_id: 65434192
+    keywords: [json, parsing]
+    license: MIT
+    created: 2016-08-11
+    stars: 15572
+    latest_tag: v1.22.0
+    latest_tag_date: 2026-12-21
+    archived: false
+    fork: false
+    dependents: { count: 28098, package: github.com/tidwall/gjson, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: content
+    repo: PuerkitoBio/goquery
+    package: github.com/PuerkitoBio/goquery
+    repo_id: 5594766
+    keywords: [html, parsing]
+    license: BSD-3-Clause
+    created: 2012-08-29
+    stars: 15004
+    latest_tag: v1.14.0
+    latest_tag_date: 2026-11-15
+    archived: false
+    fork: false
+    dependents: { count: 16079, package: github.com/PuerkitoBio/goquery, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: content
+    repo: bytedance/sonic
+    package: github.com/bytedance/sonic
+    repo_id: 370557198
+    keywords: [json]
+    license: Apache-2.0
+    created: 2021-05-25
+    stars: 9688
+    latest_tag: v1.16.0
+    latest_tag_date: 2026-12-08
+    archived: false
+    fork: false
+    dependents: { count: 40050, package: github.com/bytedance/sonic, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: content
+    repo: pdfcpu/pdfcpu
+    package: github.com/pdfcpu/pdfcpu
+    repo_id: 94702367
+    keywords: [pdf]
+    license: Apache-2.0
+    created: 2017-06-18
+    stars: 8949
+    latest_tag: v0.16.4
+    latest_tag_date: 2026-10-27
+    archived: false
+    fork: false
+    dependents: { count: 850, package: github.com/pdfcpu/pdfcpu, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: content
+    repo: yuin/goldmark
+    package: github.com/yuin/goldmark/v2
+    repo_id: 183616214
+    keywords: [markdown, parsing]
+    license: MIT
+    created: 2019-04-26
+    stars: 5142
+    latest_tag: v2.2.1
+    latest_tag_date: 2026-12-21
+    archived: false
+    fork: false
+    dependents: { count: 197, package: github.com/yuin/goldmark/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: content
+    repo: alecthomas/chroma
+    package: github.com/alecthomas/chroma/v3
+    repo_id: 93619165
+    keywords: [syntax-highlighting]
+    license: NOASSERTION
+    created: 2017-06-07
+    stars: 5105
+    latest_tag: v3.1.1
+    latest_tag_date: 2026-12-12
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: content
+    repo: tdewolff/minify
+    package: github.com/tdewolff/minify/v2
+    repo_id: 20015012
+    keywords: [minification, html]
+    license: MIT
+    created: 2014-05-21
+    stars: 4164
+    latest_tag: v2.25.0
+    latest_tag_date: 2026-11-16
+    archived: false
+    fork: false
+    dependents: { count: 2733, package: github.com/tdewolff/minify/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: content
+    repo: flosch/pongo2
+    package: github.com/flosch/pongo2/v8
+    repo_id: 12311467
+    keywords: [templates]
+    license: MIT
+    created: 2013-08-23
+    stars: 3085
+    latest_tag: v8.1.0
+    latest_tag_date: 2026-12-17
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: content
+    repo: mmcdole/gofeed
+    package: github.com/mmcdole/gofeed/v2
+    repo_id: 50220146
+    keywords: [feeds, parsing]
+    license: MIT
+    created: 2016-01-23
+    stars: 2894
+    latest_tag: v2.0.1
+    latest_tag_date: 2026-12-13
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  # crypto
+  - module: crypto
+    repo: FiloSottile/age
+    package: filippo.io/age
+    repo_id: 187403699
+    keywords: [encryption]
+    license: BSD-3-Clause
+    created: 2019-05-18
+    stars: 25021
+    latest_tag: v1.4.0
+    latest_tag_date: 2026-12-01
+    archived: false
+    fork: false
+    dependents: { count: 2314, package: filippo.io/age, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: crypto
+    repo: go-acme/lego
+    package: github.com/go-acme/lego/v5
+    repo_id: 37038121
+    keywords: [certificates]
+    license: MIT
+    created: 2015-06-08
+    stars: 10123
+    latest_tag: v5.10.3
+    latest_tag_date: 2026-12-14
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: crypto
+    repo: caddyserver/certmagic
+    package: github.com/caddyserver/certmagic
+    repo_id: 161109499
+    keywords: [certificates, tls]
+    license: Apache-2.0
+    created: 2018-12-10
+    stars: 5636
+    latest_tag: v0.25.6
+    latest_tag_date: 2026-09-30
+    archived: false
+    fork: false
+    dependents: { count: 4672, package: github.com/caddyserver/certmagic, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: crypto
+    repo: golang/crypto
+    package: golang.org/x/crypto
+    repo_id: 27522241
+    keywords: [encryption, hashing, signing]
+    license: BSD-3-Clause
+    created: 2014-12-04
+    stars: 3365
+    latest_tag: v0.62.0
+    latest_tag_date: 2026-12-15
+    archived: false
+    fork: false
+    dependents: { count: 320835, package: golang.org/x/crypto, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: crypto
+    repo: cloudflare/circl
+    package: github.com/cloudflare/circl
+    repo_id: 147963112
+    keywords: [signing, encryption]
+    license: NOASSERTION
+    created: 2018-09-08
+    stars: 1780
+    latest_tag: v1.6.5
+    latest_tag_date: 2026-08-05
+    archived: false
+    fork: false
+    dependents: { count: 25324, package: github.com/cloudflare/circl, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: crypto
+    repo: ProtonMail/gopenpgp
+    package: github.com/ProtonMail/gopenpgp/v3
+    repo_id: 186550423
+    keywords: [encryption, signing]
+    license: MIT
+    created: 2019-05-14
+    stars: 1264
+    latest_tag: v3.5.2
+    latest_tag_date: 2026-09-30
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: crypto
+    repo: zeebo/blake3
+    package: github.com/zeebo/blake3
+    repo_id: 239898249
+    keywords: [hashing]
+    license: NOASSERTION
+    created: 2020-02-12
+    stars: 501
+    latest_tag: v0.3.0
+    latest_tag_date: 2026-10-20
+    archived: false
+    fork: false
+    dependents: { count: 4962, package: github.com/zeebo/blake3, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: crypto
+    repo: miekg/pkcs11
+    package: github.com/miekg/pkcs11
+    repo_id: 5886905
+    keywords: [hardware-keys]
+    license: BSD-3-Clause
+    created: 2012-09-20
+    stars: 451
+    latest_tag: v1.1.2
+    latest_tag_date: 2026-01-22
+    archived: false
+    fork: false
+    dependents: { count: 4350, package: github.com/miekg/pkcs11, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: crypto
+    repo: tink-crypto/tink-go
+    package: github.com/tink-crypto/tink-go/v2
+    repo_id: 491500387
+    keywords: [encryption, signing]
+    license: Apache-2.0
+    created: 2022-05-12
+    stars: 298
+    latest_tag: v2.9.0
+    latest_tag_date: 2026-10-16
+    archived: false
+    fork: false
+    dependents: { count: 524, package: github.com/tink-crypto/tink-go/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: crypto
+    repo: jedisct1/go-minisign
+    package: github.com/jedisct1/go-minisign
+    repo_id: 117376657
+    keywords: [signing]
+    license: MIT
+    created: 2018-01-13
+    stars: 135
+    latest_tag: v0.3.2
+    latest_tag_date: 2026-12-07
+    archived: false
+    fork: false
+    dependents: { count: 3830, package: github.com/jedisct1/go-minisign, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # testing
+  - module: testing
+    repo: stretchr/testify
+    package: github.com/stretchr/testify
+    repo_id: 6247705
+    keywords: [assertions, mocks]
+    license: MIT
+    created: 2012-10-16
+    stars: 26258
+    latest_tag: v1.12.1
+    latest_tag_date: 2026-08-19
+    archived: false
+    fork: false
+    dependents: { count: 328776, package: github.com/stretchr/testify, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: testing
+    repo: chromedp/chromedp
+    package: github.com/chromedp/chromedp
+    repo_id: 79921099
+    keywords: [browser-testing]
+    license: MIT
+    created: 2017-01-24
+    stars: 13419
+    latest_tag: v0.24.8
+    latest_tag_date: 2026-12-09
+    archived: false
+    fork: false
+    dependents: { count: 3902, package: github.com/chromedp/chromedp, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: testing
+    repo: onsi/ginkgo
+    package: github.com/onsi/ginkgo/v2
+    repo_id: 12332444
+    keywords: [testing]
+    license: MIT
+    created: 2013-08-23
+    stars: 9095
+    latest_tag: v2.40.0
+    latest_tag_date: 2026-12-21
+    archived: false
+    fork: false
+    dependents: { count: 24426, package: github.com/onsi/ginkgo/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: testing
+    repo: vektra/mockery
+    package: github.com/vektra/mockery/v3
+    repo_id: 23586998
+    keywords: [mocks]
+    license: BSD-3-Clause
+    created: 2014-09-02
+    stars: 7185
+    latest_tag: v3.9.2
+    latest_tag_date: 2026-11-23
+    archived: false
+    fork: false
+    dependents: { count: 289, package: github.com/vektra/mockery/v3, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: testing
+    repo: brianvoe/gofakeit
+    package: github.com/brianvoe/gofakeit/v7
+    repo_id: 34498446
+    keywords: [test-data]
+    license: MIT
+    created: 2015-04-24
+    stars: 5413
+    latest_tag: v7.19.2
+    latest_tag_date: 2026-12-21
+    archived: false
+    fork: false
+    dependents: { count: 915, package: github.com/brianvoe/gofakeit/v7, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: testing
+    repo: testcontainers/testcontainers-go
+    package: github.com/testcontainers/testcontainers-go
+    repo_id: 141451032
+    keywords: [test-services]
+    license: MIT
+    created: 2018-07-18
+    stars: 5076
+    latest_tag: v0.45.0
+    latest_tag_date: 2026-11-05
+    archived: false
+    fork: false
+    dependents: { count: 9769, package: github.com/testcontainers/testcontainers-go, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: testing
+    repo: alicebob/miniredis
+    package: github.com/alicebob/miniredis/v2
+    repo_id: 23625881
+    keywords: [test-services]
+    license: MIT
+    created: 2014-09-03
+    stars: 3647
+    latest_tag: v2.41.0
+    latest_tag_date: 2026-11-25
+    archived: false
+    fork: false
+    dependents: { count: 5072, package: github.com/alicebob/miniredis/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: testing
+    repo: mxschmitt/playwright-go
+    package: github.com/mxschmitt/playwright-go
+    repo_id: 287942241
+    keywords: [browser-testing]
+    license: MIT
+    created: 2020-08-16
+    stars: 3555
+    latest_tag: v0.6401.0
+    latest_tag_date: 2026-11-05
+    archived: false
+    fork: false
+    dependents: { count: 212, package: github.com/mxschmitt/playwright-go, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: testing
+    repo: onsi/gomega
+    package: github.com/onsi/gomega
+    repo_id: 12332483
+    keywords: [assertions]
+    license: MIT
+    created: 2013-08-23
+    stars: 2364
+    latest_tag: v1.47.2
+    latest_tag_date: 2026-12-21
+    archived: false
+    fork: false
+    dependents: { count: 66055, package: github.com/onsi/gomega, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: testing
+    repo: jarcoal/httpmock
+    package: github.com/jarcoal/httpmock
+    repo_id: 17143026
+    keywords: [http-stubs]
+    license: MIT
+    created: 2014-02-24
+    stars: 2081
+    latest_tag: v1.4.2
+    latest_tag_date: 2026-07-28
+    archived: false
+    fork: false
+    dependents: { count: 15478, package: github.com/jarcoal/httpmock, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # updates
+  - module: updates
+    repo: goreleaser/goreleaser
+    package: github.com/goreleaser/goreleaser/v2
+    repo_id: 77071454
+    keywords: [packaging]
+    license: MIT
+    created: 2016-12-21
+    stars: 16223
+    latest_tag: v2.20.6
+    latest_tag_date: 2026-12-10
+    archived: false
+    fork: false
+    dependents: { count: 371, package: github.com/goreleaser/goreleaser/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: updates
+    repo: goreleaser/nfpm
+    package: github.com/goreleaser/nfpm/v2
+    repo_id: 116259506
+    keywords: [packaging]
+    license: MIT
+    created: 2018-01-04
+    stars: 2714
+    latest_tag: v2.49.2
+    latest_tag_date: 2026-12-12
+    archived: false
+    fork: false
+    dependents: { count: 983, package: github.com/goreleaser/nfpm/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: updates
+    repo: hashicorp/go-version
+    package: github.com/hashicorp/go-version
+    repo_id: 18127628
+    keywords: [versioning]
+    license: MPL-2.0
+    created: 2014-03-26
+    stars: 1780
+    latest_tag: v1.9.0
+    latest_tag_date: 2026-03-30
+    archived: false
+    fork: false
+    dependents: { count: 49663, package: github.com/hashicorp/go-version, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: updates
+    repo: Masterminds/semver
+    package: github.com/Masterminds/semver/v3
+    repo_id: 43896280
+    keywords: [versioning]
+    license: MIT
+    created: 2015-10-08
+    stars: 1450
+    latest_tag: v3.5.0
+    latest_tag_date: 2026-04-30
+    archived: false
+    fork: false
+    dependents: { count: 33342, package: github.com/Masterminds/semver/v3, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: updates
+    repo: theupdateframework/go-tuf
+    package: github.com/theupdateframework/go-tuf/v2
+    repo_id: 27903690
+    keywords: [update-security]
+    license: Apache-2.0
+    created: 2014-12-12
+    stars: 732
+    latest_tag: v2.6.0
+    latest_tag_date: 2026-11-27
+    archived: false
+    fork: false
+    dependents: { count: 1386, package: github.com/theupdateframework/go-tuf/v2, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: updates
+    repo: creativeprojects/go-selfupdate
+    package: github.com/creativeprojects/go-selfupdate
+    repo_id: 311040306
+    keywords: [self-update]
+    license: MIT
+    created: 2020-11-08
+    stars: 161
+    latest_tag: v1.7.2
+    latest_tag_date: 2026-12-17
+    archived: false
+    fork: false
+    dependents: { count: 423, package: github.com/creativeprojects/go-selfupdate, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+rejected:
+  - { module: auth, repo: markbates/goth, stars: 6630, reason: "latest stable tag v1.82.0 is from 2025-08-18", checked: 2026-12-21 }
+  - { module: auth, repo: ory/fosite, stars: 2638, reason: "latest stable tag v0.49.0 is from 2024-12-12", checked: 2026-12-21 }
+  - { module: auth, repo: alexedwards/scs, stars: 2650, reason: "latest stable tag v2.9.0 is from 2025-07-08", checked: 2026-12-21 }
+  - { module: auth, repo: gorilla/sessions, stars: 3151, reason: "latest stable tag v1.4.0 is from 2024-08-20", checked: 2026-12-21 }
+  - { module: auth, repo: aarondl/authboss, stars: 4205, reason: "latest stable tag v3.5.3 is from 2025-11-25", checked: 2026-12-21 }
+  - { module: auth, repo: pquerna/otp, stars: 2979, reason: "latest stable tag v1.5.0 is from 2025-05-16", checked: 2026-12-21 }
+  - { module: auth, repo: dghubble/gologin, stars: 1960, reason: "latest stable tag v2.5.0 is from 2024-02-26", checked: 2026-12-21 }
+  - { module: storage, repo: peterbourgon/diskv, stars: 1454, reason: "latest stable tag v3.0.1 is from 2021-11-10", checked: 2026-12-21 }
+  - { module: storage, repo: thanos-io/objstore, stars: 187, reason: "no tags or releases", checked: 2026-12-21 }
+  - { module: storage, repo: C2FO/vfs, stars: 372, reason: "372 stars and 5 known dependents", checked: 2026-12-21 }
+  - { module: storage, repo: mholt/archives, stars: 459, reason: "latest stable tag v0.1.5 is from 2025-10-13", checked: 2026-12-21 }
+  - { module: storage, repo: aws/aws-sdk-go, stars: 8655, reason: "archived; latest stable tag v1.55.8 is from 2025-07-31", checked: 2026-12-21 }
+  - { module: networking, repo: gorilla/mux, stars: 21820, reason: "latest stable tag v1.8.1 is from 2023-11-05", checked: 2026-12-21 }
+  - { module: networking, repo: gorilla/websocket, stars: 24888, reason: "latest stable tag v1.5.3 is from 2024-06-14", checked: 2026-12-21 }
+  - { module: networking, repo: hashicorp/go-retryablehttp, stars: 2365, reason: "latest stable tag v0.7.8 is from 2025-06-18", checked: 2026-12-21 }
+  - { module: networking, repo: julienschmidt/httprouter, stars: 17140, reason: "latest stable tag v1.3.0 is from 2019-09-30", checked: 2026-12-21 }
+  - { module: persistence, repo: jmoiron/sqlx, stars: 17751, reason: "latest stable tag v1.4.0 is from 2024-04-23", checked: 2026-12-21 }
+  - { module: persistence, repo: patrickmn/go-cache, stars: 8838, reason: "latest stable tag v2.1.0 is from 2017-10-24", checked: 2026-12-21 }
+  - { module: persistence, repo: hashicorp/golang-lru, stars: 5149, reason: "latest stable tag v2.0.7 is from 2023-09-29", checked: 2026-12-21 }
+  - { module: notifications, repo: sideshow/apns2, stars: 3187, reason: "latest stable tag v0.25.0 is from 2024-10-25", checked: 2026-12-21 }
+  - { module: notifications, repo: SherClockHolmes/webpush-go, stars: 461, reason: "latest stable tag v1.4.0 is from 2025-01-02", checked: 2026-12-21 }
+  - { module: notifications, repo: containrrr/shoutrrr, stars: 1741, reason: "latest stable tag v0.8.0 is from 2023-08-20", checked: 2026-12-21 }
+  - { module: notifications, repo: nicholas-fedor/shoutrrr, stars: 198, reason: "a fork; 198 stars and 80 known dependents", checked: 2026-12-21 }
+  - { module: notifications, repo: resend/resend-go, stars: 288, reason: "288 stars and 10 known dependents", checked: 2026-12-21 }
+  - { module: notifications, repo: jordan-wright/email, stars: 2794, reason: "latest stable tag v4.0.0 is from 2020-06-04", checked: 2026-12-21 }
+  - { module: notifications, repo: go-gomail/gomail, stars: 4726, reason: "latest stable tag 2.0.0 is from 2015-09-02; only one tag", checked: 2026-12-21 }
+  - { module: notifications, repo: sendgrid/sendgrid-go, stars: 1064, reason: "latest stable tag v3.16.1 is from 2025-05-29", checked: 2026-12-21 }
+  - { module: notifications, repo: mailgun/mailgun-go, stars: 743, reason: "743 stars and 43 known dependents", checked: 2026-12-21 }
+  - { module: notifications, repo: bwmarrin/discordgo, stars: 6001, reason: "latest stable tag v0.29.0 is from 2025-05-24", checked: 2026-12-21 }
+  - { module: queue, repo: robfig/cron, stars: 14200, reason: "latest stable tag v3.0.1 is from 2020-01-04", checked: 2026-12-21 }
+  - { module: queue, repo: RichardKnop/machinery, stars: 7978, reason: "latest stable tag v2.0.16 is from 2025-08-22", checked: 2026-12-21 }
+  - { module: queue, repo: sourcegraph/conc, stars: 10424, reason: "latest stable tag v0.3.0 is from 2023-02-26", checked: 2026-12-21 }
+  - { module: queue, repo: wellle/rmq, stars: 1613, reason: "latest stable tag v5.2.0 is from 2023-07-20", checked: 2026-12-21 }
+  - { module: config, repo: spf13/viper, stars: 30617, reason: "latest stable tag v1.21.0 is from 2025-09-08", checked: 2026-12-21 }
+  - { module: config, repo: joho/godotenv, stars: 10702, reason: "latest stable tag v1.5.1 is from 2023-02-06", checked: 2026-12-21 }
+  - { module: config, repo: kelseyhightower/envconfig, stars: 5472, reason: "latest stable tag v1.4.0 is from 2019-05-24", checked: 2026-12-21 }
+  - { module: config, repo: ilyakaznacheev/cleanenv, stars: 2172, reason: "latest stable tag v1.5.0 is from 2023-07-20", checked: 2026-12-21 }
+  - { module: config, repo: BurntSushi/toml, stars: 5038, reason: "latest stable tag v1.6.0 is from 2025-12-18", checked: 2026-12-21 }
+  - { module: config, repo: 99designs/keyring, stars: 660, reason: "latest stable tag v1.2.2 is from 2022-12-19", checked: 2026-12-21 }
+  - { module: config, repo: adrg/xdg, stars: 1036, reason: "latest stable tag v0.5.3 is from 2024-10-31", checked: 2026-12-21 }
+  - { module: config, repo: go-yaml/yaml, stars: 7015, reason: "archived; latest stable tag v3.0.1 is from 2022-05-27", checked: 2026-12-21 }
+  - { module: logging, repo: natefinch/lumberjack, stars: 5487, reason: "latest stable tag v2.2.1 is from 2023-02-06", checked: 2026-12-21 }
+  - { module: payments, repo: wechatpay-apiv3/wechatpay-go, stars: 1290, reason: "latest stable tag v0.2.21 is from 2025-07-07", checked: 2026-12-21 }
+  - { module: payments, repo: Rhymond/go-money, stars: 1921, reason: "latest stable tag v1.0.15 is from 2025-04-30", checked: 2026-12-21 }
+  - { module: payments, repo: plutov/paypal, stars: 778, reason: "latest stable tag v4.17.0 is from 2025-10-05; 778 stars and 51 known dependents", checked: 2026-12-21 }
+  - { module: payments, repo: braintree-go/braintree-go, stars: 245, reason: "no license that GitHub reports; latest stable tag v0.22.0 is from 2018-11-20; 245 stars and 4 known dependents", checked: 2026-12-21 }
+  - { module: search, repo: typesense/typesense-go, stars: 326, reason: "latest stable tag v3.2.0 is from 2025-03-27; 326 stars and 12 known dependents", checked: 2026-12-21 }
+  - { module: search, repo: algolia/algoliasearch-client-go, stars: 201, reason: "201 stars and 5 known dependents", checked: 2026-12-21 }
+  - { module: search, repo: opensearch-project/opensearch-go, stars: 323, reason: "323 stars and 30 known dependents", checked: 2026-12-21 }
+  - { module: search, repo: blugelabs/bluge, stars: 2036, reason: "latest stable tag v0.2.2 is from 2022-07-04", checked: 2026-12-21 }
+  - { module: search, repo: olivere/elastic, stars: 7430, reason: "latest stable tag v7.0.32 is from 2022-03-19", checked: 2026-12-21 }
+  - { module: search, repo: philippgille/chromem-go, stars: 1081, reason: "latest stable tag v0.7.0 is from 2024-09-01", checked: 2026-12-21 }
+  - { module: search, repo: milvus-io/milvus-sdk-go, stars: 366, reason: "archived; latest stable tag v2.4.2 is from 2024-10-24", checked: 2026-12-21 }
+  - { module: ui, repo: getlantern/systray, stars: 3734, reason: "latest stable tag v1.2.2 is from 2023-03-27", checked: 2026-12-21 }
+  - { module: ui, repo: fyne-io/systray, stars: 372, reason: "a fork", checked: 2026-12-21 }
+  - { module: ui, repo: disintegration/imaging, stars: 5771, reason: "latest stable tag v1.6.2 is from 2019-11-16", checked: 2026-12-21 }
+  - { module: ui, repo: fogleman/gg, stars: 4804, reason: "latest stable tag v1.3.0 is from 2019-03-09", checked: 2026-12-21 }
+  - { module: ui, repo: lxn/walk, stars: 7098, reason: "latest stable tag release is from 2011-08-14; only one tag", checked: 2026-12-21 }
+  - { module: ui, repo: progrium/darwinkit, stars: 5445, reason: "latest stable tag v0.5.0 is from 2024-07-11", checked: 2026-12-21 }
+  - { module: ui, repo: mappu/miqt, stars: 821, reason: "821 stars and 25 known dependents", checked: 2026-12-21 }
+  - { module: ui, repo: energye/systray, stars: 187, reason: "187 stars and 74 known dependents", checked: 2026-12-21 }
+  - { module: ui, repo: gonum/plot, stars: 2970, reason: "latest stable tag v0.17.0 is from 2025-09-21", checked: 2026-12-21 }
+  - { module: ui, repo: webview/webview_go, stars: 467, reason: "latest stable tag 0.10.0 is from 2024-02-17; only one tag", checked: 2026-12-21 }
+  - { module: ui, repo: diamondburned/gotk4, stars: 717, reason: "717 stars and 25 known dependents", checked: 2026-12-21 }
+  - { module: ui, repo: starfederation/datastar-go, stars: 218, reason: "218 stars and 99 known dependents", checked: 2026-12-21 }
+  - { module: ui, repo: angelofallars/htmx-go, stars: 806, reason: "latest stable tag v0.5.0 is from 2024-02-05; 806 stars and 28 known dependents", checked: 2026-12-21 }
+  - { module: cli, repo: spf13/cobra, stars: 44978, reason: "latest stable tag v1.10.2 is from 2025-12-04", checked: 2026-12-21 }
+  - { module: cli, repo: rivo/tview, stars: 14188, reason: "latest stable tag v0.42.0 is from 2025-08-27; only one tag", checked: 2026-12-21 }
+  - { module: cli, repo: spf13/pflag, stars: 2790, reason: "a fork", checked: 2026-12-21 }
+  - { module: cli, repo: jessevdk/go-flags, stars: 2693, reason: "latest stable tag v1.6.1 is from 2024-06-15", checked: 2026-12-21 }
+  - { module: cli, repo: AlecAivazis/survey, stars: 4090, reason: "archived; latest stable tag v2.3.7 is from 2023-06-13", checked: 2026-12-21 }
+  - { module: cli, repo: manifoldco/promptui, stars: 6397, reason: "latest stable tag v0.9.0 is from 2021-10-30", checked: 2026-12-21 }
+  - { module: cli, repo: briandowns/spinner, stars: 2537, reason: "latest stable tag v1.23.2 is from 2025-01-20", checked: 2026-12-21 }
+  - { module: content, repo: microcosm-cc/bluemonday, stars: 3743, reason: "latest stable tag v1.0.27 is from 2024-07-04", checked: 2026-12-21 }
+  - { module: content, repo: adrg/frontmatter, stars: 194, reason: "latest stable tag v0.2.0 is from 2020-11-04", checked: 2026-12-21 }
+  - { module: content, repo: gocolly/colly, stars: 25618, reason: "latest stable tag v2.3.0 is from 2025-12-04", checked: 2026-12-21 }
+  - { module: content, repo: gomarkdown/markdown, stars: 1745, reason: "no tags or releases", checked: 2026-12-21 }
+  - { module: content, repo: Masterminds/sprig, stars: 4756, reason: "latest stable tag v3.3.0 is from 2024-08-29", checked: 2026-12-21 }
+  - { module: content, repo: valyala/quicktemplate, stars: 3328, reason: "latest stable tag v1.8.0 is from 2024-07-05", checked: 2026-12-21 }
+  - { module: content, repo: gorilla/feeds, stars: 821, reason: "latest stable tag v1.2.0 is from 2024-06-17", checked: 2026-12-21 }
+  - { module: content, repo: russross/blackfriday, stars: 5598, reason: "latest stable tag v1.6.0 is from 2020-11-26", checked: 2026-12-21 }
+  - { module: crypto, repo: cespare/xxhash, stars: 2155, reason: "latest stable tag v2.3.0 is from 2024-04-04", checked: 2026-12-21 }
+  - { module: testing, repo: google/go-cmp, stars: 4683, reason: "latest stable tag v0.7.0 is from 2025-02-21", checked: 2026-12-21 }
+  - { module: testing, repo: uber-go/mock, stars: 3437, reason: "latest stable tag v0.6.0 is from 2025-08-18", checked: 2026-12-21 }
+  - { module: testing, repo: DATA-DOG/go-sqlmock, stars: 6575, reason: "latest stable tag v1.5.2 is from 2024-01-06", checked: 2026-12-21 }
+  - { module: testing, repo: gavv/httpexpect, stars: 2722, reason: "latest stable tag v2.17.0 is from 2025-03-04", checked: 2026-12-21 }
+  - { module: testing, repo: go-rod/rod, stars: 7172, reason: "latest stable tag v0.116.2 is from 2024-07-12", checked: 2026-12-21 }
+  - { module: testing, repo: golang/mock, stars: 9315, reason: "archived; latest stable tag v1.6.0 is from 2021-06-11", checked: 2026-12-21 }
+  - { module: testing, repo: h2non/gock, stars: 2210, reason: "latest stable tag v1.2.0 is from 2022-10-20", checked: 2026-12-21 }
+  - { module: testing, repo: leanovate/gopter, stars: 641, reason: "latest stable tag v0.2.11 is from 2024-04-03", checked: 2026-12-21 }
+  - { module: testing, repo: matryer/is, stars: 1983, reason: "latest stable tag v1.4.1 is from 2023-02-23", checked: 2026-12-21 }
+  - { module: testing, repo: sebdah/goldie, stars: 268, reason: "latest stable tag v2.8 is from 2025-11-22", checked: 2026-12-21 }
+  - { module: testing, repo: smartystreets/goconvey, stars: 8391, reason: "latest stable tag v1.8.1 is from 2023-06-28", checked: 2026-12-21 }
+  - { module: updates, repo: minio/selfupdate, stars: 939, reason: "latest stable tag v0.6.0 is from 2023-01-22", checked: 2026-12-21 }
+  - { module: updates, repo: rhysd/go-github-selfupdate, stars: 646, reason: "latest stable tag v1.2.3 is from 2021-01-13", checked: 2026-12-21 }
+  - { module: updates, repo: inconshreveable/go-update, stars: 2269, reason: "no tags or releases", checked: 2026-12-21 }
+  - { module: updates, repo: sanbornm/go-selfupdate, stars: 1704, reason: "no tags or releases", checked: 2026-12-21 }
+  - { module: updates, repo: blang/semver, stars: 1044, reason: "latest stable tag v4.0.0 is from 2020-05-24", checked: 2026-12-21 }

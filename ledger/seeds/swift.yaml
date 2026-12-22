@@ -1,0 +1,1212 @@
+# Seed list for Swift (docs/registry-spec.md section 6.4.1).
+#
+# Every fact comes from an API response on the `checked` date, never from memory:
+# - github: the GraphQL API (name, id, license, created, stars, archived, fork, tags).
+#   `latest_tag` is the highest stable version tagged or released in the 12 months
+#   before `checked`. NOASSERTION means GitHub found a license file but could not
+#   identify the license: a person should read it.
+# - ecosyste.ms: `dependents`, the public packages that depend on `package`. Listed
+#   only when the count is at least 100, because coverage is partial.
+#   For Swift it reads the Swift Package Index.
+# Each repo has a Package.swift at its root.
+#
+# Seeds are ordered by stars within a module. `rejected` holds well-known packages
+# that miss a requirement, so nobody repeats the check. Most are good packages whose
+# latest stable tag is more than 12 months old, whatever pre-releases came since.
+schema: 1
+ecosystem: swift
+seeds:
+  # auth
+  - module: auth
+    repo: meta/facebook-ios-sdk
+    repo_id: 738491
+    keywords: [oauth, api-client]
+    license: NOASSERTION
+    created: 2010-06-24
+    stars: 8132
+    latest_tag: v19.1.0
+    latest_tag_date: 2026-12-18
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: auth
+    repo: firebase/firebase-ios-sdk
+    repo_id: 89033556
+    keywords: [auth, push, document-db, crash-reporting]
+    license: Apache-2.0
+    created: 2017-04-22
+    stars: 7019
+    latest_tag: "13.3.0"
+    latest_tag_date: 2026-12-09
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: auth
+    repo: OAuthSwift/OAuthSwift
+    repo_id: 21315049
+    keywords: [oauth]
+    license: MIT
+    created: 2014-06-29
+    stars: 3322
+    latest_tag: "3.0.0"
+    latest_tag_date: 2026-12-21
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: auth
+    repo: openid/AppAuth-iOS
+    repo_id: 51520488
+    keywords: [oauth, oidc]
+    license: Apache-2.0
+    created: 2016-02-11
+    stars: 2051
+    latest_tag: "3.1.0"
+    latest_tag_date: 2026-12-03
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: auth
+    repo: supabase/supabase-swift
+    repo_id: 369991603
+    keywords: [auth, document-db, api-client]
+    license: MIT
+    created: 2021-05-23
+    stars: 1314
+    latest_tag: v2.55.9
+    latest_tag_date: 2026-12-17
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  # storage
+  - module: storage
+    repo: weichsel/ZIPFoundation
+    repo_id: 95496672
+    keywords: [compression]
+    license: MIT
+    created: 2017-06-26
+    stars: 2768
+    latest_tag: "0.9.21"
+    latest_tag_date: 2026-11-21
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: storage
+    repo: apple/swift-system
+    repo_id: 298424591
+    keywords: [files]
+    license: Apache-2.0
+    created: 2020-09-25
+    stars: 1445
+    latest_tag: "1.9.1"
+    latest_tag_date: 2026-12-10
+    archived: false
+    fork: false
+    dependents: { count: 464, package: github.com/apple/swift-system, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # networking
+  - module: networking
+    repo: Alamofire/Alamofire
+    repo_id: 22458259
+    keywords: [http-client]
+    license: MIT
+    created: 2014-07-31
+    stars: 42398
+    latest_tag: "5.12.2"
+    latest_tag_date: 2026-09-10
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: networking
+    repo: vapor/vapor
+    repo_id: 49910095
+    keywords: [http-server, routing]
+    license: MIT
+    created: 2016-01-18
+    stars: 26224
+    latest_tag: "4.122.4"
+    latest_tag_date: 2026-11-17
+    archived: false
+    fork: false
+    dependents: { count: 159, package: github.com/vapor/vapor, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: networking
+    repo: apple/swift-nio
+    repo_id: 120498971
+    keywords: [sockets]
+    license: Apache-2.0
+    created: 2018-02-06
+    stars: 8574
+    latest_tag: "2.106.1"
+    latest_tag_date: 2026-12-16
+    archived: false
+    fork: false
+    dependents: { count: 518, package: github.com/apple/swift-nio, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: networking
+    repo: apollographql/apollo-ios
+    repo_id: 64176717
+    keywords: [graphql]
+    license: MIT
+    created: 2016-07-26
+    stars: 4042
+    latest_tag: "2.6.0"
+    latest_tag_date: 2026-12-01
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: networking
+    repo: MacPaw/OpenAI
+    repo_id: 579947672
+    keywords: [llm-client, api-client]
+    license: MIT
+    created: 2022-12-19
+    stars: 2973
+    latest_tag: "0.7.0"
+    latest_tag_date: 2026-12-18
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: networking
+    repo: grpc/grpc-swift
+    repo_id: 68841963
+    keywords: [rpc]
+    license: Apache-2.0
+    created: 2016-09-21
+    stars: 2247
+    latest_tag: "1.27.6"
+    latest_tag_date: 2026-09-01
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: networking
+    repo: apple/swift-openapi-generator
+    repo_id: 630566794
+    keywords: [openapi]
+    license: Apache-2.0
+    created: 2023-04-20
+    stars: 2030
+    latest_tag: "1.14.4"
+    latest_tag_date: 2026-11-05
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: networking
+    repo: hummingbird-project/hummingbird
+    repo_id: 327823869
+    keywords: [http-server, routing]
+    license: Apache-2.0
+    created: 2021-01-08
+    stars: 1929
+    latest_tag: "2.29.0"
+    latest_tag_date: 2026-11-19
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: networking
+    repo: modelcontextprotocol/swift-sdk
+    repo_id: 927967893
+    keywords: [mcp]
+    license: NOASSERTION
+    created: 2025-02-05
+    stars: 1666
+    latest_tag: "1.0.0"
+    latest_tag_date: 2026-12-16
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: networking
+    repo: swift-server/async-http-client
+    repo_id: 178287727
+    keywords: [http-client]
+    license: Apache-2.0
+    created: 2019-03-28
+    stars: 1092
+    latest_tag: "1.37.1"
+    latest_tag_date: 2026-11-23
+    archived: false
+    fork: false
+    dependents: { count: 238, package: github.com/swift-server/async-http-client, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # persistence
+  - module: persistence
+    repo: realm/realm-swift
+    repo_id: 4044891
+    keywords: [document-db]
+    license: Apache-2.0
+    created: 2012-04-16
+    stars: 16610
+    latest_tag: v20.0.6
+    latest_tag_date: 2026-09-27
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: persistence
+    repo: Tencent/wcdb
+    repo_id: 90961634
+    keywords: [sqlite, orm]
+    license: NOASSERTION
+    created: 2017-05-11
+    stars: 11681
+    latest_tag: v2.1.17
+    latest_tag_date: 2026-12-20
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: persistence
+    repo: jberkel/SQLite.swift
+    repo_id: 24797553
+    keywords: [sqlite, sql]
+    license: MIT
+    created: 2014-10-04
+    stars: 10196
+    latest_tag: "0.18.0"
+    latest_tag_date: 2026-12-20
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: persistence
+    repo: groue/GRDB.swift
+    repo_id: 38304949
+    keywords: [sqlite, sql, migrations]
+    license: MIT
+    created: 2015-06-30
+    stars: 8789
+    latest_tag: v7.12.1
+    latest_tag_date: 2026-11-30
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: persistence
+    repo: pointfreeco/sqlite-data
+    repo_id: 902097949
+    keywords: [sqlite, data-sync]
+    license: MIT
+    created: 2024-12-11
+    stars: 1969
+    latest_tag: "1.13.0"
+    latest_tag_date: 2026-11-09
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: persistence
+    repo: mergesort/Boutique
+    repo_id: 497098795
+    keywords: [cache]
+    license: MIT
+    created: 2022-05-27
+    stars: 1137
+    latest_tag: "4.0.0"
+    latest_tag_date: 2026-12-16
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  # queue
+  - module: queue
+    repo: apple/swift-async-algorithms
+    repo_id: 446595498
+    keywords: [worker-pool]
+    license: Apache-2.0
+    created: 2022-01-10
+    stars: 3722
+    latest_tag: "1.1.7"
+    latest_tag_date: 2026-09-30
+    archived: false
+    fork: false
+    dependents: { count: 233, package: github.com/apple/swift-async-algorithms, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: queue
+    repo: emqx/CocoaMQTT
+    repo_id: 22326416
+    keywords: [mqtt]
+    license: NOASSERTION
+    created: 2014-07-28
+    stars: 1755
+    latest_tag: "2.4.2"
+    latest_tag_date: 2026-10-30
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: queue
+    repo: swift-server/swift-service-lifecycle
+    repo_id: 246219919
+    keywords: [worker-pool]
+    license: Apache-2.0
+    created: 2020-03-10
+    stars: 548
+    latest_tag: "2.13.0"
+    latest_tag_date: 2026-10-14
+    archived: false
+    fork: false
+    dependents: { count: 167, package: github.com/swift-server/swift-service-lifecycle, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # config
+  - module: config
+    repo: square/Valet
+    repo_id: 36665359
+    keywords: [secrets]
+    license: Apache-2.0
+    created: 2015-06-01
+    stars: 4171
+    latest_tag: "5.1.1"
+    latest_tag_date: 2026-09-09
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: config
+    repo: sindresorhus/Defaults
+    repo_id: 129132562
+    keywords: [preferences]
+    license: MIT
+    created: 2018-04-11
+    stars: 2508
+    latest_tag: "9.0.9"
+    latest_tag_date: 2026-06-23
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: config
+    repo: jpsim/Yams
+    repo_id: 74237729
+    keywords: [yaml, config-files]
+    license: MIT
+    created: 2016-11-19
+    stars: 1279
+    latest_tag: "6.4.1"
+    latest_tag_date: 2026-12-16
+    archived: false
+    fork: false
+    dependents: { count: 352, package: github.com/jpsim/Yams, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # logging
+  - module: logging
+    repo: CocoaLumberjack/CocoaLumberjack
+    repo_id: 1549138
+    keywords: [structured-logging]
+    license: BSD-3-Clause
+    created: 2011-03-31
+    stars: 13335
+    latest_tag: "3.10.0"
+    latest_tag_date: 2026-09-21
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: logging
+    repo: kean/Pulse
+    repo_id: 240263361
+    keywords: [log-viewer]
+    license: MIT
+    created: 2020-02-13
+    stars: 7281
+    latest_tag: "5.2.3"
+    latest_tag_date: 2026-06-10
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: logging
+    repo: kstenerud/KSCrash
+    repo_id: 4691393
+    keywords: [crash-reporting]
+    license: MIT
+    created: 2012-06-17
+    stars: 4518
+    latest_tag: "2.6.1"
+    latest_tag_date: 2026-10-30
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: logging
+    repo: apple/swift-log
+    repo_id: 170177511
+    keywords: [structured-logging]
+    license: Apache-2.0
+    created: 2019-02-11
+    stars: 4066
+    latest_tag: "1.18.0"
+    latest_tag_date: 2026-12-09
+    archived: false
+    fork: false
+    dependents: { count: 642, package: github.com/apple/swift-log, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: logging
+    repo: getsentry/sentry-cocoa
+    repo_id: 55534429
+    keywords: [error-tracking, crash-reporting, tracing]
+    license: MIT
+    created: 2016-04-05
+    stars: 1144
+    latest_tag: "9.37.1"
+    latest_tag_date: 2026-12-17
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: logging
+    repo: apple/swift-metrics
+    repo_id: 179602089
+    keywords: [metrics]
+    license: Apache-2.0
+    created: 2019-04-05
+    stars: 800
+    latest_tag: "2.13.1"
+    latest_tag_date: 2026-11-17
+    archived: false
+    fork: false
+    dependents: { count: 174, package: github.com/apple/swift-metrics, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: logging
+    repo: apple/swift-distributed-tracing
+    repo_id: 298375779
+    keywords: [tracing]
+    license: Apache-2.0
+    created: 2020-09-24
+    stars: 330
+    latest_tag: "1.8.0"
+    latest_tag_date: 2026-12-07
+    archived: false
+    fork: false
+    dependents: { count: 130, package: github.com/apple/swift-distributed-tracing, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # payments
+  - module: payments
+    repo: RevenueCat/purchases-ios
+    repo_id: 108035205
+    keywords: [subscriptions, in-app-purchase]
+    license: MIT
+    created: 2017-10-23
+    stars: 3108
+    latest_tag: "5.114.0"
+    latest_tag_date: 2026-12-18
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: payments
+    repo: stripe/stripe-ios
+    repo_id: 6656911
+    keywords: [checkout]
+    license: MIT
+    created: 2012-11-12
+    stars: 2580
+    latest_tag: "27.2.0"
+    latest_tag_date: 2026-12-19
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  # search
+  - module: search
+    repo: unum-cloud/USearch
+    repo_id: 605020435
+    keywords: [vector-search]
+    license: Apache-2.0
+    created: 2023-02-22
+    stars: 4437
+    latest_tag: v2.26.6
+    latest_tag_date: 2026-10-25
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  # ui
+  - module: ui
+    repo: airbnb/lottie-ios
+    repo_id: 70198664
+    keywords: [animation]
+    license: Apache-2.0
+    created: 2016-10-06
+    stars: 26984
+    latest_tag: "4.6.1"
+    latest_tag_date: 2026-06-13
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: ui
+    repo: SDWebImage/SDWebImage
+    repo_id: 313419
+    keywords: [images]
+    license: MIT
+    created: 2009-09-21
+    stars: 25608
+    latest_tag: "5.21.7"
+    latest_tag_date: 2026-02-26
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: ui
+    repo: onevcat/Kingfisher
+    repo_id: 33486016
+    keywords: [images]
+    license: MIT
+    created: 2015-04-06
+    stars: 24431
+    latest_tag: "8.17.2"
+    latest_tag_date: 2026-12-19
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: ui
+    repo: SnapKit/SnapKit
+    repo_id: 20541795
+    keywords: [layout]
+    license: MIT
+    created: 2014-06-05
+    stars: 20338
+    latest_tag: "6.0.0"
+    latest_tag_date: 2026-05-31
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: ui
+    repo: hackiftekhar/IQKeyboardManager
+    repo_id: 12358097
+    keywords: [keyboard]
+    license: MIT
+    created: 2013-08-25
+    stars: 16620
+    latest_tag: "8.0.3"
+    latest_tag_date: 2026-05-25
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: ui
+    repo: pointfreeco/swift-composable-architecture
+    repo_id: 261039251
+    keywords: [state-management, navigation]
+    license: MIT
+    created: 2020-05-03
+    stars: 15050
+    latest_tag: "1.27.1"
+    latest_tag_date: 2026-12-21
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: ui
+    repo: Instagram/IGListKit
+    repo_id: 67588512
+    keywords: [components]
+    license: MIT
+    created: 2016-09-07
+    stars: 13092
+    latest_tag: "5.2.0"
+    latest_tag_date: 2026-02-17
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: ui
+    repo: kean/Nuke
+    repo_id: 32012751
+    keywords: [images]
+    license: MIT
+    created: 2015-03-11
+    stars: 8703
+    latest_tag: "14.0.2"
+    latest_tag_date: 2026-12-21
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: ui
+    repo: siteline/swiftui-introspect
+    repo_id: 224306658
+    keywords: [components]
+    license: MIT
+    created: 2019-11-26
+    stars: 6583
+    latest_tag: "27.2.0"
+    latest_tag_date: 2026-11-21
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: ui
+    repo: exyte/PopupView
+    repo_id: 258158475
+    keywords: [components]
+    license: MIT
+    created: 2020-04-23
+    stars: 4063
+    latest_tag: "5.0.11"
+    latest_tag_date: 2026-12-12
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  # cli
+  - module: cli
+    repo: apple/swift-argument-parser
+    repo_id: 241928033
+    keywords: [arguments]
+    license: Apache-2.0
+    created: 2020-02-20
+    stars: 3824
+    latest_tag: "1.8.2"
+    latest_tag_date: 2026-06-04
+    archived: false
+    fork: false
+    dependents: { count: 720, package: github.com/apple/swift-argument-parser, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: cli
+    repo: onevcat/Rainbow
+    repo_id: 48460820
+    keywords: [terminal-styling]
+    license: MIT
+    created: 2015-12-23
+    stars: 1939
+    latest_tag: "4.2.2"
+    latest_tag_date: 2026-09-23
+    archived: false
+    fork: false
+    dependents: { count: 128, package: github.com/onevcat/Rainbow, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: cli
+    repo: migueldeicaza/SwiftTerm
+    repo_id: 177906917
+    keywords: [terminal-ui]
+    license: MIT
+    created: 2019-03-27
+    stars: 1802
+    latest_tag: v1.99.6
+    latest_tag_date: 2026-12-08
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: cli
+    repo: kareman/SwiftShell
+    repo_id: 23365402
+    keywords: [subprocess]
+    license: MIT
+    created: 2014-08-26
+    stars: 1059
+    latest_tag: "5.1.1"
+    latest_tag_date: 2026-03-26
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: cli
+    repo: vapor/console-kit
+    repo_id: 61660988
+    keywords: [arguments, prompts, terminal-styling]
+    license: MIT
+    created: 2016-06-21
+    stars: 587
+    latest_tag: "4.16.2"
+    latest_tag_date: 2026-10-19
+    archived: false
+    fork: false
+    dependents: { count: 112, package: github.com/vapor/console-kit, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # content
+  - module: content
+    repo: scinfu/SwiftSoup
+    repo_id: 74174143
+    keywords: [html, parsing]
+    license: MIT
+    created: 2016-11-18
+    stars: 5146
+    latest_tag: "2.15.1"
+    latest_tag_date: 2026-12-20
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: content
+    repo: apple/swift-protobuf
+    repo_id: 67177488
+    keywords: [serialization]
+    license: Apache-2.0
+    created: 2016-09-02
+    stars: 4982
+    latest_tag: "1.44.0"
+    latest_tag_date: 2026-12-16
+    archived: false
+    fork: false
+    dependents: { count: 118, package: github.com/apple/swift-protobuf, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: content
+    repo: swiftlang/swift-markdown
+    repo_id: 387532152
+    keywords: [markdown, parsing]
+    license: Apache-2.0
+    created: 2021-07-19
+    stars: 3473
+    latest_tag: "0.9.0"
+    latest_tag_date: 2026-09-21
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: content
+    repo: tid-kijyun/Kanna
+    repo_id: 20853731
+    keywords: [html, xml, parsing]
+    license: MIT
+    created: 2014-06-15
+    stars: 2487
+    latest_tag: "6.1.0"
+    latest_tag_date: 2026-02-25
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: content
+    repo: Ignite-Swift/Ignite
+    repo_id: 775825015
+    keywords: [site-generator, html]
+    license: MIT
+    created: 2024-03-22
+    stars: 2283
+    latest_tag: "0.7.2"
+    latest_tag_date: 2026-10-30
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: content
+    repo: nmdias/FeedKit
+    repo_id: 63501164
+    keywords: [feeds, parsing]
+    license: MIT
+    created: 2016-07-16
+    stars: 1361
+    latest_tag: "10.10.4"
+    latest_tag_date: 2026-12-03
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  # crypto
+  - module: crypto
+    repo: krzyzanowskim/CryptoSwift
+    repo_id: 21535619
+    keywords: [hashing, encryption]
+    license: NOASSERTION
+    created: 2014-07-06
+    stars: 10580
+    latest_tag: "1.10.0"
+    latest_tag_date: 2026-04-22
+    archived: false
+    fork: false
+    dependents: { count: 118, package: github.com/krzyzanowskim/CryptoSwift, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: crypto
+    repo: datatheorem/TrustKit
+    repo_id: 30566161
+    keywords: [tls]
+    license: MIT
+    created: 2015-02-10
+    stars: 2146
+    latest_tag: "4.0.0"
+    latest_tag_date: 2026-11-03
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: crypto
+    repo: apple/swift-crypto
+    repo_id: 198488246
+    keywords: [hashing, signing, encryption]
+    license: Apache-2.0
+    created: 2019-07-23
+    stars: 1752
+    latest_tag: "5.4.0"
+    latest_tag_date: 2026-12-17
+    archived: false
+    fork: false
+    dependents: { count: 413, package: github.com/apple/swift-crypto, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: crypto
+    repo: krzyzanowskim/OpenSSL
+    repo_id: 13386956
+    keywords: [tls, encryption, certificates]
+    license: NOASSERTION
+    created: 2013-10-07
+    stars: 1024
+    latest_tag: "4.1.1000"
+    latest_tag_date: 2026-12-06
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: crypto
+    repo: apple/swift-nio-ssl
+    repo_id: 122145065
+    keywords: [tls]
+    license: Apache-2.0
+    created: 2018-02-20
+    stars: 448
+    latest_tag: "2.39.1"
+    latest_tag_date: 2026-12-16
+    archived: false
+    fork: false
+    dependents: { count: 406, package: github.com/apple/swift-nio-ssl, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: crypto
+    repo: apple/swift-certificates
+    repo_id: 550482660
+    keywords: [certificates, signing]
+    license: Apache-2.0
+    created: 2022-10-12
+    stars: 303
+    latest_tag: "1.23.1"
+    latest_tag_date: 2026-12-17
+    archived: false
+    fork: false
+    dependents: { count: 160, package: github.com/apple/swift-certificates, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: crypto
+    repo: apple/swift-asn1
+    repo_id: 559012777
+    keywords: [certificates, parsing]
+    license: Apache-2.0
+    created: 2022-10-28
+    stars: 185
+    latest_tag: "1.8.1"
+    latest_tag_date: 2026-12-16
+    archived: false
+    fork: false
+    dependents: { count: 294, package: github.com/apple/swift-asn1, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # testing
+  - module: testing
+    repo: krzysztofzablocki/Sourcery
+    repo_id: 76171100
+    keywords: [mocks]
+    license: MIT
+    created: 2016-12-11
+    stars: 8031
+    latest_tag: "2.4.1"
+    latest_tag_date: 2026-10-28
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: testing
+    repo: kif-framework/KIF
+    repo_id: 1834942
+    keywords: [ui-testing]
+    license: NOASSERTION
+    created: 2011-06-02
+    stars: 6247
+    latest_tag: v4.2.0
+    latest_tag_date: 2026-12-09
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: testing
+    repo: pointfreeco/swift-snapshot-testing
+    repo_id: 96496250
+    keywords: [snapshot-testing]
+    license: MIT
+    created: 2017-07-07
+    stars: 4415
+    latest_tag: "1.19.7"
+    latest_tag_date: 2026-10-21
+    archived: false
+    fork: false
+    dependents: { count: 216, package: github.com/pointfreeco/swift-snapshot-testing, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  - module: testing
+    repo: nalexn/ViewInspector
+    repo_id: 222102253
+    keywords: [ui-testing]
+    license: MIT
+    created: 2019-11-16
+    stars: 2645
+    latest_tag: "0.10.5"
+    latest_tag_date: 2026-09-30
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: testing
+    repo: swiftlang/swift-testing
+    repo_id: 580189446
+    keywords: [testing, assertions]
+    license: Apache-2.0
+    created: 2022-12-19
+    stars: 2183
+    latest_tag: "6.4.4"
+    latest_tag_date: 2026-11-17
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: testing
+    repo: Brightify/Cuckoo
+    repo_id: 49505307
+    keywords: [mocks]
+    license: MIT
+    created: 2016-01-12
+    stars: 1743
+    latest_tag: "2.4.0"
+    latest_tag_date: 2026-07-29
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: testing
+    repo: pointfreeco/swift-custom-dump
+    repo_id: 336173611
+    keywords: [assertions]
+    license: MIT
+    created: 2021-02-05
+    stars: 895
+    latest_tag: "1.7.3"
+    latest_tag_date: 2026-08-28
+    archived: false
+    fork: false
+    dependents: { count: 193, package: github.com/pointfreeco/swift-custom-dump, source: ecosyste.ms }
+    source: [github, ecosyste.ms]
+    checked: 2026-12-21
+  # updates
+  - module: updates
+    repo: sparkle-project/Sparkle
+    repo_id: 274782
+    keywords: [self-update, update-security]
+    license: NOASSERTION
+    created: 2009-08-11
+    stars: 10091
+    latest_tag: "2.11.0"
+    latest_tag_date: 2026-12-13
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+  - module: updates
+    repo: ArtSabintsev/Siren
+    repo_id: 28757562
+    keywords: [self-update, versioning]
+    license: MIT
+    created: 2015-01-03
+    stars: 4284
+    latest_tag: "8.0.1"
+    latest_tag_date: 2026-12-06
+    archived: false
+    fork: false
+    source: [github]
+    checked: 2026-12-21
+rejected:
+  - { module: auth, repo: auth0/Auth0.swift, stars: 468, reason: "468 stars and no known dependents", checked: 2026-12-21 }
+  - { module: auth, repo: google/GoogleSignIn-iOS, stars: 766, reason: "766 stars and 7 known dependents", checked: 2026-12-21 }
+  - { module: auth, repo: vapor/jwt-kit, stars: 280, reason: "280 stars and 35 known dependents", checked: 2026-12-21 }
+  - { module: auth, repo: AzureAD/microsoft-authentication-library-for-objc, stars: 351, reason: "351 stars and 1 known dependents", checked: 2026-12-21 }
+  - { module: auth, repo: brokenhandsio/swift-webauthn, stars: 178, reason: "latest stable tag 0.0.3 is from 2023-07-06; 178 stars and no known dependents", checked: 2026-12-21 }
+  - { module: auth, repo: clerk/clerk-ios, stars: 102, reason: "102 stars and no known dependents", checked: 2026-12-21 }
+  - { module: auth, repo: p2/OAuth2, stars: 1173, reason: "latest stable tag 5.3.5 is from 2024-03-04", checked: 2026-12-21 }
+  - { module: auth, repo: airsidemobile/JOSESwift, stars: 225, reason: "latest stable tag 3.0.0 is from 2024-08-27; 225 stars and 9 known dependents", checked: 2026-12-21 }
+  - { module: auth, repo: Kitura/Swift-JWT, stars: 598, reason: "latest stable tag 4.0.2 is from 2024-11-14; 598 stars and no known dependents", checked: 2026-12-21 }
+  - { module: auth, repo: auth0/JWTDecode.swift, stars: 711, reason: "711 stars and 3 known dependents", checked: 2026-12-21 }
+  - { module: auth, repo: lachlanbell/SwiftOTP, stars: 311, reason: "latest stable tag 3.0.2 is from 2024-02-05; 311 stars and 1 known dependents", checked: 2026-12-21 }
+  - { module: auth, repo: line/line-sdk-ios-swift, stars: 875, reason: "875 stars and 1 known dependents", checked: 2026-12-21 }
+  - { module: storage, repo: awslabs/aws-sdk-swift, stars: 483, reason: "483 stars and 11 known dependents", checked: 2026-12-21 }
+  - { module: storage, repo: soto-project/soto, stars: 996, reason: "996 stars and 7 known dependents", checked: 2026-12-21 }
+  - { module: storage, repo: marmelroy/Zip, stars: 2601, reason: "latest stable tag 2.1.2 is from 2022-02-23", checked: 2026-12-21 }
+  - { module: storage, repo: JohnSundell/Files, stars: 2629, reason: "latest stable tag 4.3.0 is from 2025-05-30", checked: 2026-12-21 }
+  - { module: storage, repo: hyperoslo/Cache, stars: 3138, reason: "latest stable tag 7.4.0 is from 2024-08-27", checked: 2026-12-21 }
+  - { module: storage, repo: tus/TUSKit, stars: 244, reason: "244 stars and no known dependents", checked: 2026-12-21 }
+  - { module: storage, repo: mxcl/Path.swift, stars: 959, reason: "959 stars and 14 known dependents", checked: 2026-12-21 }
+  - { module: storage, repo: aws-amplify/aws-sdk-ios, stars: 1700, reason: "archived; no Package.swift at the root; latest stable tag 2.41.0 is from 2025-06-06", checked: 2026-12-21 }
+  - { module: storage, repo: aws-amplify/amplify-swift, stars: 515, reason: "515 stars and 3 known dependents", checked: 2026-12-21 }
+  - { module: storage, repo: pinterest/PINCache, stars: 2684, reason: "latest stable tag 3.0.4 is from 2024-05-13", checked: 2026-12-21 }
+  - { module: storage, repo: tsolomko/SWCompression, stars: 278, reason: "278 stars and 4 known dependents", checked: 2026-12-21 }
+  - { module: storage, repo: 1024jp/GzipSwift, stars: 594, reason: "594 stars and 28 known dependents", checked: 2026-12-21 }
+  - { module: storage, repo: saoudrizwan/Disk, stars: 3106, reason: "latest stable tag 0.6.4 is from 2019-09-16", checked: 2026-12-21 }
+  - { module: storage, repo: ZipArchive/ZipArchive, stars: 5605, reason: "latest stable tag 2.6.0 is from 2024-10-03", checked: 2026-12-21 }
+  - { module: storage, repo: orlandos-nl/Citadel, stars: 390, reason: "390 stars and no known dependents", checked: 2026-12-21 }
+  - { module: storage, repo: amosavian/FileProvider, stars: 125, reason: "latest stable tag 0.26.0 is from 2019-04-04; 125 stars and no known dependents", checked: 2026-12-21 }
+  - { module: networking, repo: grpc/grpc-swift-2, stars: 158, reason: "158 stars and 13 known dependents", checked: 2026-12-21 }
+  - { module: networking, repo: Moya/Moya, stars: 15354, reason: "latest stable tag 15.0.3 is from 2022-08-12", checked: 2026-12-21 }
+  - { module: networking, repo: daltoniam/Starscream, stars: 8645, reason: "latest stable tag 4.0.8 is from 2024-03-07", checked: 2026-12-21 }
+  - { module: networking, repo: kean/Get, stars: 988, reason: "latest stable tag 2.2.1 is from 2024-10-15; 988 stars and 17 known dependents", checked: 2026-12-21 }
+  - { module: networking, repo: socketio/socket.io-client-swift, stars: 5286, reason: "latest stable tag v16.1.1 is from 2024-10-01", checked: 2026-12-21 }
+  - { module: networking, repo: httpswift/swifter, stars: 4015, reason: "latest stable tag 1.5.0 is from 2020-09-26", checked: 2026-12-21 }
+  - { module: networking, repo: ashleymills/Reachability.swift, stars: 7957, reason: "latest stable tag v5.2.4 is from 2024-10-03", checked: 2026-12-21 }
+  - { module: networking, repo: connectrpc/connect-swift, stars: 179, reason: "179 stars and 1 known dependents", checked: 2026-12-21 }
+  - { module: networking, repo: jamesrochabrun/SwiftAnthropic, stars: 256, reason: "256 stars and 2 known dependents", checked: 2026-12-21 }
+  - { module: networking, repo: swhitty/FlyingFox, stars: 699, reason: "699 stars and 4 known dependents", checked: 2026-12-21 }
+  - { module: networking, repo: jamesrochabrun/SwiftOpenAI, stars: 664, reason: "664 stars and no known dependents", checked: 2026-12-21 }
+  - { module: networking, repo: robbiehanson/CocoaAsyncSocket, stars: 12440, reason: "latest stable tag 7.6.5 is from 2020-12-13", checked: 2026-12-21 }
+  - { module: persistence, repo: vapor/fluent, stars: 1419, reason: "latest stable tag 4.13.0 is from 2025-09-25", checked: 2026-12-21 }
+  - { module: persistence, repo: vapor/postgres-nio, stars: 434, reason: "434 stars and 20 known dependents", checked: 2026-12-21 }
+  - { module: persistence, repo: pointfreeco/swift-structured-queries, stars: 371, reason: "371 stars and 6 known dependents", checked: 2026-12-21 }
+  - { module: persistence, repo: vapor/mysql-nio, stars: 116, reason: "116 stars and 3 known dependents", checked: 2026-12-21 }
+  - { module: persistence, repo: swift-server/RediStack, stars: 182, reason: "182 stars and 9 known dependents", checked: 2026-12-21 }
+  - { module: persistence, repo: valkey-io/valkey-swift, stars: 154, reason: "154 stars and 4 known dependents", checked: 2026-12-21 }
+  - { module: persistence, repo: orlandos-nl/MongoKitten, stars: 754, reason: "754 stars and 3 known dependents", checked: 2026-12-21 }
+  - { module: persistence, repo: JohnEstropia/CoreStore, stars: 4047, reason: "latest stable tag 9.3.0 is from 2024-10-31", checked: 2026-12-21 }
+  - { module: persistence, repo: ccgus/fmdb, stars: 13813, reason: "latest stable tag 2.7.12 is from 2024-07-02", checked: 2026-12-21 }
+  - { module: persistence, repo: vapor/fluent-kit, stars: 264, reason: "264 stars and 28 known dependents", checked: 2026-12-21 }
+  - { module: persistence, repo: pointfreeco/swift-sharing, stars: 808, reason: "808 stars and 21 known dependents", checked: 2026-12-21 }
+  - { module: persistence, repo: objectbox/objectbox-swift, stars: 617, reason: "617 stars and no known dependents", checked: 2026-12-21 }
+  - { module: notifications, repo: kylebrowning/APNSwift, stars: 863, reason: "863 stars and 2 known dependents", checked: 2026-12-21 }
+  - { module: notifications, repo: vapor/apns, stars: 125, reason: "125 stars and 2 known dependents", checked: 2026-12-21 }
+  - { module: notifications, repo: Kitura/Swift-SMTP, stars: 289, reason: "latest stable tag 6.0.0 is from 2021-12-31; 289 stars and no known dependents", checked: 2026-12-21 }
+  - { module: notifications, repo: OneSignal/OneSignal-iOS-SDK, stars: 538, reason: "538 stars and no known dependents", checked: 2026-12-21 }
+  - { module: notifications, repo: SwiftKickMobile/SwiftMessages, stars: 7548, reason: "latest stable tag 10.0.2 is from 2025-09-04", checked: 2026-12-21 }
+  - { module: notifications, repo: omaralbeik/Drops, stars: 1043, reason: "latest stable tag 1.7.0 is from 2023-09-23", checked: 2026-12-21 }
+  - { module: notifications, repo: huri000/SwiftEntryKit, stars: 6743, reason: "latest stable tag 2.0.0 is from 2021-10-17", checked: 2026-12-21 }
+  - { module: notifications, repo: urbanairship/ios-library, stars: 481, reason: "481 stars and no known dependents", checked: 2026-12-21 }
+  - { module: notifications, repo: elai950/AlertToast, stars: 2444, reason: "latest stable tag 1.3.9 is from 2023-02-12", checked: 2026-12-21 }
+  - { module: queue, repo: vapor/queues, stars: 177, reason: "177 stars and 4 known dependents", checked: 2026-12-21 }
+  - { module: queue, repo: swift-server-community/mqtt-nio, stars: 250, reason: "250 stars and no known dependents", checked: 2026-12-21 }
+  - { module: queue, repo: swift-server/swift-kafka-client, stars: 140, reason: "140 stars and no known dependents", checked: 2026-12-21 }
+  - { module: queue, repo: luoxiu/Schedule, stars: 1817, reason: "latest stable tag 2.1.1 is from 2020-10-06", checked: 2026-12-21 }
+  - { module: queue, repo: apple/swift-temporal-sdk, stars: 324, reason: "324 stars and no known dependents", checked: 2026-12-21 }
+  - { module: queue, repo: lucas34/SwiftQueue, stars: 421, reason: "latest stable tag 6.0.2 is from 2022-11-27; 421 stars and no known dependents", checked: 2026-12-21 }
+  - { module: queue, repo: groue/Semaphore, stars: 630, reason: "latest stable tag 0.1.0 is from 2024-07-28; 630 stars and 13 known dependents", checked: 2026-12-21 }
+  - { module: queue, repo: sideeffect-io/AsyncExtensions, stars: 422, reason: "422 stars and no known dependents", checked: 2026-12-21 }
+  - { module: queue, repo: dimasusername/Queue, stars: 439, reason: "latest stable tag 0.2.2 is from 2025-09-23; 439 stars and no known dependents", checked: 2026-12-21 }
+  - { module: config, repo: apple/swift-configuration, stars: 830, reason: "830 stars and 75 known dependents", checked: 2026-12-21 }
+  - { module: config, repo: kishikawakatsumi/KeychainAccess, stars: 8268, reason: "latest stable tag v4.2.2 is from 2021-03-01", checked: 2026-12-21 }
+  - { module: config, repo: evgenyneu/keychain-swift, stars: 3010, reason: "latest stable tag 24.0.0 is from 2024-04-26", checked: 2026-12-21 }
+  - { module: config, repo: dduan/TOMLDecoder, stars: 108, reason: "108 stars and 2 known dependents", checked: 2026-12-21 }
+  - { module: config, repo: nmdias/DefaultsKit, stars: 1441, reason: "latest stable tag 0.3.2 is from 2024-11-17", checked: 2026-12-21 }
+  - { module: config, repo: sunshinejr/SwiftyUserDefaults, stars: 4875, reason: "latest stable tag 5.3.0 is from 2021-02-24", checked: 2026-12-21 }
+  - { module: config, repo: jrendel/SwiftKeychainWrapper, stars: 1585, reason: "archived; latest stable tag 4.0.1 is from 2020-09-28", checked: 2026-12-21 }
+  - { module: config, repo: orchetect/SettingsAccess, stars: 157, reason: "latest stable tag 2.1.0 is from 2024-11-25; 157 stars and no known dependents", checked: 2026-12-21 }
+  - { module: config, repo: sindresorhus/Settings, stars: 1560, reason: "latest stable tag 3.1.2 is from 2025-11-11", checked: 2026-12-21 }
+  - { module: logging, repo: SwiftyBeaver/SwiftyBeaver, stars: 6039, reason: "latest stable tag 2.1.1 is from 2024-05-20", checked: 2026-12-21 }
+  - { module: logging, repo: open-telemetry/opentelemetry-swift, stars: 377, reason: "377 stars and 11 known dependents", checked: 2026-12-21 }
+  - { module: logging, repo: DataDog/dd-sdk-ios, stars: 291, reason: "291 stars and 3 known dependents", checked: 2026-12-21 }
+  - { module: logging, repo: sushichop/Puppy, stars: 217, reason: "217 stars and 2 known dependents", checked: 2026-12-21 }
+  - { module: logging, repo: PostHog/posthog-ios, stars: 122, reason: "122 stars and 1 known dependents", checked: 2026-12-21 }
+  - { module: logging, repo: TelemetryDeck/SwiftSDK, stars: 232, reason: "232 stars and 3 known dependents", checked: 2026-12-21 }
+  - { module: logging, repo: microsoft/plcrashreporter, stars: 3074, reason: "latest stable tag 1.12.2 is from 2025-11-12", checked: 2026-12-21 }
+  - { module: logging, repo: swift-otel/swift-otel, stars: 216, reason: "216 stars and 1 known dependents", checked: 2026-12-21 }
+  - { module: logging, repo: swift-server/swift-prometheus, stars: 179, reason: "179 stars and 1 known dependents", checked: 2026-12-21 }
+  - { module: logging, repo: DaveWoodCom/XCGLogger, stars: 3978, reason: "latest stable tag 7.1.5 is from 2024-05-05", checked: 2026-12-21 }
+  - { module: logging, repo: bugsnag/bugsnag-cocoa, stars: 263, reason: "263 stars and 1 known dependents", checked: 2026-12-21 }
+  - { module: logging, repo: mixpanel/mixpanel-swift, stars: 476, reason: "476 stars and 1 known dependents", checked: 2026-12-21 }
+  - { module: payments, repo: bizz84/SwiftyStoreKit, stars: 6669, reason: "latest stable tag 0.16.4 is from 2021-12-06", checked: 2026-12-21 }
+  - { module: payments, repo: adaptyteam/AdaptySDK-iOS, stars: 502, reason: "502 stars and no known dependents", checked: 2026-12-21 }
+  - { module: payments, repo: qonversion/qonversion-ios-sdk, stars: 278, reason: "278 stars and no known dependents", checked: 2026-12-21 }
+  - { module: payments, repo: superwall/Superwall-iOS, stars: 185, reason: "185 stars and no known dependents", checked: 2026-12-21 }
+  - { module: payments, repo: braintree/braintree_ios, stars: 588, reason: "588 stars and 1 known dependents", checked: 2026-12-21 }
+  - { module: payments, repo: Adyen/adyen-ios, stars: 174, reason: "174 stars and no known dependents", checked: 2026-12-21 }
+  - { module: payments, repo: apple/app-store-server-library-swift, stars: 306, reason: "306 stars and 1 known dependents", checked: 2026-12-21 }
+  - { module: payments, repo: Flight-School/Money, stars: 906, reason: "archived; latest stable tag 1.4.0 is from 2022-10-10; 906 stars and 1 known dependents", checked: 2026-12-21 }
+  - { module: payments, repo: russell-archer/StoreHelper, stars: 465, reason: "latest stable tag 2.7.1 is from 2025-11-04; 465 stars and no known dependents", checked: 2026-12-21 }
+  - { module: payments, repo: tikhop/TPInAppReceipt, stars: 717, reason: "717 stars and no known dependents", checked: 2026-12-21 }
+  - { module: payments, repo: vapor-community/stripe-kit, stars: 150, reason: "150 stars and no known dependents", checked: 2026-12-21 }
+  - { module: payments, repo: apphud/ApphudSDK, stars: 238, reason: "238 stars and no known dependents", checked: 2026-12-21 }
+  - { module: search, repo: algolia/algoliasearch-client-swift, stars: 210, reason: "210 stars and no known dependents", checked: 2026-12-21 }
+  - { module: search, repo: algolia/instantsearch-ios, stars: 615, reason: "615 stars and no known dependents", checked: 2026-12-21 }
+  - { module: search, repo: krisk/fuse-swift, stars: 951, reason: "latest stable tag 1.4.0 is from 2020-05-30; 951 stars and no known dependents", checked: 2026-12-21 }
+  - { module: search, repo: ukushu/Ifrit, stars: 100, reason: "100 stars and no known dependents", checked: 2026-12-21 }
+  - { module: search, repo: ordo-one/FuzzyMatch, stars: 167, reason: "created 2026-02-05, less than 12 months ago; 167 stars and no known dependents", checked: 2026-12-21 }
+  - { module: ui, repo: SDWebImage/SDWebImageSwiftUI, stars: 2564, reason: "latest stable tag 3.1.4 is from 2025-11-03", checked: 2026-12-21 }
+  - { module: ui, repo: ChartsOrg/Charts, stars: 27956, reason: "latest stable tag 5.1.0 is from 2024-02-16", checked: 2026-12-21 }
+  - { module: ui, repo: gonzalezreal/textual, stars: 939, reason: "created 2025-12-27, less than 12 months ago; 939 stars and no known dependents", checked: 2026-12-21 }
+  - { module: ui, repo: Juanpe/SkeletonView, stars: 12902, reason: "latest stable tag 1.31.0 is from 2024-04-18", checked: 2026-12-21 }
+  - { module: ui, repo: MessageKit/MessageKit, stars: 6273, reason: "latest stable tag 5.0.0 is from 2024-12-06", checked: 2026-12-21 }
+  - { module: ui, repo: ra1028/DifferenceKit, stars: 3668, reason: "latest stable tag 1.3.0 is from 2022-06-24", checked: 2026-12-21 }
+  - { module: ui, repo: CodeEditApp/CodeEditSourceEditor, stars: 729, reason: "latest stable tag 0.15.2 is from 2025-09-16; 729 stars and no known dependents", checked: 2026-12-21 }
+  - { module: cli, repo: jakeheis/SwiftCLI, stars: 883, reason: "latest stable tag 6.0.3 is from 2021-09-17; 883 stars and 44 known dependents", checked: 2026-12-21 }
+  - { module: cli, repo: tuist/Noora, stars: 398, reason: "398 stars and 17 known dependents", checked: 2026-12-21 }
+  - { module: cli, repo: rensbreur/SwiftTUI, stars: 1530, reason: "latest stable tag 0.1.0 is from 2022-08-13; only one tag", checked: 2026-12-21 }
+  - { module: cli, repo: mxcl/Chalk, stars: 223, reason: "latest stable tag 0.5.0 is from 2022-02-28; 223 stars and 5 known dependents", checked: 2026-12-21 }
+  - { module: cli, repo: migueldeicaza/TermKit, stars: 583, reason: "no tags or releases; 583 stars and 3 known dependents", checked: 2026-12-21 }
+  - { module: cli, repo: swiftlang/swift-subprocess, stars: 747, reason: "747 stars and 35 known dependents", checked: 2026-12-21 }
+  - { module: cli, repo: andybest/linenoise-swift, stars: 155, reason: "latest stable tag 0.0.3 is from 2017-12-08; 155 stars and no known dependents", checked: 2026-12-21 }
+  - { module: cli, repo: JohnSundell/ShellOut, stars: 888, reason: "latest stable tag 2.3.0 is from 2020-01-07; 888 stars and 86 known dependents", checked: 2026-12-21 }
+  - { module: cli, repo: kylef/Commander, stars: 1531, reason: "latest stable tag 0.9.2 is from 2021-06-08", checked: 2026-12-21 }
+  - { module: cli, repo: nsomar/Guaka, stars: 1144, reason: "latest stable tag 0.4.1 is from 2019-05-17", checked: 2026-12-21 }
+  - { module: cli, repo: swiftlang/swift-tools-support-core, stars: 443, reason: "443 stars and 5 known dependents", checked: 2026-12-21 }
+  - { module: cli, repo: cfilipov/TextTable, stars: 108, reason: "latest stable tag v0.0.0 is from 2016-08-09; 108 stars and 2 known dependents", checked: 2026-12-21 }
+  - { module: content, repo: JohnSundell/Ink, stars: 2540, reason: "latest stable tag 0.6.0 is from 2023-04-07", checked: 2026-12-21 }
+  - { module: content, repo: gonzalezreal/swift-markdown-ui, stars: 3944, reason: "latest stable tag 2.4.1 is from 2024-10-13", checked: 2026-12-21 }
+  - { module: content, repo: stencilproject/Stencil, stars: 2408, reason: "latest stable tag 0.15.1 is from 2022-07-31", checked: 2026-12-21 }
+  - { module: content, repo: vapor/leaf, stars: 479, reason: "479 stars and 19 known dependents", checked: 2026-12-21 }
+  - { module: content, repo: CoreOffice/CoreXLSX, stars: 906, reason: "latest stable tag 0.14.2 is from 2023-03-13; 906 stars and no known dependents", checked: 2026-12-21 }
+  - { module: content, repo: CoreOffice/XMLCoder, stars: 878, reason: "878 stars and 16 known dependents", checked: 2026-12-21 }
+  - { module: content, repo: JohnSundell/Splash, stars: 1878, reason: "latest stable tag 0.16.0 is from 2021-06-14", checked: 2026-12-21 }
+  - { module: content, repo: SwiftyJSON/SwiftyJSON, stars: 22912, reason: "latest stable tag 5.0.2 is from 2024-03-27", checked: 2026-12-21 }
+  - { module: content, repo: JohnSundell/Publish, stars: 4966, reason: "latest stable tag 0.9.0 is from 2022-04-24", checked: 2026-12-21 }
+  - { module: content, repo: raspu/Highlightr, stars: 1870, reason: "latest stable tag 2.3.0 is from 2025-06-18", checked: 2026-12-21 }
+  - { module: content, repo: pointfreeco/swift-html, stars: 830, reason: "latest stable tag 0.5.0 is from 2024-10-21; 830 stars and 1 known dependents", checked: 2026-12-21 }
+  - { module: content, repo: elementary-swift/elementary, stars: 517, reason: "517 stars and no known dependents", checked: 2026-12-21 }
+  - { module: content, repo: loopwerk/Saga, stars: 137, reason: "137 stars and 5 known dependents", checked: 2026-12-21 }
+  - { module: content, repo: cezheng/Fuzi, stars: 1102, reason: "latest stable tag 3.1.3 is from 2020-12-13", checked: 2026-12-21 }
+  - { module: content, repo: yahoojapan/SwiftyXMLParser, stars: 595, reason: "latest stable tag 5.6.0 is from 2021-11-23; 595 stars and 5 known dependents", checked: 2026-12-21 }
+  - { module: content, repo: drmohundro/SWXMLHash, stars: 1467, reason: "latest stable tag 8.1.1 is from 2025-07-01", checked: 2026-12-21 }
+  - { module: content, repo: swiftcsv/SwiftCSV, stars: 1090, reason: "latest stable tag 0.10.0 is from 2024-05-11", checked: 2026-12-21 }
+  - { module: content, repo: dehesa/CodableCSV, stars: 484, reason: "latest stable tag 0.6.7 is from 2021-08-27; 484 stars and 1 known dependents", checked: 2026-12-21 }
+  - { module: content, repo: johnxnguyen/Down, stars: 2535, reason: "latest stable tag v0.11.0 is from 2021-05-04", checked: 2026-12-21 }
+  - { module: crypto, repo: jedisct1/swift-sodium, stars: 560, reason: "560 stars and 3 known dependents", checked: 2026-12-21 }
+  - { module: crypto, repo: RNCryptor/RNCryptor, stars: 3347, reason: "latest stable tag 5.2.0 is from 2025-03-22", checked: 2026-12-21 }
+  - { module: crypto, repo: soyersoyer/SwCrypt, stars: 730, reason: "latest stable tag 5.1.4 is from 2020-04-22; 730 stars and no known dependents", checked: 2026-12-21 }
+  - { module: crypto, repo: attaswift/BigInt, stars: 819, reason: "819 stars and 67 known dependents", checked: 2026-12-21 }
+  - { module: crypto, repo: 21-DOT-DEV/swift-secp256k1, stars: 164, reason: "164 stars and 14 known dependents", checked: 2026-12-21 }
+  - { module: crypto, repo: TakeScoop/SwiftyRSA, stars: 1304, reason: "latest stable tag 1.8.0 is from 2023-03-10", checked: 2026-12-21 }
+  - { module: crypto, repo: apple/swift-homomorphic-encryption, stars: 669, reason: "669 stars and 2 known dependents", checked: 2026-12-21 }
+  - { module: crypto, repo: Kitura/BlueCryptor, stars: 191, reason: "latest stable tag 2.0.2 is from 2022-08-05; 191 stars and 2 known dependents", checked: 2026-12-21 }
+  - { module: testing, repo: Quick/Quick, stars: 9822, reason: "latest stable tag v7.6.2 is from 2024-07-23", checked: 2026-12-21 }
+  - { module: testing, repo: Quick/Nimble, stars: 4834, reason: "latest stable tag v14.0.0 is from 2025-11-28", checked: 2026-12-21 }
+  - { module: testing, repo: WeTransfer/Mocker, stars: 1191, reason: "latest stable tag 3.0.2 is from 2024-01-15", checked: 2026-12-21 }
+  - { module: testing, repo: AliSoftware/OHHTTPStubs, stars: 5059, reason: "latest stable tag 9.1.0 is from 2020-12-02", checked: 2026-12-21 }
+  - { module: testing, repo: uber/mockolo, stars: 886, reason: "886 stars and no known dependents", checked: 2026-12-21 }
+  - { module: testing, repo: typealiased/mockingbird, stars: 684, reason: "latest stable tag 0.20.0 is from 2022-01-29; 684 stars and no known dependents", checked: 2026-12-21 }
+  - { module: testing, repo: typelift/SwiftCheck, stars: 1427, reason: "latest stable tag 0.12.0 is from 2019-03-28", checked: 2026-12-21 }
+  - { module: testing, repo: MakeAWishFoundation/SwiftyMocky, stars: 1093, reason: "latest stable tag 4.2.0 is from 2022-08-08", checked: 2026-12-21 }
+  - { module: testing, repo: vadymmarkov/Fakery, stars: 1815, reason: "latest stable tag 5.1.0 is from 2021-02-23", checked: 2026-12-21 }
+  - { module: testing, repo: Kolos65/Mockable, stars: 433, reason: "433 stars and 18 known dependents", checked: 2026-12-21 }
+  - { module: testing, repo: cashapp/AccessibilitySnapshot, stars: 748, reason: "748 stars and no known dependents", checked: 2026-12-21 }
+  - { module: testing, repo: ordo-one/benchmark, stars: 491, reason: "491 stars and 3 known dependents", checked: 2026-12-21 }
+  - { module: updates, repo: mxcl/AppUpdater, stars: 292, reason: "292 stars and no known dependents", checked: 2026-12-21 }
+  - { module: updates, repo: s1ntoneli/AppUpdater, stars: 259, reason: "latest stable tag 0.2.0 is from 2025-10-10; 259 stars and no known dependents", checked: 2026-12-21 }
+  - { module: updates, repo: mxcl/Version, stars: 337, reason: "337 stars and 51 known dependents", checked: 2026-12-21 }

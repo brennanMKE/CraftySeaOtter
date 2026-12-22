@@ -1,0 +1,25 @@
+# A small module catalogue for tests, in the format of spec section 3.3.
+schema: 1
+modules:
+  - module: auth
+    job: Find out who is asking and what they may do.
+    not_responsible_for:
+      - Keeping the person's data (persistence)
+    interface:
+      - Return the signed-in person for a request
+    keywords: [passkeys, oidc, sessions]
+    builtins:
+      apple: ["platform:apple/cryptokit"]
+      go: []
+    reviewed: true
+  - module: persistence
+    job: Save structured data and read it back.
+    interface: Read and write records by id
+    keywords: []
+  - module: networking
+    job: Send and receive data.
+    keywords: [http-client]
+  - module: config
+    job: Give the program its settings.
+  - module: logging
+    job: Record what the program does.

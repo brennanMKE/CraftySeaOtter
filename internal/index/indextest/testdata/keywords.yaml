@@ -1,0 +1,16 @@
+# A small vocabulary for tests, in the format of spec section 3.1.
+schema: 1
+owner: test   # an unknown field, which readers ignore
+keywords:
+  - { keyword: auth, meaning: "Finding out who is making a request", synonyms: [login, sign-in] }
+  - { keyword: passkeys, parent: auth, meaning: "Sign-in with a device-held key", synonyms: [webauthn], added: 2026-12-21 }
+  - { keyword: oidc, parent: auth, meaning: "Sign-in through an OpenID Connect provider", synonyms: [sso] }
+  - { keyword: sessions, parent: auth, meaning: "Remembering a signed-in person" }
+  - { keyword: networking, meaning: "Sending and receiving data", synonyms: [network] }
+  - { keyword: http-client, parent: networking, meaning: "Making HTTP requests" }
+  - { keyword: crypto, meaning: "Encryption, hashing and signing" }
+  - { keyword: hashing, parent: crypto, meaning: "Digests" }
+  - { keyword: signing, parent: crypto, meaning: "Signatures" }
+  - { keyword: persistence, meaning: "Saving structured data", synonyms: [database] }
+  - { keyword: storage, meaning: "Keeping files", synonyms: [blobs] }
+  - { keyword: logging, meaning: "Recording what a program does" }

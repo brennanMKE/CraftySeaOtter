@@ -1,0 +1,339 @@
+package main
+
+import (
+	"cmp"
+	"encoding/json"
+	"net/url"
+	"strings"
+
+	"github.com/brennanMKE/CraftySeaOtter/card"
+	"github.com/brennanMKE/CraftySeaOtter/internal/index"
+)
+
+const showHelp = `Prints the card as Markdown, then its signals, links and install command.
+
+The install command is checked again before it is printed: it must have the form
+of its ecosystem and name the package's own module, the card must be active or
+deprecated, and an incubating package must pin its release. A command that fails
+is withheld, with the reason. This command is offline, so it does not compare
+the release with the repo.
+`
+
+// withheld is an install command that is not shown.
+type withheld struct {
+	Ecosystem string `json:"ecosystem"`
+	Reason    string `json:"reason"`
+}
+
+type links struct {
+	Repo    string `json:"repo,omitempty"`
+	Readme  string `json:"readme,omitempty"`
+	Agents  string `json:"agents,omitempty"`
+	Release string `json:"release,omitempty"`
+	Docs    string `json:"docs,omitempty"`
+}
+
+// showResult is the output of show --json. The card has no install field:
+// commands appear only in Install, after the check.
+type showResult struct {
+	PackageID       string          `json:"package_id"`
+	CardHash        string          `json:"card_hash"`
+	Source          string          `json:"source"`
+	Status          string          `json:"status"`
+	Activity        string          `json:"activity,omitempty"`
+	Guidance        string          `json:"guidance"`
+	Flags           []string        `json:"flags"`
+	ReplacedBy      string          `json:"replaced_by_fork,omitempty"`
+	Card            json.RawMessage `json:"card"`
+	Signals         *index.Signals  `json:"signals,omitempty"`
+	Links           links           `json:"links"`
+	Install         []card.Install  `json:"install"`
+	InstallWithheld []withheld      `json:"install_withheld"`
+}
+
+// lookup finds the package named by the only argument and reads its card.
+func (a *app) lookup(command string, args []string) (*index.Row, *card.Card, error) {
+	words, err := a.parse(a.flags(), args)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(words) != 1 {
+		return nil, nil, usageError("usage: %s %s <package_id>", a.name, command)
+	}
+	id := strings.ToLower(words[0])
+	if _, err := card.ParseID(id); err != nil {
+		return nil, nil, usageError("%q: %s", words[0], err)
+	}
+	db, err := a.openIndex()
+	if err != nil {
+		return nil, nil, err
+	}
+	defer db.Close()
+	r, err := db.Get(id)
+	if err != nil {
+		return nil, nil, err
+	}
+	if r == nil {
+		similar, err := db.SimilarIDs(id)
+		if err != nil {
+			return nil, nil, err
+		}
+		return nil, nil, notFound(similar, "%s has no card in the index", id)
+	}
+	c, err := db.Card(r)
+	if err != nil {
+		return nil, nil, &cliError{exit: exitFailure, code: "bad_card", message: sprintf("%s: card %s refused: %s", id, r.CardHash, err)}
+	}
+	return r, c, nil
+}
+
+func (a *app) show(args []string) error {
+	r, c, err := a.lookup("show", args)
+	if err != nil {
+		return err
+	}
+	install, held := checkInstall(r, c)
+	rest := *c
+	rest.Install = nil
+	if a.json {
+		body, err := rest.Canonical()
+		if err != nil {
+			return err
+		}
+		return a.printJSON(showResult{
+			PackageID: r.PackageID, CardHash: r.CardHash, Source: sourceName(r), Status: r.Status, Activity: r.Activity,
+			Guidance: r.Guidance, Flags: rowFlags(r), ReplacedBy: r.ReplacedBy, Card: body, Signals: r.Signals,
+			Links: cardLinks(c), Install: install, InstallWithheld: held,
+		})
+	}
+
+	md, err := rest.Markdown()
+	if err != nil {
+		return err
+	}
+	// Markdown names the hash of the card it was given. Ours lacks the install
+	// command, so put back the hash the stored card was verified against.
+	hash, err := rest.Hash()
+	if err != nil {
+		return err
+	}
+	a.out.WriteString(a.boldHeadings(strings.Replace(string(md), hash, r.CardHash, 1)))
+
+	a.heading("In this index")
+	a.printf("Status: %s\n", a.word(r.Status))
+	if r.Activity != "" {
+		a.printf("Activity: %s\n", a.word(r.Activity))
+	}
+	a.printf("Source: %s\nguidance: %s\n", sourceName(r), r.Guidance)
+	if r.Guidance == "none" {
+		a.printf("Read the repo's own documentation before integrating.\n")
+	}
+	if r.GuidanceStale {
+		a.printf("%s: the guidance was written for an older release.\n", a.word("guidance_stale"))
+	}
+	if r.Stage == string(card.StageIncubating) {
+		a.printf("%s: not yet proven. Ask the person before depending on it.\n", a.word("incubating"))
+	}
+	if r.ReplacedBy != "" {
+		a.printf("A company fork replaces it in search results: %s\n", r.ReplacedBy)
+	}
+	if s := r.Signals; s != nil {
+		var f fields
+		f.count("dependents_public", s.DependentsPublic)
+		f.count("reported_users", s.ReportedUsers)
+		f.count("stars", s.Stars)
+		f.count("forks", s.Forks)
+		f.count("open_issues", s.OpenIssues)
+		f.count("commits_90d", s.Commits90d)
+		f.count("contributors_12m", s.Contributors12m)
+		f.count("releases_12m", s.Releases12m)
+		f.add("last_release_date", s.LastReleaseDate)
+		f.add("pushed_at", s.PushedAt)
+		f.add("created_at", s.CreatedAt)
+		f.add("observed_at", s.ObservedAt)
+		a.heading("Signals")
+		a.block(f)
+	}
+	l := cardLinks(c)
+	var f fields
+	f.add("repo", l.Repo)
+	f.add("readme", l.Readme)
+	f.add("agents", l.Agents)
+	f.add("release", l.Release)
+	f.add("docs", l.Docs)
+	if len(f) > 0 {
+		a.heading("Links")
+		a.block(f)
+	}
+	if c.BuiltIn() {
+		return nil
+	}
+	a.heading("Install")
+	if len(c.Install) == 0 {
+		a.printf("The card has no install command.\n")
+	}
+	if len(install) > 0 {
+		a.printf("From the card. The release was not compared with the repo.\n\n")
+		var lines []string
+		for _, in := range install {
+			lines = append(lines, in.Command)
+		}
+		a.block(lines)
+	}
+	for _, h := range held {
+		a.printf("%s an install command: %s.\n", a.style(styleYellow, "Withheld"), h.Reason)
+	}
+	return nil
+}
+
+// checkInstall separates the install commands that are safe to print from those
+// that are not (spec section 11). The reasons hold no card text.
+func checkInstall(r *index.Row, c *card.Card) (ok []card.Install, held []withheld) {
+	ok, held = []card.Install{}, []withheld{}
+	for _, in := range c.Install {
+		one := *c
+		one.Install = []card.Install{in}
+		reason := ""
+		switch {
+		case r.Status != string(card.StatusActive) && r.Status != string(card.StatusDeprecated):
+			reason = "the package is " + r.Status
+		default:
+			if ps := one.CheckInstall(nil); len(ps) > 0 {
+				reason = "it " + ps[0].Message
+			} else if c.Stage == card.StageIncubating && !pinned(in, c.Release) {
+				reason = "the package is incubating and the command does not pin the card's release"
+			}
+		}
+		if reason == "" {
+			ok = append(ok, in)
+		} else {
+			held = append(held, withheld{in.Ecosystem, reason})
+		}
+	}
+	return ok, held
+}
+
+// pinned reports whether a command that passed CheckInstall names exactly the
+// card's release.
+func pinned(in card.Install, rel *card.Release) bool {
+	if rel == nil || rel.Tag == "" {
+		return false
+	}
+	switch in.Ecosystem {
+	case "go":
+		_, version, _ := strings.Cut(in.Command, "@")
+		return version == rel.Tag
+	case "swift":
+		_, version, _ := strings.Cut(in.Command, " --exact ")
+		return version == strings.TrimPrefix(rel.Tag, "v")
+	}
+	return false
+}
+
+// githubRepo returns the URL of a repo on GitHub without a trailing slash, or "".
+func githubRepo(repo string) string {
+	u, err := url.Parse(repo)
+	if err != nil || u.Scheme != "https" || !strings.EqualFold(u.Host, "github.com") || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return ""
+	}
+	return strings.TrimSuffix(strings.TrimSuffix(u.String(), "/"), ".git")
+}
+
+// cardLinks builds links to documents at the released commit, so they show what
+// the card describes. Other hosts lay out their URLs differently, so their
+// cards give paths.
+func cardLinks(c *card.Card) links {
+	l := links{Repo: c.Repo, Docs: c.DocsURL}
+	base := ""
+	if c.Release != nil {
+		l.Release = c.Release.NotesURL
+		if repo := githubRepo(c.Repo); repo != "" {
+			base = repo + "/blob/" + url.PathEscape(cmp.Or(c.Release.Commit, c.Release.Tag)) + "/"
+		}
+	}
+	if c.Docs != nil {
+		file := func(p string) string {
+			if p == "" || base == "" {
+				return p
+			}
+			return base + (&url.URL{Path: p}).EscapedPath()
+		}
+		l.Readme, l.Agents = file(c.Docs.Readme), file(c.Docs.Agents)
+	}
+	return l
+}
+
+// boldHeadings styles the headings of rendered Markdown, and nothing in a fence.
+func (a *app) boldHeadings(md string) string {
+	if !a.color {
+		return md
+	}
+	lines := strings.Split(md, "\n")
+	fence := ""
+	for i, l := range lines {
+		switch {
+		case fence != "":
+			if l == fence {
+				fence = ""
+			}
+		case strings.HasPrefix(l, "```"):
+			fence = strings.TrimSuffix(l, "text")
+		case strings.HasPrefix(l, "#"):
+			lines[i] = a.style(styleBold, l)
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+// release is one line of history --json.
+type release struct {
+	PackageID  string `json:"package_id"`
+	Tag        string `json:"tag"`
+	Commit     string `json:"commit"`
+	Date       string `json:"date"`
+	NotesURL   string `json:"notes_url,omitempty"`
+	CompareURL string `json:"compare_url,omitempty"` // changes since the release before it
+}
+
+func (a *app) history(args []string) error {
+	r, c, err := a.lookup("history", args)
+	if err != nil {
+		return err
+	}
+	if c.BuiltIn() {
+		a.note("%s ships with a %s and has no releases of its own", r.PackageID, map[card.Kind]string{card.KindPlatform: "platform", card.KindStdlib: "language"}[c.Kind])
+		return nil
+	}
+	if c.Release == nil {
+		a.note("%s has no releases on its card", r.PackageID)
+		return nil
+	}
+	list := []release{{PackageID: r.PackageID, Tag: c.Release.Tag, Commit: c.Release.Commit, Date: c.Release.Date, NotesURL: c.Release.NotesURL}}
+	for _, p := range c.Release.Previous {
+		list = append(list, release{PackageID: r.PackageID, Tag: p.Tag, Commit: p.Commit, Date: p.Date})
+	}
+	if repo := githubRepo(c.Repo); repo != "" {
+		for i := range len(list) - 1 {
+			list[i].CompareURL = repo + "/compare/" + url.PathEscape(list[i+1].Commit) + "..." + url.PathEscape(list[i].Commit)
+		}
+	}
+	if a.json {
+		for _, rel := range list {
+			if err := a.printJSON(rel); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	a.printf("%s: the %d newest %s on the card. A card keeps at most %d.\n\n", a.style(styleCyan, r.PackageID), len(list), plural(len(list), "release", "releases"), card.MaxPrevious+1)
+	var f fields
+	for _, rel := range list {
+		f.add("release", rel.Tag)
+		f.add("  date", rel.Date)
+		f.add("  commit", rel.Commit)
+		f.add("  notes", rel.NotesURL)
+		f.add("  changes", rel.CompareURL)
+	}
+	a.block(f)
+	return nil
+}

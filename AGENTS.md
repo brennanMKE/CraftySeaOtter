@@ -120,7 +120,7 @@ Milestones follow the spec's phases (section 13), plus M0 for naming and brand d
 
 ## Build and verify
 
-Go 1.26 or later; no dependencies outside the standard library. The verification command is:
+Go 1.26 or later. The `card` package uses only the standard library; every dependency of the CLI is pure Go, so `CGO_ENABLED=0 go build ./cmd/otto` gives a static binary. The verification command is:
 
 ```bash
 go vet ./... && go test -race ./...
@@ -130,6 +130,12 @@ After a change to decoding, the canonical form or rendering, also run the fuzz t
 
 ```bash
 go test ./card -run '^$' -fuzz FuzzRoundTrip -fuzztime 30s
+```
+
+After a change to the index or to `otto find`, measure lookups with 10,000 cards (target: under 100 ms, process start included):
+
+```bash
+go test ./cmd/otto -run '^$' -bench FindProcess
 ```
 
 The files `card/testdata/*.sha256` and `*.md` are golden. `go test ./card -run TestGolden -update` rewrites them. A changed hash means every published card gets a new version, so change one only on purpose.

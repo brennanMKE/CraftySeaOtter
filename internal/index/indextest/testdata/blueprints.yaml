@@ -1,0 +1,19 @@
+# Blueprints for tests, in the format of spec section 3.5.
+schema: 1
+stages: [foundation, frame, systems, enclosure, fixtures]
+blueprints:
+  - id: web-app
+    title: Web application with user accounts
+    use_when: ["People sign in and work with their own data in a browser"]
+    avoid_when: ["The pages are the same for everyone: use static-site"]
+    modules:
+      - { module: config,      stage: foundation }
+      - { module: persistence, stage: systems, depends_on: [config] }
+      - { module: auth,        stage: systems, depends_on: [persistence, networking] }
+      - { module: networking,  stage: systems, depends_on: [config] }
+      - { module: payments,    stage: systems, optional: true, depends_on: [persistence] }
+  - id: cli
+    title: Command-line tool
+    use_when: ["It is run from a terminal"]
+    modules:
+      - { module: config, stage: foundation, note: ignored }

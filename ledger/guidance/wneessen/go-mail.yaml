@@ -1,0 +1,11 @@
+written_for_release: v0.8.2
+check: checks/packages/go/go-mail
+guidance:
+  use_when:
+    - "Sending mail over SMTP with attachments, HTML or authentication"
+  pitfalls:
+    - "WithUsername and WithPassword do nothing alone: the message goes out without signing in and without an error if the server allows it. Add WithSMTPAuth(mail.SMTPAuthAutoDiscover)"
+    - "The port is 25 unless set, also with WithSSL and WithTLSPolicy. Use WithTLSPortPolicy(mail.TLSMandatory) for 587 or WithSSLPort(false) for 465"
+    - "The default refuses servers without STARTTLS. Don't answer that with TLSOpportunistic, which then sends in clear text"
+    - "One refused recipient stops the message for all of them. Send one message per person"
+    - "SetBodyString and SetBodyTextTemplate don't escape HTML. Put values from users in mail with SetBodyHTMLTemplate and html/template"

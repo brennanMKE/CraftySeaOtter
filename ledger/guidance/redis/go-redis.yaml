@@ -1,0 +1,9 @@
+written_for_release: v9.24.1
+check: checks/packages/go/go-redis
+guidance:
+  pitfalls:
+    - "A context deadline does not stop a command that waits for the server: ReadTimeout does (5 seconds, and up to 3 retries). Set ContextTimeoutEnabled: true in Options"
+    - "Exec and Pipelined return redis.Nil when any Get in the pipeline finds no key, although the other commands ran. Treat redis.Nil as success there and check each command's Err"
+    - "HGetAll on a missing key returns an empty map and no error, and Scan then leaves the struct empty. Check len(result) == 0; redis.Nil never comes"
+    - "Releasing a SetNX lock with Del removes somebody else's lock once yours has run out. Store a random value and delete with a script that compares it first"
+    - "An expiry of 60 means 60 nanoseconds and is raised to 1 ms, so the key is gone at once. Write 60*time.Second"

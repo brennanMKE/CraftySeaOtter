@@ -1,0 +1,12 @@
+written_for_release: v5.5.0
+check: checks/packages/go/chi
+guidance:
+  use_when:
+    - "Many routes with middleware per group on net/http handlers"
+  avoid_when:
+    - "A few routes: http.ServeMux matches methods and wildcards, as in GET /files/{name}, and always decodes them"
+  pitfalls:
+    - "middleware.RealIP is deprecated: it takes the address from headers that any client can send, and overwrites RemoteAddr. Use ClientIPFromXFF with your proxy's prefixes, and read middleware.GetClientIP(r.Context())"
+    - "URLParam returns a%20b decoded, but a path that also has an encoded slash stays encoded as a whole (a%20b%2Fc). Call url.PathUnescape only when r.URL.RawPath is not empty, or put such values in the query"
+    - "middleware.Timeout only ends the request's context. A handler that ignores it goes on and still answers 200. Pass r.Context() to every slow call"
+    - "Mount and Route leave the prefix in r.URL.Path. Wrap http.FileServer with http.StripPrefix"

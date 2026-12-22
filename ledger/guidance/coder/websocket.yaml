@@ -1,0 +1,13 @@
+written_for_release: v1.8.17
+check: checks/packages/go/websocket
+guidance:
+  use_when:
+    - "WebSocket servers and clients on net/http"
+  avoid_when:
+    - "Only the server sends: server-sent events over net/http are simpler"
+  pitfalls:
+    - "Accept refuses browsers from other hosts. Don't answer that with InsecureSkipVerify, which lets any site connect with the visitor's cookies. List OriginPatterns"
+    - "An origin pattern matches the host with its port: localhost does not match localhost:5173, but localhost:* does. *example.com also matches evilexample.com; write *.example.com"
+    - "When the context given to Read ends, the connection is closed, so a short timeout for polling breaks it. Read in one goroutine with a long-lived context and pass messages on by channel"
+    - "A message over 32768 bytes closes the connection. Set a larger limit with SetReadLimit, not -1 for clients you don't trust"
+    - "Ping waits forever, and a closed peer goes unnoticed, unless something reads. In a handler that only writes, call ctx = c.CloseRead(ctx) and stop when ctx ends"

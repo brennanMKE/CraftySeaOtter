@@ -1,0 +1,16 @@
+written_for_release: v2.2.1
+check: checks/packages/go/goldmark
+guidance:
+  use_when:
+    - "Rendering Markdown to HTML, also from users: the default drops raw HTML and javascript: links"
+  integration:
+    minimal_example: |
+      p := parser.New(parser.WithExtensions(extension.NewGFMParser()))
+      r := html.New(html.WithExtensions(extension.NewGFMHTMLRenderer()))
+      err := r.Render(&buf, src, p.Parse(src)) // packages below github.com/yuin/goldmark/v2: parser, renderer/html, extension
+  pitfalls:
+    - "v2 has no goldmark.New or goldmark.Convert. Make a parser and a renderer, as in the example. Extensions made for v1 don't fit"
+    - "Each extension has two halves. With only the parser half, a table renders as its bare text run together, without an error; with only the renderer half, it stays Markdown. Add both"
+    - "html.WithUnsafe also lets scripts, event handlers and javascript: links through. For text from users leave it off, or sanitize the resulting HTML"
+    - "parser.WithAttribute lets the author set style, class and id on headings, enough to cover the page. Leave it off for text from users"
+    - "Images from any host stay in the safe default, so a reader's browser contacts them. Restrict them with a Content-Security-Policy where that matters"

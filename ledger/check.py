@@ -18,6 +18,7 @@ STAGES = ["foundation", "frame", "systems", "enclosure", "fixtures"]
 BUILTIN_KINDS = {"apple": "platform", "microsoft": "platform", "linux": "platform",
                  "go": "stdlib", "swift": "stdlib"}
 ECOSYSTEMS = {"go", "swift"}
+PLATFORMS = {"ios", "ipados", "linux", "macos", "tvos", "visionos", "watchos", "windows"}
 MIN_STARS = 1000
 MIN_DEPENDENTS = 100
 MAX_PER_MODULE = 10
@@ -243,7 +244,7 @@ def check_seeds(path, modules, parents):
                     "latest_tag", "latest_tag_date", "archived", "fork", "source", "checked"]
         if eco == "go":
             required.append("package")
-        if not fields(where, seed, required, ["dependents"]):
+        if not fields(where, seed, required, ["dependents", "platform"]):
             continue
         seen.append(seed["repo"].lower())
         counts[seed["module"]] += 1
@@ -257,6 +258,10 @@ def check_seeds(path, modules, parents):
                 error(where, f"unknown keyword {k}")
         if not any(seed["module"] in (k, parents.get(k)) for k in seed["keywords"]):
             error(where, f"no keyword belongs to its module {seed['module']}")
+        unique(where, seed.get("platform") or [])
+        for p in seed.get("platform") or []:
+            if p not in PLATFORMS:
+                error(where, f"unknown platform {p}")
         if seed["archived"] is not False:
             error(where, "is archived")
         if seed["fork"] is not False:

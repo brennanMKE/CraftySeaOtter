@@ -1,0 +1,6 @@
+id: go-macos
+title: Go on macOS
+query: "lang:go AND platform:macos"
+include_status: [active, deprecated]
+base_schedule: { week_of_month: 1, weekday: thu }
+visibility: public

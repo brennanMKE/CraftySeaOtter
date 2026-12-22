@@ -1,0 +1,6 @@
+id: swift-macos
+title: Swift on macOS
+query: "lang:swift AND platform:macos"
+include_status: [active, deprecated]
+base_schedule: { week_of_month: 2, weekday: tue }
+visibility: public

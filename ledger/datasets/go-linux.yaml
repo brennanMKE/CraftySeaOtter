@@ -1,0 +1,6 @@
+id: go-linux
+title: Go on Linux
+query: "lang:go AND platform:linux"
+include_status: [active, deprecated]
+base_schedule: { week_of_month: 1, weekday: tue }
+visibility: public

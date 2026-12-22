@@ -1,5 +1,6 @@
 // Command otto-registry is the registry operator's tool. It builds package cards
-// from GitHub and writes them to a ledger on disk. It never pushes.
+// from GitHub, writes them to a ledger on disk, and builds signed datasets into a
+// local directory. It never pushes or uploads anything.
 package main
 
 import (
@@ -12,6 +13,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"time"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
 	"github.com/brennanMKE/CraftySeaOtter/ingest"
@@ -38,26 +40,74 @@ const usage = `Usage:
       --source <text>         What made the change (default "operator").
       --renamed-from <id>     Remove the card under the package's old id.
       --no-commit             Write the files only.
+
+  otto-registry seed --ledger <dir> [flags]
+      Build a card for every seed in <dir>/seeds/go.yaml and swift.yaml, write
+      them to <dir>/cards without a commit, and print a report. Seeds that have a
+      card are skipped. Answers from GitHub are kept for a day, so a run that
+      stopped, for example at the rate limit, goes on where it was.
+
+      --out <dir>      Write the cards below this directory instead.
+      --cache <dir>    Where to keep answers; not inside a git working tree.
+      --only <repo>    Only this seed.
+      --rebuild        Replace cards that exist, guidance and edits included.
+
+  otto-registry signals --ledger <dir>
+      Refresh <dir>/signals.jsonl for every package card, and suspend the card of
+      a repo whose owner or node id changed. Needs GITHUB_TOKEN.
+
+  otto-registry key new <file>
+      Write a new signing key, readable only by you, and print its public key.
+
+  otto-registry dataset build --ledger <dir> --out <dir> --key <file> [flags]
+      Build, sign and publish every dataset in <ledger>/datasets to <out>/public.
+      The first build makes a base, later ones a delta if anything changed.
+      Keep <out>/state.json: without it the serial numbers are lost.
+
+      --compact                 Merge the published base and delta into a new base.
+      --only <dataset>          Only this dataset.
+      --old-public-key <key>    Also accept manifests signed by this key, for the
+                                first build after a new key.
 `
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	newForge := func() (ingest.Forge, error) {
-		return ingest.NewGitHub(ingest.Options{Token: os.Getenv("GITHUB_TOKEN")})
-	}
-	os.Exit(run(ctx, os.Args[1:], os.Stdout, os.Stderr, newForge))
+	os.Exit(run(ctx, os.Args[1:], os.Stdout, os.Stderr, environment{
+		github: ingest.Options{Token: os.Getenv("GITHUB_TOKEN"), Interval: 500 * time.Millisecond, Reserve: 1000},
+		now:    time.Now,
+	}))
+}
+
+// environment is what the commands need from outside; tests replace it.
+type environment struct {
+	// github is half a second a request, and leaves 1,000 requests of the hour's
+	// 5,000 to whoever else uses the token.
+	github ingest.Options
+	now    func() time.Time
 }
 
 var errUsage = errors.New("wrong usage; see otto-registry help")
 
-func run(ctx context.Context, args []string, stdout, stderr io.Writer, newForge func() (ingest.Forge, error)) int {
+func run(ctx context.Context, args []string, stdout, stderr io.Writer, env environment) int {
 	var err error
-	switch cmd := strings.Join(args[:min(2, len(args))], " "); cmd {
+	cmd := strings.Join(args[:min(2, len(args))], " ")
+	if len(args) > 0 && (args[0] == "seed" || args[0] == "signals") {
+		cmd = args[0]
+	}
+	switch cmd {
+	case "seed":
+		err = seedCmd(ctx, args[1:], stdout, stderr, env)
+	case "signals":
+		err = signalsCmd(ctx, args[1:], stdout, env)
 	case "card build":
-		err = cardBuild(ctx, args[2:], stdout, stderr, newForge)
+		err = cardBuild(ctx, args[2:], stdout, stderr, env)
 	case "ledger add":
 		err = ledgerAdd(ctx, args[2:], stdout)
+	case "key new":
+		err = keyNew(args[2:], stdout)
+	case "dataset build":
+		err = datasetBuild(ctx, args[2:], stdout, env)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 	default:
@@ -95,7 +145,18 @@ func parse(fs *flag.FlagSet, args []string) (string, error) {
 	return pos[0], nil
 }
 
-func cardBuild(ctx context.Context, args []string, stdout, stderr io.Writer, newForge func() (ingest.Forge, error)) error {
+func parseFlags(fs *flag.FlagSet, args []string) error {
+	fs.SetOutput(io.Discard)
+	if err := fs.Parse(args); err != nil {
+		return fmt.Errorf("%w: %w", errUsage, err)
+	}
+	if fs.NArg() > 0 {
+		return errUsage
+	}
+	return nil
+}
+
+func cardBuild(ctx context.Context, args []string, stdout, stderr io.Writer, env environment) error {
 	fs := flag.NewFlagSet("card build", flag.ContinueOnError)
 	tag := fs.String("tag", "", "")
 	editFile := fs.String("edit", "", "")
@@ -123,7 +184,11 @@ func cardBuild(ctx context.Context, args []string, stdout, stderr io.Writer, new
 			return fmt.Errorf("%s: %w", *editFile, err)
 		}
 	}
-	forge, err := newForge()
+	o := env.github
+	if o.Token == "" {
+		o.Reserve = 0 // the anonymous limit is only 60 an hour
+	}
+	forge, err := ingest.NewGitHub(o)
 	if err != nil {
 		return err
 	}

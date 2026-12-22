@@ -277,3 +277,25 @@ func TestOpenNeedsAWorkTree(t *testing.T) {
 		t.Error("opened a missing directory")
 	}
 }
+
+func TestWrite(t *testing.T) {
+	dir := t.TempDir()
+	c := newCard("acme/widget", "v1.0.0", commit1)
+	for i, want := range []bool{true, false} {
+		if changed, err := Write(dir, c); err != nil || changed != want {
+			t.Errorf("write %d: %v, %v", i, changed, err)
+		}
+	}
+	c.Release.Tag = "v1.1.0"
+	if changed, err := Write(dir, c); err != nil || !changed {
+		t.Errorf("new release: %v, %v", changed, err)
+	}
+	p, err := Path(c.PackageID)
+	data, readErr := os.ReadFile(filepath.Join(dir, p))
+	if canon, _ := c.Canonical(); err != nil || readErr != nil || string(data) != string(canon) {
+		t.Errorf("%s: %v %v", p, err, readErr)
+	}
+	if _, err := Write(dir, newCard("../x", "v1.0.0", commit1)); err == nil {
+		t.Error("accepted a hostile id")
+	}
+}

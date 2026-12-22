@@ -876,7 +876,7 @@ An earlier draft planned steward agents: a model per package proposing guidance 
 
 ## 14. Open questions
 
-1. Name and domain (preprod runs on unpublished hostnames until then; see section 15).
+1. Domain; the name is decided (preprod runs on unpublished hostnames until then; see section 15).
 2. Rate-limit budgets for forge polling as the package count grows (GitHub App installation tokens vs. a single token).
 3. Ranking signals beyond text match (release recency, number of datasets, dependents).
 4. Whether to accept packages from forges other than GitHub in v1, or GitHub only.

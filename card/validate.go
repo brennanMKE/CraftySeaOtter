@@ -375,5 +375,5 @@ func sortedMapKeys[V any](m map[string]V) []string {
 	return keys
 }
 
-// modulePath is a host and at least one path element, as in go.uber.org/zap.
-var modulePath = regexp.MustCompile(`^[a-z0-9-]+(\.[a-z0-9-]+)+(/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)+$`)
+// modulePath is a host and any path below it, as in go.uber.org/zap or gocloud.dev.
+var modulePath = regexp.MustCompile(`^[a-z0-9-]+(\.[a-z0-9-]+)+(/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*$`)

@@ -162,7 +162,7 @@ func TestInstallModule(t *testing.T) {
 	if ps := c.CheckInstall(nil); len(ps) != 1 {
 		t.Fatalf("other module: %v", ps)
 	}
-	for m, ok := range map[string]bool{"go.uber.org/zap": true, "golang.org/x/net": true, "zap": false, "a.b": false, "a.b/../c": false, "a.b/c d": false} {
+	for m, ok := range map[string]bool{"go.uber.org/zap": true, "golang.org/x/net": true, "zap": false, "a.b": true, "a.b/../c": false, "a.b/c d": false} {
 		if modulePath.MatchString(m) != ok {
 			t.Errorf("modulePath(%q) != %v", m, ok)
 		}

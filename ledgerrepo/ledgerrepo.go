@@ -176,6 +176,48 @@ func (r *Repo) Add(ctx context.Context, ch Change) (*Outcome, error) {
 	return out, nil
 }
 
+// Write writes a card's two files below dir without git, over whatever is there,
+// and reports whether they changed. A job that adds many cards uses it and leaves
+// one commit to the operator.
+func Write(dir string, c *card.Card) (bool, error) {
+	if ps := c.Validate(); len(ps) > 0 {
+		return false, fmt.Errorf("ledger: the card is not valid: %s", ps[0])
+	}
+	base, err := cardPath(c.PackageID)
+	if err != nil {
+		return false, err
+	}
+	files := map[string][]byte{}
+	if files[base+".json"], err = c.Canonical(); err != nil {
+		return false, err
+	}
+	if files[base+".md"], err = c.Markdown(); err != nil {
+		return false, err
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return false, err
+	}
+	defer root.Close()
+	before, err := write(root, []string{base + ".json", base + ".md"}, files)
+	if err != nil {
+		return false, err
+	}
+	for p, data := range files {
+		if before[p] == nil || !bytes.Equal(before[p], data) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// Path returns where a public package's canonical card is, relative to the
+// ledger, with slashes.
+func Path(id string) (string, error) {
+	base, err := cardPath(id)
+	return base + ".json", err
+}
+
 // cardPath returns the ledger path of a public package's card, without its
 // extension. ParseID allows no separator, "..", or leading slash in a segment.
 func cardPath(id string) (string, error) {

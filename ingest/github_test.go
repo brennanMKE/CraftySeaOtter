@@ -2,9 +2,14 @@ package ingest
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -214,5 +219,165 @@ func TestNewGitHubRefusesInsecureOptions(t *testing.T) {
 		if _, err := NewGitHub(o); err == nil {
 			t.Errorf("accepted %+v", o)
 		}
+	}
+}
+
+func TestDiskCacheAndMaxAge(t *testing.T) {
+	f := newFake()
+	dir, now := t.TempDir(), testNow
+	ctx := context.Background()
+	fetch := func() {
+		t.Helper()
+		g := f.client(t, Options{Cache: DiskCache(dir), MaxAge: time.Hour, Now: func() time.Time { return now }})
+		// Each client has a base URL of its own here, so give it the same one.
+		g.base.Host = "127.0.0.1:1"
+		g.client.Transport = handlerTransport{f}
+		if r, err := g.Repo(ctx, "acme", "widget"); err != nil || r.Stars != 7 {
+			t.Fatalf("%+v, %v", r, err)
+		}
+		if _, err := g.File(ctx, "acme", "widget", "", "missing"); !errors.Is(err, ErrNotFound) {
+			t.Fatalf("missing file: %v", err)
+		}
+	}
+	fetch()
+	fetch() // from disk, the 404 too
+	if len(f.requests) != 2 {
+		t.Errorf("requests %q", f.requests)
+	}
+	now = now.Add(2 * time.Hour)
+	fetch()
+	if len(f.requests) != 4 || f.requests[2] != "304 /acme/widget" {
+		t.Errorf("requests %q", f.requests)
+	}
+	fetch() // the 304 made it fresh again
+	if len(f.requests) != 4 {
+		t.Errorf("requests %q", f.requests)
+	}
+	// Damaged files count as absent.
+	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
+	for _, p := range files {
+		os.WriteFile(p, []byte("{"), 0o600)
+	}
+	fetch()
+	if len(files) != 2 || len(f.requests) != 6 {
+		t.Errorf("%d files, requests %q", len(files), f.requests)
+	}
+}
+
+type handlerTransport struct{ h http.Handler }
+
+func (t handlerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	w := httptest.NewRecorder()
+	t.h.ServeHTTP(w, r)
+	res := w.Result()
+	res.Request = r
+	return res, nil
+}
+
+func TestReserveAndInterval(t *testing.T) {
+	f := newFake()
+	f.routes["/acme/widget/languages"] = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("X-RateLimit-Remaining", "1000")
+		w.Header().Set("X-RateLimit-Reset", "1797866045")
+		w.Write([]byte("{}"))
+	})
+	ctx := context.Background()
+	g := f.client(t, Options{Reserve: 1000})
+	if _, err := g.Languages(ctx, "acme", "widget"); err != nil {
+		t.Fatalf("the last answer was thrown away: %v", err)
+	}
+	var limit *RateLimitError
+	if _, err := g.Repo(ctx, "acme", "widget"); !errors.As(err, &limit) || g.Requests() != 1 {
+		t.Errorf("used the reserve: %v, %d requests", err, g.Requests())
+	}
+
+	g = f.client(t, Options{Interval: time.Hour})
+	if _, err := g.Repo(ctx, "acme", "widget"); err != nil {
+		t.Fatal(err)
+	}
+	short, cancel := context.WithTimeout(ctx, 10*time.Millisecond)
+	defer cancel()
+	if _, err := g.Languages(short, "acme", "widget"); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("did not wait: %v", err)
+	}
+}
+
+func TestSignalsBatches(t *testing.T) {
+	const repo = `{"id":"R_1","name":"Widget","owner":{"login":"Acme"},"stargazerCount":7,"forkCount":2,
+		"createdAt":"2024-03-02T00:00:00Z","pushedAt":"2026-12-18T00:00:00Z","issues":{"totalCount":3},
+		"defaultBranchRef":{"target":{"history":{"totalCount":84}}},"releases":{"nodes":%s},"refs":{"nodes":%s}}`
+	const releases = `[{"publishedAt":"2026-12-01T00:00:00Z","tagName":"v1.1.0"},{"publishedAt":"2026-12-02T00:00:00Z","tagName":"v2.0.0-rc.1"},
+		{"publishedAt":"2026-12-03T00:00:00Z","tagName":"v2","isPrerelease":true},{"publishedAt":null,"isDraft":true,"tagName":"v3"},
+		{"publishedAt":"2024-12-01T00:00:00Z","tagName":"v1.0.0"}]`
+	const refs = `[{"name":"v1.0.0","target":{"committedDate":"2026-10-01T00:00:00Z"}},{"name":"v0.9.0","target":{"tagger":{"date":"2026-09-01T00:00:00Z"}}},
+		{"name":"nightly","target":{"committedDate":"2026-12-20T00:00:00Z"}}]`
+	var sizes []int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Query     string
+			Variables map[string]string
+		}
+		if r.Method != "POST" || r.URL.Path != "/graphql" || json.NewDecoder(r.Body).Decode(&q) != nil {
+			t.Errorf("%s %s", r.Method, r.URL)
+		}
+		n := len(q.Variables) / 2
+		tags := strings.Contains(q.Query, "refs(")
+		sizes = append(sizes, n)
+		if n > 30 {
+			w.WriteHeader(502) // too much to compute
+			return
+		}
+		if strings.Contains(q.Query, "acme") || !tags && q.Variables["since"] != "2026-09-22T00:00:00Z" {
+			t.Errorf("query %s, since %s", q.Query, q.Variables["since"])
+		}
+		var parts []string
+		for i := range n {
+			body := "null"
+			switch q.Variables[fmt.Sprintf("n%d", i)] {
+			case "released":
+				body = fmt.Sprintf(repo, releases, refs)
+			case "tagged":
+				body = fmt.Sprintf(repo, "[]", "[]")
+				if tags {
+					body = `{"refs":{"nodes":` + refs + `}}`
+				}
+			case "secret":
+				body = `{"id":"R_2","isPrivate":true}`
+			}
+			parts = append(parts, fmt.Sprintf(`"r%d":%s`, i, body))
+		}
+		fmt.Fprintf(w, `{"data":{%s},"errors":[{"type":"NOT_FOUND"}]}`, strings.Join(parts, ","))
+	}))
+	defer srv.Close()
+	repos := []string{"acme/released", "acme/tagged", "acme/secret"}
+	for i := range 57 {
+		repos = append(repos, fmt.Sprintf("acme/gone%d", i))
+	}
+	g, err := NewGitHub(Options{BaseURL: srv.URL, Token: "t", Now: func() time.Time { return testNow }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := g.Signals(context.Background(), repos)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(sizes, []int{50, 25, 25, 10, 1}) || len(got) != 2 {
+		t.Errorf("batches %v, %d results", sizes, len(got))
+	}
+	r := got["acme/released"]
+	if r.PackageID != "acme/widget" || r.Releases12m != 1 || r.LastReleaseDate != "2026-12-01" || r.Commits90d != 84 || r.OpenIssues != 3 || r.RepoNodeID != "R_1" {
+		t.Errorf("%+v", r)
+	}
+	if r := got["acme/tagged"]; r.Releases12m != 2 || r.LastReleaseDate != "2026-10-01" {
+		t.Errorf("%+v", r)
+	}
+	if _, err := g.Signals(context.Background(), []string{`a/b"){x}`}); err == nil {
+		t.Error("accepted a hostile name")
+	}
+	if g, err = NewGitHub(Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Signals(context.Background(), repos); err == nil {
+		t.Error("asked without a token")
 	}
 }

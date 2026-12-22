@@ -26,7 +26,8 @@
    "logging",
    "structured-logging",
    "zap"
-  ]
+  ],
+  "id": 52034309
  },
  "/uber-go/zap/releases?per_page=50&page=1": [
   {
@@ -850,6 +851,274 @@
   "object": {
    "sha": "a55bdc32f526699c3b4cc51a2cc97e944d02fbbf",
    "type": "commit"
+  }
+ },
+ "/uber-go/zap/tags?per_page=100&page=1": [
+  {
+   "name": "v1.28.0",
+   "commit": {
+    "sha": "5b81b37b81b8e2ed447a6f57991e372ee4fa5c8f"
+   }
+  },
+  {
+   "name": "v1.27.1",
+   "commit": {
+    "sha": "7b755a3910491932656b01f2013b8bf41e74d4e8"
+   }
+  },
+  {
+   "name": "v1.27.0",
+   "commit": {
+    "sha": "fcf8ee58669e358bbd6460bef5c2ee7a53c0803a"
+   }
+  },
+  {
+   "name": "v1.26.0",
+   "commit": {
+    "sha": "96038b71a7d96b8c14fedb3aeddcb3d0d7605b2d"
+   }
+  },
+  {
+   "name": "v1.25.0",
+   "commit": {
+    "sha": "56468e797f1dbf3905ad7c34b5513928206244bf"
+   }
+  },
+  {
+   "name": "v1.24.0",
+   "commit": {
+    "sha": "a55bdc32f526699c3b4cc51a2cc97e944d02fbbf"
+   }
+  },
+  {
+   "name": "v1.23.0",
+   "commit": {
+    "sha": "1ae5819539453056267ba3033697df2b231e8af8"
+   }
+  },
+  {
+   "name": "v1.22.0",
+   "commit": {
+    "sha": "4b03bc56483d64b4714462e513099701e62b43d3"
+   }
+  },
+  {
+   "name": "v1.21.0",
+   "commit": {
+    "sha": "6f34060764b5ea1367eecda380ba8a9a0de3f0e6"
+   }
+  },
+  {
+   "name": "v1.20.0",
+   "commit": {
+    "sha": "ad0b02de7bf46047bd40a1e7a85306103747f3e9"
+   }
+  },
+  {
+   "name": "v1.19.1",
+   "commit": {
+    "sha": "eaeb0fc72fd23af7969c9a9f39e51b66827507ca"
+   }
+  },
+  {
+   "name": "v1.19.0",
+   "commit": {
+    "sha": "c8e813efff7b3d6f791ee71b3f76b9a175d2a9d8"
+   }
+  },
+  {
+   "name": "v1.18.1",
+   "commit": {
+    "sha": "120b08c8fae5be92bc7323ca78b25cd790e8c37a"
+   }
+  },
+  {
+   "name": "v1.18.0",
+   "commit": {
+    "sha": "35f15d1c223a47759fa91ba8c2b9c7f332da7784"
+   }
+  },
+  {
+   "name": "v1.17.0",
+   "commit": {
+    "sha": "ebebbf3828cd267f08b11cc3f6f4a155c952b2ba"
+   }
+  },
+  {
+   "name": "v1.16.0",
+   "commit": {
+    "sha": "404189cf44aea95b0cd9bddcb0242dd4cf88c510"
+   }
+  },
+  {
+   "name": "v1.15.0",
+   "commit": {
+    "sha": "feeb9a050b31b40eec6f2470e7599eeeadfe5bdd"
+   }
+  },
+  {
+   "name": "v1.14.1",
+   "commit": {
+    "sha": "2aa9fa25da83bdfff756c36a91442edc9a84576c"
+   }
+  },
+  {
+   "name": "v1.14.0",
+   "commit": {
+    "sha": "c89bd3c833f56cad3bc6dfa104b9c6d144526145"
+   }
+  },
+  {
+   "name": "v1.13.0",
+   "commit": {
+    "sha": "33e58d4d0120aa28d4df84cd244838c490846c9d"
+   }
+  },
+  {
+   "name": "v1.12.0",
+   "commit": {
+    "sha": "a6015e13fab9b744d96085308ce4e8f11bad1996"
+   }
+  },
+  {
+   "name": "v1.11.0",
+   "commit": {
+    "sha": "0065243e7bbd958fab35324e41201f5eb682c527"
+   }
+  },
+  {
+   "name": "v1.10.0",
+   "commit": {
+    "sha": "27376062155ad36be76b0f12cf1572a221d3a48c"
+   }
+  },
+  {
+   "name": "v1.9.1",
+   "commit": {
+    "sha": "ff33455a0e382e8a81d14dd7c922020b6b5e7982"
+   }
+  },
+  {
+   "name": "v1.9.0",
+   "commit": {
+    "sha": "4d45f9617f7d90f7a663ff21c7a4321dbe78098b"
+   }
+  },
+  {
+   "name": "v1.8.0",
+   "commit": {
+    "sha": "eeedf312bc6c57391d84767a4cd413f02a917974"
+   }
+  },
+  {
+   "name": "v1.7.1",
+   "commit": {
+    "sha": "35aad584952c3e7020db7b839f6b102de6271f89"
+   }
+  },
+  {
+   "name": "v1.7.0",
+   "commit": {
+    "sha": "7a9ca91fa627ed52c7ff4fcc95cd044dc2c82a51"
+   }
+  },
+  {
+   "name": "v1.6.0",
+   "commit": {
+    "sha": "3216c4c73e8ebbafff73c456dd27143f4a7c1f94"
+   }
+  },
+  {
+   "name": "v1.5.0",
+   "commit": {
+    "sha": "9d9d6135afe89b6fc4a05e9a8552526caba38048"
+   }
+  },
+  {
+   "name": "v1.4.1",
+   "commit": {
+    "sha": "9cabc84638b70e564c3dab2766efcb1ded2aac9f"
+   }
+  },
+  {
+   "name": "v1.4.0",
+   "commit": {
+    "sha": "fab453050a7a08c35f31fc5fff6f2dbd962285ab"
+   }
+  },
+  {
+   "name": "v1.3.0",
+   "commit": {
+    "sha": "6a4e056f2cc954cfec3581729e758909604b3f76"
+   }
+  },
+  {
+   "name": "v1.2.0",
+   "commit": {
+    "sha": "1550bc05539134bbf8612a35f34a79ab8bf34ee3"
+   }
+  },
+  {
+   "name": "v1.1.0",
+   "commit": {
+    "sha": "a2773be06b9ac7c318a3a105b5c310af5730c6b4"
+   }
+  },
+  {
+   "name": "v1.0.0",
+   "commit": {
+    "sha": "4257c7cf05477d92ec25c31cfd3d60e89575f18a"
+   }
+  },
+  {
+   "name": "v1.0.0-rc.3",
+   "commit": {
+    "sha": "4e517d38b2138e59475d6468e7a6b626eecdaa66"
+   }
+  },
+  {
+   "name": "v1.0.0-rc.2",
+   "commit": {
+    "sha": "a03b90bc236f3def382f17743518889a31f8187c"
+   }
+  },
+  {
+   "name": "v1.0.0-rc.1",
+   "commit": {
+    "sha": "72313cde80537dd4dc9b7b80eda6d7ed796c4232"
+   }
+  },
+  {
+   "name": "v0.1.0-beta.1",
+   "commit": {
+    "sha": "c064b5c44b285a7e2fd5c9b26e8c38228ce2bccb"
+   }
+  },
+  {
+   "name": "exp/v0.3.0",
+   "commit": {
+    "sha": "0ba452dbe15478739ad4bab1067706018a3062c6"
+   }
+  },
+  {
+   "name": "exp/v0.2.0",
+   "commit": {
+    "sha": "87e467e9b7509962236295e116116980580ef8bc"
+   }
+  },
+  {
+   "name": "exp/v0.1.0",
+   "commit": {
+    "sha": "555e005537a30bb4ebe88b30ac905ce3bcdd280f"
+   }
+  }
+ ],
+ "/proxy/go.uber.org/zap/@v/v1.28.0.info": {
+  "Version": "v1.28.0",
+  "Origin": {
+   "VCS": "git",
+   "URL": "https://github.com/uber-go/zap",
+   "Hash": "5b81b37b81b8e2ed447a6f57991e372ee4fa5c8f"
   }
  }
 }

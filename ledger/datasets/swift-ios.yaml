@@ -1,0 +1,6 @@
+id: swift-ios
+title: Swift on iOS and iPadOS
+query: "lang:swift AND platform:ios"
+include_status: [active, deprecated]
+base_schedule: { week_of_month: 2, weekday: thu }
+visibility: public

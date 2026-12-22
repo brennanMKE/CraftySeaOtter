@@ -130,8 +130,10 @@ Rules:
 - `status`: `active`, `deprecated`, `suspended`, `yanked`, `removed`. `suspended` is set by flags or evaluators and is reversible.
 - Hard size cap per card: 8 KB canonical JSON. Anything longer belongs in the repo.
 - `stage`: `established` (the default) or `incubating`. Shared packages that are not ready to install have a listing instead of a card (section 17.3).
+- `tags.lang` holds the languages with at least 10% of the repo's code, and always `go` or `swift` when the root has a `go.mod` or `Package.swift`.
+- `tags.platform` starts from the manifest. For Swift it is the `platforms` list in `Package.swift`, or every Apple platform when there is none, as SwiftPM defines it; the manifest can't say whether a package works on Linux. A Go module declares no platforms, so it gets `linux`, `macos` and `windows` as a default, which a seed list or an evaluator corrects.
 - `keywords` come from a controlled vocabulary (section 3.1), at most 8 per card.
-- `install[].module` is the module path where it differs from the repo's, such as `go.uber.org/zap`. Ingestion writes it after checking it against the repo's own manifest (`go.mod`), so a client can check the install command offline.
+- `install[].module` is the module path where it differs from the repo's, such as `go.uber.org/zap`. The repo's own `go.mod` names it, but an author can write anything there, so ingestion proves it: the Go module proxy must say that this module at the release's tag was made from the release's commit. Comparing commits is stronger than comparing repo URLs and also covers mirrors, such as `golang.org/x/net`. Without that proof, or if the path names another repo on `github.com`, the card has no Go install command. Clients can then check the command offline.
 - The registry refuses cards with unknown fields. Clients ignore fields they don't know, so adding an optional field needs no schema bump. Clients verify a card's hash over its stored bytes, never by re-encoding it.
 
 ### 3.1 Keywords
@@ -165,7 +167,7 @@ The label is a hint, not a verdict: a finished, stable library can be `quiet` an
 
 `dependents_public` is the number of public packages that depend on it, from deps.dev where it covers the ecosystem and otherwise from ecosyste.ms. On 2026-12-21 deps.dev returned no dependents for Go modules, so Go and Swift both use ecosyste.ms (which reads the Swift Package Index for Swift). Its Swift coverage is partial: treat a low count as unknown, not as unused. `owner` and `repo_node_id` are what GitHub reports; the registry compares them on every run (section 6.3).
 
-Collection costs one GraphQL request per repo per week (stars, forks, issues, dates, archived flag, release count and commit count since a date), batched up to 50 repos a request.
+Collection costs one GraphQL request per 50 repos per week (stars, forks, issues, dates, archived flag, release count and commit count since a date).
 
 ### 3.3 Modules
 
@@ -275,10 +277,12 @@ modules:
 
 ### 4.1 Ledger (git, for history)
 
-One git repo, `registry-ledger`, with one rendered Markdown file per package:
+One git repo, `registry-ledger`, with two files per package: the rendered Markdown that people and agents read, and beside it the canonical JSON, whose SHA-256 is the card's hash:
 
 ```
 cards/<owner>/<name>.md
+cards/<owner>/<name>.json
+signals.jsonl                   # latest activity signals (section 3.2)
 datasets/<dataset_id>.yaml      # dataset definitions (queries, schedule)
 ```
 
@@ -360,6 +364,14 @@ A scheduled job takes queued stale reports, oldest first, one per `(package_id, 
 5. Canonicalize, hash, write `cards/<sha256>.json` if it doesn't exist, commit to the ledger, record `(package_id, card_hash, release_tag)` for the next delta build.
 6. If `guidance.written_for_release` now lags, flag `guidance_stale` for the maintainers.
 
+**Which release a card describes.** The same rules apply to new cards, refreshes and stale reports:
+
+- Drafts, pre-releases and tags of Go submodules (`exp/v0.3.0`) don't count. A tag with a semver pre-release suffix is a pre-release whatever the forge says.
+- Of the published releases that are left, the highest version wins, not the newest date. Tags that are not versions count only when the repo has no others; then the newest date wins.
+- **A repo that has published no release at all** is described by its highest stable version tag, because many Go projects only tag. The tag is resolved to its commit, `release.date` is the annotated tag's date or else the commit's, `notes_url` is left out, and the build gives a warning. In such a repo a stale report may name a tag. One published release, even a pre-release, ends this: from then on only releases count.
+- A stable tag newer than the latest published release gives a warning and changes nothing.
+- If the tag of the card's own release points at another commit than the card records, the refresh is refused and an operator is told. If there is a newer release the card moves on to it, and `previous` keeps the recorded commit.
+
 Owner check: on every ingestion of a release and on every weekly signals run, the job compares the repo's owner and GitHub node id with the stored values. If either changed, the card's status becomes `suspended` until a maintainer proves control again (section 6.1, source 5) or an evaluator clears it. A rename with the same node id and owner only updates the name.
 
 Forge responses are cached per `(repo, tag)` so many reports of one release cost one API call. Webhooks and polling feed the same job.
@@ -399,6 +411,8 @@ The registry launches with well-known packages for every module, so a search usu
 - Seed lists live in the ledger as `seeds/<ecosystem>.yaml`: for each module, the candidate repos, the public source of the ranking (GitHub, deps.dev, ecosyste.ms, the ecosystem's registry) and the date.
 - A seeded package must meet the reputation route's criteria at a higher bar: repo at least 12 months old, at least 100 public dependents or 1,000 stars, a release in the last 12 months. It is exempt only from the nomination count.
 - Target before public launch: the top 5 to 10 packages per module per ecosystem, Go and Swift first, then others.
+- A seed's facts are compared with the forge's when it is built, and never copied to the card: a repo with another id than the list records is refused, and any other difference is reported. An optional `platform` list replaces the default of section 3.
+- Until deps.dev is read, `dependents_public` is the count recorded in the seed list.
 - Seeding is deterministic and repeatable, passes section 6.8 like any card, and admits at most 500 cards a day so a bad list is noticed before it spreads.
 
 ### 6.5 Reputation and fraud
@@ -628,6 +642,7 @@ Security advisories and yanks don't wait for the nightly run. Publish them immed
 Sign manifests with an Ed25519 key (minisign-compatible format is fine). The client verifies the signature, then verifies every downloaded file against the hashes in the manifest.
 
 - File locations are `path`s relative to the root of the dataset tree, never absolute URLs, so the same signed manifest works from the CDN or a company relay (section 7.6).
+- The builder records the last `serial`, and each dataset's last `seq`, before it publishes anything, so a crash skips a number and never uses one twice.
 - `serial` increases with every manifest the registry signs, across all datasets. The client stores the highest serial it has accepted per dataset and refuses an older one, so nobody can roll a client back to an earlier dataset.
 - `expires_at` is 7 days after `generated_at`; the nightly build re-signs every manifest even when nothing changed. A client never installs from an expired manifest. It keeps using the data it already has, marks it stale and warns, so a relay that stops updating is noticed within a week.
 

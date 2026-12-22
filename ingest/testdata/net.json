@@ -21,7 +21,621 @@
    "spdx_id": "BSD-3-Clause",
    "node_id": "L_kgCsYnNkLTMtY2xhdXNl"
   },
-  "topics": []
+  "topics": [],
+  "id": 27522271
  },
- "/golang/net/releases?per_page=50&page=1": []
+ "/golang/net/releases?per_page=50&page=1": [],
+ "/golang/net/tags?per_page=100&page=1": [
+  {
+   "name": "v0.65.0",
+   "commit": {
+    "sha": "58ee280cb858adbec19a82a7ed60523faa49953b"
+   }
+  },
+  {
+   "name": "v0.64.0",
+   "commit": {
+    "sha": "65c284c7f939c05cc59a39ffb1ce2d420c74c273"
+   }
+  },
+  {
+   "name": "v0.63.0",
+   "commit": {
+    "sha": "e573c118f8a9bddf68306f814cd38dbe11bf7b10"
+   }
+  },
+  {
+   "name": "v0.62.0",
+   "commit": {
+    "sha": "3de643db506517b3e652a13cc0b56034cea6b8e6"
+   }
+  },
+  {
+   "name": "v0.61.0",
+   "commit": {
+    "sha": "c1d31df183e51b1075a2fd670d6f6f4efb871773"
+   }
+  },
+  {
+   "name": "v0.60.0",
+   "commit": {
+    "sha": "18ece0ce30bc35fa81fe72028bf309bb3ff3f4a5"
+   }
+  },
+  {
+   "name": "v0.59.0",
+   "commit": {
+    "sha": "540d04cfe5028e2655754591a4d3e08c586809f2"
+   }
+  },
+  {
+   "name": "v0.58.0",
+   "commit": {
+    "sha": "acc78e0d2b2c855c0c4fbdcfe5f42a9e3d0f9778"
+   }
+  },
+  {
+   "name": "v0.57.0",
+   "commit": {
+    "sha": "b8f09f6f062ceb4531b7af4bd17a5c8fe9c4b2b5"
+   }
+  },
+  {
+   "name": "v0.56.0",
+   "commit": {
+    "sha": "9e7fdbfadb32b0cc7524100014c5cf9b6adc7729"
+   }
+  },
+  {
+   "name": "v0.55.0",
+   "commit": {
+    "sha": "7770ec48d03fec35e378665337b4faca93c38423"
+   }
+  },
+  {
+   "name": "v0.54.0",
+   "commit": {
+    "sha": "b138e06246cb323f2f380c2b7f7dd91f581dd56b"
+   }
+  },
+  {
+   "name": "v0.53.0",
+   "commit": {
+    "sha": "a8d1fc14d9e33e1f6842ab78a0127d42cd8fff44"
+   }
+  },
+  {
+   "name": "v0.52.0",
+   "commit": {
+    "sha": "316e20ce34d380337f7983808c26948232e16455"
+   }
+  },
+  {
+   "name": "v0.51.0",
+   "commit": {
+    "sha": "60b3f6f8ce12def82ae597aebe9031753198f74d"
+   }
+  },
+  {
+   "name": "v0.50.0",
+   "commit": {
+    "sha": "ebddb99633e0fc35d135f62e9400678492c1d3be"
+   }
+  },
+  {
+   "name": "v0.49.0",
+   "commit": {
+    "sha": "d977772e17ccaa1903b2af736f6405ab3a9f05cc"
+   }
+  },
+  {
+   "name": "v0.48.0",
+   "commit": {
+    "sha": "35e1306bddd863f360fb94480c5fed84229953f0"
+   }
+  },
+  {
+   "name": "v0.47.0",
+   "commit": {
+    "sha": "9a296438e54dff851a45667aa645a97003b44db5"
+   }
+  },
+  {
+   "name": "v0.46.0",
+   "commit": {
+    "sha": "2002a064a49010d8b881673c73f04e0b741e7c32"
+   }
+  },
+  {
+   "name": "v0.45.0",
+   "commit": {
+    "sha": "59706cdaa8f95502fdec64b67b4c61d6ca58727d"
+   }
+  },
+  {
+   "name": "v0.44.0",
+   "commit": {
+    "sha": "3b23d576ea72235a3fef8f157eb5ab76e65854a8"
+   }
+  },
+  {
+   "name": "v0.43.0",
+   "commit": {
+    "sha": "e74bc31d69f225b635e065a602db3fbfa9850f93"
+   }
+  },
+  {
+   "name": "v0.42.0",
+   "commit": {
+    "sha": "76358aa57e0c5fa267fe08795631a173d0cec833"
+   }
+  },
+  {
+   "name": "v0.41.0",
+   "commit": {
+    "sha": "6e41caea7e521db69a7de02895624c195575ed63"
+   }
+  },
+  {
+   "name": "v0.40.0",
+   "commit": {
+    "sha": "7d6e62ace5ed100018bd82d1967d2d98cff6fbae"
+   }
+  },
+  {
+   "name": "v0.39.0",
+   "commit": {
+    "sha": "b8d88774daf2a7cf137dad5173fc9bb981fc18fb"
+   }
+  },
+  {
+   "name": "v0.38.0",
+   "commit": {
+    "sha": "e1fcd82abba34df74614020343be8eb1fe85f0d9"
+   }
+  },
+  {
+   "name": "v0.37.0",
+   "commit": {
+    "sha": "99b3ae0643f9a2f9d820fcbba5f9e4c83b23bd48"
+   }
+  },
+  {
+   "name": "v0.36.0",
+   "commit": {
+    "sha": "85d1d54551b68719346cb9fec24b911da4e452a1"
+   }
+  },
+  {
+   "name": "v0.35.0",
+   "commit": {
+    "sha": "df97a48b7bf2f79d63b98d48185389824125a2cf"
+   }
+  },
+  {
+   "name": "v0.34.0",
+   "commit": {
+    "sha": "8da7ed17cdaf5e1d42aa868f0b0322a207a17dcd"
+   }
+  },
+  {
+   "name": "v0.33.0",
+   "commit": {
+    "sha": "dfc720dfe0cfc125116068c20efcdcb5e4eab464"
+   }
+  },
+  {
+   "name": "v0.32.0",
+   "commit": {
+    "sha": "285e1cf6650f407805ea8af9255624961b768479"
+   }
+  },
+  {
+   "name": "v0.31.0",
+   "commit": {
+    "sha": "334afa0d53434157eb708b09ff35a42db2c4531a"
+   }
+  },
+  {
+   "name": "v0.30.0",
+   "commit": {
+    "sha": "6cc5ac4e9a03d73b331eb1d6db98a02e558243b7"
+   }
+  },
+  {
+   "name": "v0.29.0",
+   "commit": {
+    "sha": "35b4abaed97f1df7ee83c075f500e84d8d75d184"
+   }
+  },
+  {
+   "name": "v0.28.0",
+   "commit": {
+    "sha": "4542a42604cd159f1adb93c58368079ae37b3bf6"
+   }
+  },
+  {
+   "name": "v0.27.0",
+   "commit": {
+    "sha": "e2310ae9eb6425ee6736cfc40f982f42e20f5850"
+   }
+  },
+  {
+   "name": "v0.26.0",
+   "commit": {
+    "sha": "66e838c6fbf5387ecedc26ce490b5f4d6864a854"
+   }
+  },
+  {
+   "name": "v0.25.0",
+   "commit": {
+    "sha": "d27919b57fa8dd03198f85ca9e675e1a09babd7d"
+   }
+  },
+  {
+   "name": "v0.24.0",
+   "commit": {
+    "sha": "7bbe32058aba7159e4d273710e6f4f1c16c627fb"
+   }
+  },
+  {
+   "name": "v0.23.0",
+   "commit": {
+    "sha": "c48da131589f122489348be5dfbcb6457640046f"
+   }
+  },
+  {
+   "name": "v0.22.0",
+   "commit": {
+    "sha": "7ee34a078aecd23a99f205bded144e5246a27d7c"
+   }
+  },
+  {
+   "name": "v0.21.0",
+   "commit": {
+    "sha": "73d21fdbb4d7dc7115b50526b93b6c37a4e3377f"
+   }
+  },
+  {
+   "name": "v0.20.0",
+   "commit": {
+    "sha": "cb5b10f0bbc51089bf49030ce3bd43bbfee08c23"
+   }
+  },
+  {
+   "name": "v0.19.0",
+   "commit": {
+    "sha": "a8e0109124268a0a063b5900bce0c2b33398ec01"
+   }
+  },
+  {
+   "name": "v0.18.0",
+   "commit": {
+    "sha": "fbaf41277f28102c36926d1368dafbe2b54b4c1d"
+   }
+  },
+  {
+   "name": "v0.17.0",
+   "commit": {
+    "sha": "b225e7ca6dde1ef5a5ae5ce922861bda011cfabd"
+   }
+  },
+  {
+   "name": "v0.16.0",
+   "commit": {
+    "sha": "88194ad8ab44a02ea952c169883c3f57db6cf9f4"
+   }
+  },
+  {
+   "name": "v0.15.0",
+   "commit": {
+    "sha": "2a0da8be5a758b33fa896384d689071e832b4aa2"
+   }
+  },
+  {
+   "name": "v0.14.0",
+   "commit": {
+    "sha": "c8c0290b421c479315f66c7b68b617ef6e73c668"
+   }
+  },
+  {
+   "name": "v0.13.0",
+   "commit": {
+    "sha": "8ffa475fbdb33da97e8bf79cc5791ee8751fca5e"
+   }
+  },
+  {
+   "name": "v0.12.0",
+   "commit": {
+    "sha": "c73c09c3904ce6a210970374bd1bc507ef1f8cc2"
+   }
+  },
+  {
+   "name": "v0.11.0",
+   "commit": {
+    "sha": "6c96ca5daff89298060438c3b5d24e1bd0900a52"
+   }
+  },
+  {
+   "name": "v0.10.0",
+   "commit": {
+    "sha": "daac0cec0cf964a628a29bb4b82940c225b921ed"
+   }
+  },
+  {
+   "name": "v0.9.0",
+   "commit": {
+    "sha": "694cff8668bac64e0864b552bffc280cd27f21b1"
+   }
+  },
+  {
+   "name": "v0.8.0",
+   "commit": {
+    "sha": "dfa2b5dffd96fb2ae13e7d182501f0bce044a0a4"
+   }
+  },
+  {
+   "name": "v0.7.0",
+   "commit": {
+    "sha": "8e2b117aee74f6b86c207a808b0255de45c0a18a"
+   }
+  },
+  {
+   "name": "v0.6.0",
+   "commit": {
+    "sha": "87ce33ecb484cbb6bcfc8e506ce0330ef72e0847"
+   }
+  },
+  {
+   "name": "v0.5.0",
+   "commit": {
+    "sha": "8e0e7d8d38f2b6d21d742845570dde2902d06a1d"
+   }
+  },
+  {
+   "name": "v0.4.0",
+   "commit": {
+    "sha": "1e63c2f08a10a150fa02c50ece89b340ae64efe4"
+   }
+  },
+  {
+   "name": "v0.3.0",
+   "commit": {
+    "sha": "3247b5b4f2e9df1a390dbb76f025ee291a142129"
+   }
+  },
+  {
+   "name": "v0.2.0",
+   "commit": {
+    "sha": "a2d827a3ef36ceeaf882d7d5a8f86579d104304a"
+   }
+  },
+  {
+   "name": "v0.1.0",
+   "commit": {
+    "sha": "1568cf9b43eddada579c44f99d04fe42a1f58dac"
+   }
+  }
+ ],
+ "/golang/net/git/ref/tags/v0.65.0": {
+  "ref": "refs/tags/v0.65.0",
+  "object": {
+   "sha": "58ee280cb858adbec19a82a7ed60523faa49953b",
+   "type": "commit"
+  }
+ },
+ "/golang/net/git/commits/58ee280cb858adbec19a82a7ed60523faa49953b": {
+  "committer": {
+   "date": "2026-12-09T17:49:23Z"
+  }
+ },
+ "/golang/net/git/ref/tags/v0.64.0": {
+  "ref": "refs/tags/v0.64.0",
+  "object": {
+   "sha": "65c284c7f939c05cc59a39ffb1ce2d420c74c273",
+   "type": "commit"
+  }
+ },
+ "/golang/net/git/commits/65c284c7f939c05cc59a39ffb1ce2d420c74c273": {
+  "committer": {
+   "date": "2026-12-08T21:49:24Z"
+  }
+ },
+ "/golang/net/git/ref/tags/v0.63.0": {
+  "ref": "refs/tags/v0.63.0",
+  "object": {
+   "sha": "e573c118f8a9bddf68306f814cd38dbe11bf7b10",
+   "type": "commit"
+  }
+ },
+ "/golang/net/git/commits/e573c118f8a9bddf68306f814cd38dbe11bf7b10": {
+  "committer": {
+   "date": "2026-11-17T18:09:36Z"
+  }
+ },
+ "/golang/net/git/ref/tags/v0.62.0": {
+  "ref": "refs/tags/v0.62.0",
+  "object": {
+   "sha": "3de643db506517b3e652a13cc0b56034cea6b8e6",
+   "type": "commit"
+  }
+ },
+ "/golang/net/git/commits/3de643db506517b3e652a13cc0b56034cea6b8e6": {
+  "committer": {
+   "date": "2026-10-27T19:00:16Z"
+  }
+ },
+ "/golang/net/git/ref/tags/v0.61.0": {
+  "ref": "refs/tags/v0.61.0",
+  "object": {
+   "sha": "c1d31df183e51b1075a2fd670d6f6f4efb871773",
+   "type": "commit"
+  }
+ },
+ "/golang/net/git/commits/c1d31df183e51b1075a2fd670d6f6f4efb871773": {
+  "committer": {
+   "date": "2026-10-09T17:07:24Z"
+  }
+ },
+ "/golang/net/git/ref/tags/v0.60.0": {
+  "ref": "refs/tags/v0.60.0",
+  "object": {
+   "sha": "18ece0ce30bc35fa81fe72028bf309bb3ff3f4a5",
+   "type": "commit"
+  }
+ },
+ "/golang/net/git/commits/18ece0ce30bc35fa81fe72028bf309bb3ff3f4a5": {
+  "committer": {
+   "date": "2026-10-08T17:22:58Z"
+  }
+ },
+ "/golang/net/languages": {
+  "Go": 4429938,
+  "Assembly": 1716,
+  "Dockerfile": 797,
+  "Shell": 679
+ },
+ "/golang/net/contents?ref=58ee280cb858adbec19a82a7ed60523faa49953b": [
+  {
+   "name": ".gitattributes",
+   "type": "file"
+  },
+  {
+   "name": ".gitignore",
+   "type": "file"
+  },
+  {
+   "name": "CONTRIBUTING.md",
+   "type": "file"
+  },
+  {
+   "name": "LICENSE",
+   "type": "file"
+  },
+  {
+   "name": "PATENTS",
+   "type": "file"
+  },
+  {
+   "name": "README.md",
+   "type": "file"
+  },
+  {
+   "name": "bpf",
+   "type": "dir"
+  },
+  {
+   "name": "codereview.cfg",
+   "type": "file"
+  },
+  {
+   "name": "context",
+   "type": "dir"
+  },
+  {
+   "name": "dict",
+   "type": "dir"
+  },
+  {
+   "name": "dns",
+   "type": "dir"
+  },
+  {
+   "name": "go.mod",
+   "type": "file"
+  },
+  {
+   "name": "go.sum",
+   "type": "file"
+  },
+  {
+   "name": "html",
+   "type": "dir"
+  },
+  {
+   "name": "http",
+   "type": "dir"
+  },
+  {
+   "name": "http2",
+   "type": "dir"
+  },
+  {
+   "name": "icmp",
+   "type": "dir"
+  },
+  {
+   "name": "idna",
+   "type": "dir"
+  },
+  {
+   "name": "internal",
+   "type": "dir"
+  },
+  {
+   "name": "ipv4",
+   "type": "dir"
+  },
+  {
+   "name": "ipv6",
+   "type": "dir"
+  },
+  {
+   "name": "lif",
+   "type": "dir"
+  },
+  {
+   "name": "nettest",
+   "type": "dir"
+  },
+  {
+   "name": "netutil",
+   "type": "dir"
+  },
+  {
+   "name": "proxy",
+   "type": "dir"
+  },
+  {
+   "name": "publicsuffix",
+   "type": "dir"
+  },
+  {
+   "name": "quic",
+   "type": "dir"
+  },
+  {
+   "name": "route",
+   "type": "dir"
+  },
+  {
+   "name": "trace",
+   "type": "dir"
+  },
+  {
+   "name": "webdav",
+   "type": "dir"
+  },
+  {
+   "name": "websocket",
+   "type": "dir"
+  },
+  {
+   "name": "xsrftoken",
+   "type": "dir"
+  }
+ ],
+ "/golang/net/contents/go.mod?ref=58ee280cb858adbec19a82a7ed60523faa49953b": {
+  "type": "file",
+  "encoding": "base64",
+  "content": "bW9kdWxlIGdvbGFuZy5vcmcveC9uZXQKCmdvIDEuMjYuMAoKcmVxdWlyZSAo\nCglnb2xhbmcub3JnL3gvY3J5cHRvIHYwLjYxLjAKCWdvbGFuZy5vcmcveC9z\neXMgdjAuNTEuMAoJZ29sYW5nLm9yZy94L3Rlcm0gdjAuNDkuMAoJZ29sYW5n\nLm9yZy94L3RleHQgdjAuNDUuMAopCg==\n"
+ },
+ "/proxy/golang.org/x/net/@v/v0.65.0.info": {
+  "Version": "v0.65.0",
+  "Origin": {
+   "VCS": "git",
+   "URL": "https://go.googlesource.com/net",
+   "Hash": "58ee280cb858adbec19a82a7ed60523faa49953b"
+  }
+ }
 }

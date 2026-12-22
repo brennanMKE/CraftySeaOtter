@@ -34,7 +34,7 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	status := 200
 	defer func() { f.requests = append(f.requests, fmt.Sprintf("%d %s", status, uri)) }()
 	v, ok := f.routes[uri]
-	if !ok && (strings.Contains(uri, "/commits?") || strings.Contains(uri, "/pulls?")) {
+	if !ok && (strings.Contains(uri, "/commits?") || strings.Contains(uri, "/pulls?") || strings.Contains(uri, "/tags?")) {
 		v, ok = []any{}, true
 	}
 	if h, isHandler := v.(http.HandlerFunc); isHandler {
@@ -75,7 +75,12 @@ func (f *fake) client(t *testing.T, o Options) *GitHub {
 }
 
 func (f *fake) builder(t *testing.T) *Builder {
-	return &Builder{Forge: f.client(t, Options{}), Now: func() time.Time { return testNow }}
+	g := f.client(t, Options{})
+	p, err := NewGoProxy(Options{BaseURL: g.base.String() + "/proxy"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &Builder{Forge: g, Modules: p, Now: func() time.Time { return testNow }}
 }
 
 func recorded(t *testing.T, name string) *fake {
@@ -105,7 +110,7 @@ func newFake() *fake {
 
 func (f *fake) setRepo(owner, name, node string, extra obj) {
 	r := obj{
-		"name": name, "owner": obj{"login": owner}, "node_id": node, "private": false,
+		"id": 1, "name": name, "owner": obj{"login": owner}, "node_id": node, "private": false,
 		"description": "Makes widgets.", "license": obj{"spdx_id": "MIT"},
 		"stargazers_count": 7, "forks_count": 2, "open_issues_count": 3,
 		"created_at": "2024-03-02T00:00:00Z", "pushed_at": "2026-12-18T00:00:00Z",
@@ -143,6 +148,21 @@ func (f *fake) tag(tag string, n int, files map[string]string) {
 		f.routes["/acme/widget/contents/"+name+"?ref="+sha(n)] = file(content)
 	}
 	f.routes["/acme/widget/contents?ref="+sha(n)] = list
+}
+
+// module makes the Go module proxy name a version's commit.
+func (f *fake) module(module, version, commit string) {
+	f.routes["/proxy/"+escapeModule(module)+"/@v/"+version+".info"] = obj{"Version": version, "Origin": obj{"VCS": "git", "Hash": commit}}
+}
+
+// tagList makes the repo list its tags, at the commits tag gave them.
+func (f *fake) tagList(tags ...string) {
+	list := []obj{}
+	for _, t := range tags {
+		ref := f.routes["/acme/widget/git/ref/tags/"+escapePath(t)].(obj)
+		list = append(list, obj{"name": t, "commit": obj{"sha": ref["object"].(obj)["sha"]}})
+	}
+	f.routes["/acme/widget/tags?per_page=100&page=1"] = list
 }
 
 func file(content string) obj {

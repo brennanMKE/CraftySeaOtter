@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,45 +11,63 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
 	"github.com/brennanMKE/CraftySeaOtter/ingest"
 )
 
-// recordedForge answers from ingest's recorded responses for Poikile.
-func recordedForge(t *testing.T) func() (ingest.Forge, error) {
+var testNow = time.Date(2026, 12, 21, 15, 4, 5, 0, time.UTC)
+
+// fakeGitHub answers from routes, a map from "/<owner>/<name><path>" to JSON.
+func fakeGitHub(t *testing.T, routes map[string]json.RawMessage) environment {
 	t.Helper()
-	data, err := os.ReadFile("../../ingest/testdata/poikile.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var routes map[string]json.RawMessage
-	if err := json.Unmarshal(data, &routes); err != nil {
-		t.Fatal(err)
-	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		uri := strings.TrimPrefix(r.URL.RequestURI(), "/repos")
 		if body, ok := routes[uri]; ok {
 			w.Write(body)
-		} else if strings.Contains(uri, "/commits?") || strings.Contains(uri, "/pulls?") {
+		} else if strings.Contains(uri, "/commits?") || strings.Contains(uri, "/pulls?") || strings.Contains(uri, "/tags?") {
 			w.Write([]byte("[]"))
 		} else {
 			http.NotFound(w, r)
 		}
 	}))
 	t.Cleanup(srv.Close)
-	return func() (ingest.Forge, error) { return ingest.NewGitHub(ingest.Options{BaseURL: srv.URL}) }
+	return environment{
+		github: ingest.Options{BaseURL: srv.URL, Token: "secret-token"},
+		proxy:  ingest.Options{BaseURL: srv.URL + "/proxy"},
+		now:    func() time.Time { return testNow },
+	}
 }
 
-func exe(t *testing.T, forge func() (ingest.Forge, error), args ...string) (int, string, string) {
+// recorded reads ingest's recorded responses.
+func recorded(t *testing.T, names ...string) map[string]json.RawMessage {
+	t.Helper()
+	routes := map[string]json.RawMessage{}
+	for _, n := range names {
+		data, err := os.ReadFile("../../ingest/testdata/" + n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(data, &routes); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return routes
+}
+
+func exe(t *testing.T, env environment, args ...string) (int, string, string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code := run(context.Background(), args, &out, &errOut, forge)
+	code := run(context.Background(), args, &out, &errOut, env)
+	if strings.Contains(out.String()+errOut.String(), "secret-token") {
+		t.Error("the output holds the token")
+	}
 	return code, out.String(), errOut.String()
 }
 
 func TestBuildThenAdd(t *testing.T) {
-	forge := recordedForge(t)
+	forge := fakeGitHub(t, recorded(t, "poikile.json"))
 	dir := t.TempDir()
 	path := func(name string) string { return filepath.Join(dir, name) }
 	os.WriteFile(path("edit.yaml"), []byte("summary: Stores photos.\nkeywords: [storage]\n"), 0o644)
@@ -102,7 +119,7 @@ func TestBuildThenAdd(t *testing.T) {
 }
 
 func TestErrors(t *testing.T) {
-	noForge := func() (ingest.Forge, error) { return nil, errors.New("unused") }
+	noForge := environment{now: time.Now}
 	for _, tt := range []struct {
 		code int
 		args []string
@@ -116,13 +133,19 @@ func TestErrors(t *testing.T) {
 		{2, []string{"ledger", "add", "x.json"}},
 		{1, []string{"card", "build", "../x"}},
 		{1, []string{"ledger", "add", "missing.json", "--repo", "."}},
+		{2, []string{"seed"}},
+		{2, []string{"seed", "extra", "--ledger", "x"}},
+		{2, []string{"signals"}},
+		{2, []string{"key", "new"}},
+		{2, []string{"dataset", "build", "--ledger", "x"}},
+		{1, []string{"seed", "--ledger", "missing"}},
 		{0, []string{"help"}},
 	} {
 		if code, out, stderr := exe(t, noForge, tt.args...); code != tt.code || code != 0 && (out != "" || stderr == "") {
 			t.Errorf("%q: exit %d, %q, %q", tt.args, code, out, stderr)
 		}
 	}
-	if code, out, stderr := exe(t, recordedForge(t), "card", "build", "acme/missing"); code != 1 || out != "" || !strings.Contains(stderr, "not found") {
+	if code, out, stderr := exe(t, fakeGitHub(t, nil), "card", "build", "acme/missing"); code != 1 || out != "" || !strings.Contains(stderr, "not found") {
 		t.Errorf("%d %q %q", code, out, stderr)
 	}
 }

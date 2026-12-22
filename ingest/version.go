@@ -10,7 +10,7 @@ import (
 )
 
 // ErrNoRelease means a repo has no release a card can describe.
-var ErrNoRelease = errors.New("the repo has no published release")
+var ErrNoRelease = errors.New("no release to describe")
 
 var (
 	versionRE   = regexp.MustCompile(`^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:\.(0|[1-9][0-9]*))?(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$`)
@@ -93,4 +93,20 @@ func eligible(all []Release) []Release {
 		return cmp.Or(compareReleases(b.Tag, b.PublishedAt, a.Tag, a.PublishedAt), strings.Compare(a.Tag, b.Tag))
 	})
 	return rs
+}
+
+// stableTags returns the tags that are full, stable versions, highest first.
+func stableTags(tags []TagRef) []TagRef {
+	var out []TagRef
+	for _, t := range tags {
+		if v, ok := parseVersion(t.Name); ok && v.patch && v.pre == "" {
+			out = append(out, t)
+		}
+	}
+	slices.SortFunc(out, func(a, b TagRef) int {
+		av, _ := parseVersion(a.Name)
+		bv, _ := parseVersion(b.Name)
+		return cmp.Or(bv.compare(av), strings.Compare(a.Name, b.Name))
+	})
+	return out
 }

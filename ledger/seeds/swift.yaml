@@ -10,6 +10,9 @@
 #   For Swift it reads the Swift Package Index.
 # Each repo has a Package.swift at its root.
 #
+# `platform` replaces the platforms the card builder finds or assumes (spec section 3),
+# where they are missing or wrong.
+#
 # Seeds are ordered by stars within a module. `rejected` holds well-known packages
 # that miss a requirement, so nobody repeats the check. Most are good packages whose
 # latest stable tag is more than 12 months old, whatever pre-releases came since.
@@ -50,7 +53,7 @@ seeds:
     license: MIT
     created: 2014-06-29
     stars: 3322
-    latest_tag: "3.0.0"
+    latest_tag: "3.1.0"
     latest_tag_date: 2026-12-21
     archived: false
     fork: false
@@ -100,6 +103,7 @@ seeds:
     repo: apple/swift-system
     repo_id: 298424591
     keywords: [files]
+    platform: [ios, ipados, linux, macos, tvos, visionos, watchos, windows]
     license: Apache-2.0
     created: 2020-09-25
     stars: 1445

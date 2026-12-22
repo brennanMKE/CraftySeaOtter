@@ -258,12 +258,19 @@ func vocabulary(t *testing.T) (keywords, ids []string) {
 	return keywords, ids
 }
 
-// checkRecorded requires a check program and a recorded run in which every
-// claim held.
+// checkRecorded requires a check that can fail: below builtin/checks/go a Go
+// test, which "go test ./..." runs, and elsewhere a program and a recorded run in
+// which every claim held.
 func checkRecorded(t *testing.T, dir string) {
 	t.Helper()
 	if !strings.HasPrefix(dir, "builtin/checks/") {
 		t.Errorf("check %q is not below builtin/checks", dir)
+		return
+	}
+	if strings.HasPrefix(dir, "builtin/checks/go/") {
+		if tests, err := filepath.Glob(filepath.Join("..", dir, "*_test.go")); err != nil || len(tests) == 0 {
+			t.Errorf("%s has no Go test: %v", dir, err)
+		}
 		return
 	}
 	if _, err := os.Stat(filepath.Join("..", dir, "main.swift")); err != nil {

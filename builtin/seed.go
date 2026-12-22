@@ -39,7 +39,8 @@ type Entry struct {
 }
 
 // SeedGuidance is starting guidance. Check is required: the directory in this
-// repo with the program that verifies every claim, and its recorded output.
+// repo with the program that verifies every claim, and its recorded output or,
+// for Go, the test that "go test ./..." runs.
 type SeedGuidance struct {
 	Check        string   `yaml:"check"`
 	UseWhen      []string `yaml:"use_when"`

@@ -110,6 +110,7 @@ type builder struct {
 	vocab       vocabulary
 	cards       map[string]*entry   // by package id
 	signals     map[string]*Signals // by package id
+	refused     map[string]entry    // by package id: status and dataset of a refused line
 }
 
 func (b *builder) load(ctx context.Context) error {
@@ -126,6 +127,7 @@ func (b *builder) load(ctx context.Context) error {
 	}
 	read := map[string]loaded{} // cards are shared between datasets
 	refused := map[string]entry{}
+	b.refused = refused
 	for _, ds := range datasets {
 		dir := filepath.Join(b.home, "datasets", filepath.FromSlash(ds))
 		warn := func(format string, args ...any) {
@@ -228,7 +230,8 @@ func (b *builder) load(ctx context.Context) error {
 }
 
 // loadLocal adds the cards made on this machine. A dataset's card for the same
-// package always wins, whatever its status.
+// package always wins, whatever its status. That holds when the dataset's card was
+// refused too: it may have announced a yank.
 func (b *builder) loadLocal() error {
 	ids, err := home.LocalIDs(b.home)
 	if err != nil {
@@ -237,6 +240,10 @@ func (b *builder) loadLocal() error {
 	for _, id := range ids {
 		if b.cards[id] != nil {
 			b.report.LocalReplaced = append(b.report.LocalReplaced, id)
+			continue
+		}
+		if r, ok := b.refused[id]; ok {
+			b.report.Refused = append(b.report.Refused, Refusal{Dataset: "local", PackageID: id, Reason: "the dataset " + r.dataset + " has this package, and its card was refused"})
 			continue
 		}
 		l, hash, err := readLocal(b.home, id)
@@ -362,8 +369,8 @@ func (b *builder) replaceUpstreams() error {
 			continue
 		}
 		up := b.cards[e.card.Upstream]
-		if up == nil || up.card.BuiltIn() {
-			continue
+		if up == nil || up.card.BuiltIn() || Company(e.card.Upstream) != "" {
+			continue // only a public package can be replaced
 		}
 		c := *e.card // other datasets may share the decoded card
 		c.Summary = cmp.Or(c.Summary, up.card.Summary)

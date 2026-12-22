@@ -23,6 +23,9 @@ type Forge interface {
 	// if the caller may see them.
 	Releases(ctx context.Context, owner, name string) ([]Release, error)
 	ReleaseByTag(ctx context.Context, owner, name, tag string) (*Release, error)
+	// Tags lists a repo's tags with their commits, in no useful order. The list
+	// can be cut short; then complete is false.
+	Tags(ctx context.Context, owner, name string) (tags []TagRef, complete bool, err error)
 	// Tag resolves a tag to its commit, through annotated tags.
 	Tag(ctx context.Context, owner, name, tag string) (*Tag, error)
 	CommitDate(ctx context.Context, owner, name, sha string) (time.Time, error)
@@ -38,10 +41,12 @@ type Forge interface {
 
 // Repo is a repo as the forge reports it.
 type Repo struct {
+	ID          int64  // stays the same, like NodeID
 	Owner, Name string // as the forge spells them; they differ from the request after a rename
 	NodeID      string // stays the same when a repo is renamed or transferred
 	Private     bool
 	Archived    bool
+	Fork        bool
 	Description string
 	License     string // SPDX id, or "" if the forge doesn't recognize one
 	Topics      []string
@@ -66,6 +71,9 @@ type Tag struct {
 	Date   time.Time // when an annotated tag was made; zero for a lightweight tag
 }
 
+// TagRef is a tag's name and the commit it leads to, through annotated tags.
+type TagRef struct{ Name, Commit string }
+
 // ErrNotFound means the forge has no such repo, release, tag or file, or doesn't
 // let this client see it.
 var ErrNotFound = errors.New("not found on the forge")
@@ -83,9 +91,11 @@ func (e *RateLimitError) Error() string {
 
 // Cached is a response kept for conditional requests.
 type Cached struct {
-	ETag string
-	Link string
-	Body []byte
+	ETag     string    `json:"etag,omitempty"`
+	Link     string    `json:"link,omitempty"`
+	Body     []byte    `json:"body,omitempty"`
+	NotFound bool      `json:"not_found,omitempty"` // the answer was 404
+	At       time.Time `json:"at"`                  // when the forge last confirmed it
 }
 
 // Cache keeps responses by URL. A request answered with 304 costs nothing
@@ -118,12 +128,14 @@ const (
 
 	releasesPerPage = 50
 	releasePages    = 4
+	tagsPerPage     = 100
+	tagPages        = 10
 	maxTagDepth     = 5
 	maxRedirects    = 3
 )
 
-// GitHub reads facts from GitHub's REST API. It only sends GET requests, never
-// follows a redirect to another host, and limits the size of every response. It
+// GitHub reads facts from GitHub's REST API, and signals from its GraphQL API.
+// It changes nothing there, never follows a redirect to another host, and limits the size of every response. It
 // doesn't wait or retry: a rate limit is reported as a RateLimitError, and later
 // calls fail with the same error, without a request, until it has passed. It is
 // safe for concurrent use.
@@ -133,8 +145,13 @@ type GitHub struct {
 	client  http.Client
 	cache   Cache
 	now     func() time.Time
+	maxAge  time.Duration
+	reserve int
+	every   time.Duration
 	mu      sync.Mutex
 	blocked time.Time
+	next    time.Time // the earliest time for the next request
+	sent    int
 }
 
 // Options configures NewGitHub. The zero value is an anonymous client for
@@ -145,6 +162,14 @@ type Options struct {
 	Client  http.RoundTripper // default http.DefaultTransport
 	Cache   Cache             // default a new MemoryCache
 	Now     func() time.Time  // default time.Now
+	// MaxAge is how long a cached answer is used without asking again. Zero means
+	// that every answer is confirmed with a conditional request.
+	MaxAge time.Duration
+	// Interval is the least time between two requests.
+	Interval time.Duration
+	// Reserve is how many requests of the hourly limit to leave to others.
+	// Below it the client behaves as if the limit were reached.
+	Reserve int
 }
 
 // NewGitHub returns a client. The base URL must be https, except on loopback, so
@@ -169,7 +194,7 @@ func NewGitHub(o Options) (*GitHub, error) {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	g := &GitHub{token: o.Token, base: base, cache: o.Cache, now: o.Now}
+	g := &GitHub{token: o.Token, base: base, cache: o.Cache, now: o.Now, maxAge: o.MaxAge, reserve: o.Reserve, every: o.Interval}
 	g.client = http.Client{
 		Transport: o.Client,
 		Timeout:   30 * time.Second,
@@ -215,13 +240,39 @@ func escapePath(p string) string {
 	return strings.Join(segs, "/")
 }
 
-func (g *GitHub) limited() error {
+// Requests returns how many requests were sent.
+func (g *GitHub) Requests() int {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	if g.now().Before(g.blocked) {
+	return g.sent
+}
+
+// admit waits for the next request's turn, or fails if a limit is in force.
+func (g *GitHub) admit(ctx context.Context) error {
+	g.mu.Lock()
+	now := g.now()
+	if now.Before(g.blocked) {
+		defer g.mu.Unlock()
 		return &RateLimitError{g.blocked}
 	}
-	return nil
+	wait := g.next.Sub(now)
+	if wait < 0 {
+		wait = 0
+	}
+	g.next = now.Add(wait + g.every)
+	g.sent++
+	g.mu.Unlock()
+	if wait == 0 {
+		return ctx.Err()
+	}
+	t := time.NewTimer(wait)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+		return nil
+	}
 }
 
 func (g *GitHub) block(until time.Time) {
@@ -237,26 +288,24 @@ func (g *GitHub) get(ctx context.Context, owner, name, path string, limit int64)
 	if err := checkRepo(owner, name); err != nil {
 		return Cached{}, err
 	}
-	if err := g.limited(); err != nil {
-		return Cached{}, err
-	}
 	what := "GitHub " + owner + "/" + name + path
 	u := g.base.String() + "/repos/" + owner + "/" + name + path
+	old, cached := g.cache.Get(u)
+	if cached && g.now().Sub(old.At) < g.maxAge {
+		if old.NotFound {
+			return Cached{}, fmt.Errorf("%s: %w", what, ErrNotFound)
+		}
+		return old, nil
+	}
+	if err := g.admit(ctx); err != nil {
+		return Cached{}, err
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return Cached{}, fmt.Errorf("%s: invalid request", what)
 	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-	// Old repos have two node ids. Always ask for the new form, so that a stored
-	// id compares equal.
-	req.Header.Set("X-Github-Next-Global-ID", "1")
-	req.Header.Set("User-Agent", "otto-registry")
-	if g.token != "" {
-		req.Header.Set("Authorization", "Bearer "+g.token)
-	}
-	old, cached := g.cache.Get(u)
-	if cached && old.ETag != "" {
+	g.setHeaders(req)
+	if cached = cached && !old.NotFound; cached && old.ETag != "" {
 		req.Header.Set("If-None-Match", old.ETag)
 	}
 	resp, err := g.client.Do(req)
@@ -266,15 +315,22 @@ func (g *GitHub) get(ctx context.Context, owner, name, path string, limit int64)
 	defer resp.Body.Close()
 
 	now := g.now()
-	wait, isLimit := rateLimit(resp, now)
+	wait, isLimit := rateLimit(resp, now, g.reserve)
 	if isLimit {
 		g.block(wait)
 	}
 	switch {
 	case resp.StatusCode == http.StatusOK:
 	case resp.StatusCode == http.StatusNotModified && cached:
+		old.At = now
+		if g.maxAge > 0 {
+			g.cache.Put(u, old)
+		}
 		return old, nil
 	case resp.StatusCode == http.StatusNotFound:
+		if g.maxAge > 0 {
+			g.cache.Put(u, Cached{NotFound: true, At: now})
+		}
 		return Cached{}, fmt.Errorf("%s: %w", what, ErrNotFound)
 	case isLimit:
 		return Cached{}, &RateLimitError{wait}
@@ -288,22 +344,34 @@ func (g *GitHub) get(ctx context.Context, owner, name, path string, limit int64)
 	if int64(len(body)) > limit {
 		return Cached{}, fmt.Errorf("%s: more than %d bytes: %w", what, limit, ErrUnusable)
 	}
-	c := Cached{ETag: resp.Header.Get("ETag"), Link: resp.Header.Get("Link"), Body: body}
-	if c.ETag != "" {
+	c := Cached{ETag: resp.Header.Get("ETag"), Link: resp.Header.Get("Link"), Body: body, At: now}
+	if c.ETag != "" || g.maxAge > 0 {
 		g.cache.Put(u, c)
 	}
 	return c, nil
 }
 
+func (g *GitHub) setHeaders(req *http.Request) {
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
+	// Old repos have two node ids. Always ask for the new form, so that a stored
+	// id compares equal.
+	req.Header.Set("X-Github-Next-Global-ID", "1")
+	req.Header.Set("User-Agent", "otto-registry")
+	if g.token != "" {
+		req.Header.Set("Authorization", "Bearer "+g.token)
+	}
+}
+
 // rateLimit reports until when the forge wants no more requests. GitHub answers
 // 403 or 429 over the limit; the secondary limit may name no time, and its docs
 // then ask for a wait of a minute.
-func rateLimit(resp *http.Response, now time.Time) (time.Time, bool) {
+func rateLimit(resp *http.Response, now time.Time, reserve int) (time.Time, bool) {
 	refused := resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusTooManyRequests
 	if s, err := strconv.Atoi(resp.Header.Get("Retry-After")); refused && err == nil && s >= 0 {
 		return now.Add(time.Duration(min(s, 86400)) * time.Second), true
 	}
-	if resp.Header.Get("X-RateLimit-Remaining") == "0" {
+	if left, err := strconv.Atoi(resp.Header.Get("X-RateLimit-Remaining")); err == nil && left <= reserve {
 		if s, err := strconv.ParseInt(resp.Header.Get("X-RateLimit-Reset"), 10, 64); err == nil {
 			return time.Unix(s, 0), true
 		}
@@ -324,6 +392,7 @@ func (g *GitHub) getJSON(ctx context.Context, owner, name, path string, limit in
 
 func (g *GitHub) Repo(ctx context.Context, owner, name string) (*Repo, error) {
 	var r struct {
+		ID    int64  `json:"id"`
 		Name  string `json:"name"`
 		Owner struct {
 			Login string `json:"login"`
@@ -331,6 +400,7 @@ func (g *GitHub) Repo(ctx context.Context, owner, name string) (*Repo, error) {
 		NodeID      string `json:"node_id"`
 		Private     *bool  `json:"private"`
 		Archived    bool   `json:"archived"`
+		Fork        bool   `json:"fork"`
 		Description string `json:"description"`
 		License     struct {
 			SPDX string `json:"spdx_id"`
@@ -352,8 +422,8 @@ func (g *GitHub) Repo(ctx context.Context, owner, name string) (*Repo, error) {
 		r.License.SPDX = ""
 	}
 	return &Repo{
-		Owner: r.Owner.Login, Name: r.Name, NodeID: r.NodeID,
-		Private: *r.Private, Archived: r.Archived,
+		ID: r.ID, Owner: r.Owner.Login, Name: r.Name, NodeID: r.NodeID,
+		Private: *r.Private, Archived: r.Archived, Fork: r.Fork,
 		Description: r.Description, License: r.License.SPDX, Topics: r.Topics,
 		Stars: r.Stars, Forks: r.Forks, OpenIssues: r.OpenIssues,
 		CreatedAt: r.CreatedAt, PushedAt: r.PushedAt,
@@ -396,6 +466,33 @@ func (g *GitHub) ReleaseByTag(ctx context.Context, owner, name, tag string) (*Re
 	}
 	rel := Release(r)
 	return &rel, nil
+}
+
+// Tags returns at most 1,000 tags.
+func (g *GitHub) Tags(ctx context.Context, owner, name string) ([]TagRef, bool, error) {
+	var all []TagRef
+	for page := 1; page <= tagPages; page++ {
+		var ts []struct {
+			Name   string `json:"name"`
+			Commit struct {
+				SHA string `json:"sha"`
+			} `json:"commit"`
+		}
+		path := fmt.Sprintf("/tags?per_page=%d&page=%d", tagsPerPage, page)
+		if err := g.getJSON(ctx, owner, name, path, maxResponse, &ts); err != nil {
+			return nil, false, err
+		}
+		for _, t := range ts {
+			if t.Name == "" || !shaRE.MatchString(t.Commit.SHA) {
+				return nil, false, fmt.Errorf("GitHub %s/%s%s: unexpected response", owner, name, path)
+			}
+			all = append(all, TagRef{t.Name, t.Commit.SHA})
+		}
+		if len(ts) < tagsPerPage {
+			return all, true, nil
+		}
+	}
+	return all, false, nil
 }
 
 func (g *GitHub) Tag(ctx context.Context, owner, name, tag string) (*Tag, error) {

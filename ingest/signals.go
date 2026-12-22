@@ -3,6 +3,8 @@ package ingest
 import (
 	"context"
 	"time"
+
+	"github.com/brennanMKE/CraftySeaOtter/card"
 )
 
 // Signals are a package's activity numbers (spec section 3.2). They change daily,
@@ -17,7 +19,9 @@ type Signals struct {
 	PushedAt        string `json:"pushed_at"`
 	LastReleaseDate string `json:"last_release_date,omitempty"`
 	// Releases12m counts published releases, those of Go submodules included and
-	// pre-releases not. It covers at most the releases Forge.Releases returns.
+	// pre-releases not, or version tags if the repo publishes no releases. The
+	// builder counts at most the releases Forge.Releases returns, and at most 6
+	// tags; GitHub.Signals counts at most 100 of either.
 	Releases12m int `json:"releases_12m"`
 	Commits90d  int `json:"commits_90d"`
 	// The next three need sources the builder doesn't read yet: GraphQL, deps.dev
@@ -31,7 +35,8 @@ type Signals struct {
 	ObservedAt       string `json:"observed_at"`
 }
 
-func (b *Builder) signals(ctx context.Context, repo *Repo, all []Release) (*Signals, error) {
+func (b *Builder) signals(ctx context.Context, h *history, rel *card.Release) (*Signals, error) {
+	repo := h.repo
 	now := time.Now()
 	if b.Now != nil {
 		now = b.Now()
@@ -60,8 +65,12 @@ func (b *Builder) signals(ctx context.Context, repo *Repo, all []Release) (*Sign
 		Archived:   repo.Archived,
 		ObservedAt: formatTime(now),
 	}
-	var last time.Time
-	for _, r := range all {
+	last, _ := time.Parse(timeLayout, rel.Date)
+	list := h.all
+	if h.tagsOnly {
+		list = h.rels
+	}
+	for _, r := range list {
 		if r.Draft || r.Prerelease || isPrereleaseTag(r.Tag) {
 			continue
 		}

@@ -16,8 +16,12 @@
 //   - Of what is left the highest version wins, not the newest date, so a late
 //     fix to an old version doesn't replace a newer one. Tags that are not
 //     versions count only if the repo has no others; then the newest date wins.
-//   - A repo without a published release is refused with [ErrNoRelease], even if
-//     it has tags.
+//   - A repo that has published no release at all is described by its highest
+//     stable version tag, as many Go projects only tag. Such a card has no notes
+//     URL, and its date is the annotated tag's or the commit's.
+//   - A repo whose releases are all ruled out above, or that has neither releases
+//     nor version tags, is refused with [ErrNoRelease].
+//   - A stable tag newer than the latest release gives a warning, not a card.
 //
 // A release whose tag moved to another commit after the card recorded it is
 // never adopted: [Builder.Refresh] returns a [RetaggedError].

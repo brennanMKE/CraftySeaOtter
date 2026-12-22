@@ -3,6 +3,7 @@ package ingest
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
@@ -75,11 +76,12 @@ func VerifyStale(r StaleReport, current card.Release, facts *ReleaseFacts) Stale
 }
 
 // StaleFacts fetches what VerifyStale needs. It returns nil facts, and no error,
-// if the release doesn't exist.
+// if the release doesn't exist. In a repo that publishes no releases, a tag counts
+// as one.
 func (b *Builder) StaleFacts(ctx context.Context, owner, name, tag string) (*ReleaseFacts, error) {
 	rel, err := b.Forge.ReleaseByTag(ctx, owner, name, tag)
 	if errors.Is(err, ErrNotFound) {
-		return nil, nil
+		return b.staleTag(ctx, owner, name, tag)
 	} else if err != nil {
 		return nil, err
 	}
@@ -91,4 +93,26 @@ func (b *Builder) StaleFacts(ctx context.Context, owner, name, tag string) (*Rel
 		return nil, err
 	}
 	return f, nil
+}
+
+func (b *Builder) staleTag(ctx context.Context, owner, name, tag string) (*ReleaseFacts, error) {
+	all, err := b.Forge.Releases(ctx, owner, name)
+	if err != nil {
+		return nil, err
+	}
+	if slices.ContainsFunc(all, func(r Release) bool { return !r.Draft }) {
+		return nil, nil
+	}
+	t, err := b.Forge.Tag(ctx, owner, name, tag)
+	if errors.Is(err, ErrNotFound) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	if t.Date.IsZero() {
+		if t.Date, err = b.Forge.CommitDate(ctx, owner, name, t.Commit); err != nil {
+			return nil, err
+		}
+	}
+	return &ReleaseFacts{Release{Tag: tag, PublishedAt: t.Date}, t.Commit}, nil
 }

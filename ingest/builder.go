@@ -51,6 +51,8 @@ type Builder struct {
 	// Keyword maps a repo topic to a keyword of the vocabulary. If it is nil, new
 	// cards have no keywords.
 	Keyword func(topic string) (keyword string, ok bool)
+	// NoSignals leaves Result.Signals nil and saves two requests per repo.
+	NoSignals bool
 	// Now is the time signals are observed at; nil means time.Now. It never
 	// affects a card.
 	Now func() time.Time
@@ -67,7 +69,7 @@ type Identity struct {
 type Result struct {
 	Card     *card.Card
 	Identity Identity
-	// Signals is nil when the card was suspended.
+	// Signals is nil when the card was suspended, and with NoSignals.
 	Signals *Signals
 	// Suspended says why Refresh suspended the card, or is empty.
 	Suspended string
@@ -90,15 +92,16 @@ func (r *Result) warn(format string, args ...any) {
 	r.Warnings = append(r.Warnings, fmt.Sprintf(format, args...))
 }
 
-// Build makes a new card for a public repo's latest release. It returns
+// Build makes a new card for a public repo's latest release, or its highest
+// version tag if it publishes no releases. It returns
 // ErrNoRelease, ErrPrivate or ErrNotFound if there is nothing to describe.
 func (b *Builder) Build(ctx context.Context, owner, name string) (*Result, error) {
 	return b.build(ctx, owner, name, "")
 }
 
-// BuildTag is Build for one tag, chosen by an operator. The repo must have at
-// least one published release, but the tag itself need not be one: then the card
-// has no notes URL, and its date is the annotated tag's or the commit's.
+// BuildTag is Build for one tag, chosen by an operator. The tag need not be a
+// published release: then the card has no notes URL, and its date is the
+// annotated tag's or the commit's.
 func (b *Builder) BuildTag(ctx context.Context, owner, name, tag string) (*Result, error) {
 	if tag == "" {
 		return nil, errors.New("ingest: no tag given")
@@ -115,33 +118,30 @@ func (b *Builder) build(ctx context.Context, owner, name, tag string) (*Result, 
 	if !strings.EqualFold(repo.Owner+"/"+repo.Name, owner+"/"+name) {
 		res.warn("the repo is now %s/%s", repo.Owner, repo.Name)
 	}
-	all, err := b.Forge.Releases(ctx, repo.Owner, repo.Name)
+	h, err := b.history(ctx, repo, res)
 	if err != nil {
 		return nil, err
 	}
-	rels := eligible(all)
-	if len(rels) == 0 {
-		return nil, noRelease(repo, all)
-	}
-
 	var rel *card.Release
-	if tag == "" {
-		rel, err = b.release(ctx, repo, rels[0])
+	if tag != "" {
+		rel, err = b.taggedRelease(ctx, h, tag, res)
+	} else if len(h.rels) == 0 {
+		return nil, noRelease(h)
 	} else {
-		rel, err = b.taggedRelease(ctx, repo, all, tag, res)
+		rel, err = b.release(ctx, h, h.rels[0])
 	}
 	if err != nil {
 		return nil, err
 	}
 	relDate, _ := time.Parse(timeLayout, rel.Date)
-	for _, r := range rels {
+	for _, r := range h.rels {
 		if len(rel.Previous) == card.MaxPrevious {
 			break
 		}
 		if r.Tag == rel.Tag || !Newer(rel.Tag, relDate, r.Tag, r.PublishedAt) {
 			continue
 		}
-		old, err := b.release(ctx, repo, r)
+		old, err := b.release(ctx, h, r)
 		if errors.Is(err, ErrNotFound) {
 			res.warn("previous release %q was left out: its tag is gone", r.Tag)
 			continue
@@ -175,8 +175,10 @@ func (b *Builder) build(ctx context.Context, owner, name, tag string) (*Result, 
 	if err := b.repoGuidance(ctx, repo, res); err != nil {
 		return nil, err
 	}
-	if res.Signals, err = b.signals(ctx, repo, all); err != nil {
-		return nil, err
+	if !b.NoSignals {
+		if res.Signals, err = b.signals(ctx, h, c.Release); err != nil {
+			return nil, err
+		}
 	}
 	return res.finish()
 }
@@ -242,26 +244,26 @@ func (b *Builder) Refresh(ctx context.Context, prev *card.Card, stored Identity)
 	}
 	c.Repo = webURL + repo.Owner + "/" + repo.Name
 
-	all, err := b.Forge.Releases(ctx, repo.Owner, repo.Name)
+	h, err := b.history(ctx, repo, res)
 	if err != nil {
 		return nil, err
 	}
-	rels := eligible(all)
+	rels := h.rels
 	curDate, _ := time.Parse(timeLayout, c.Release.Date)
 	newer := len(rels) > 0 && rels[0].Tag != c.Release.Tag &&
 		Newer(rels[0].Tag, rels[0].PublishedAt, c.Release.Tag, curDate)
 
-	if err := b.checkTag(ctx, repo, c.Release, newer, res); err != nil {
+	if err := b.checkTag(ctx, h, c.Release, newer, res); err != nil {
 		return nil, err
 	}
 	if newer {
-		rel, err := b.release(ctx, repo, rels[0])
+		rel, err := b.release(ctx, h, rels[0])
 		if err != nil {
 			return nil, err
 		}
 		rel.Previous = rotate(c.Release, rel.Tag)
 		c.Release = rel
-	} else if i := slices.IndexFunc(rels, func(r Release) bool { return r.Tag == c.Release.Tag }); i >= 0 && c.Release.NotesURL == "" {
+	} else if i := slices.IndexFunc(rels, func(r Release) bool { return r.Tag == c.Release.Tag }); i >= 0 && !h.tagsOnly && c.Release.NotesURL == "" {
 		// The card was built from a tag, and its release was published since.
 		c.Release.Date, c.Release.NotesURL = formatTime(rels[i].PublishedAt), notesURL(repo, c.Release.Tag)
 	} else if res.PreviousID != "" && c.Release.NotesURL != "" {
@@ -276,25 +278,27 @@ func (b *Builder) Refresh(ctx context.Context, prev *card.Card, stored Identity)
 	if err := b.repoGuidance(ctx, repo, res); err != nil {
 		return nil, err
 	}
-	if res.Signals, err = b.signals(ctx, repo, all); err != nil {
-		return nil, err
+	if !b.NoSignals {
+		if res.Signals, err = b.signals(ctx, h, c.Release); err != nil {
+			return nil, err
+		}
 	}
 	return res.finish()
 }
 
 // checkTag compares the card's current release tag with the forge.
-func (b *Builder) checkTag(ctx context.Context, repo *Repo, rel *card.Release, newer bool, res *Result) error {
-	t, err := b.Forge.Tag(ctx, repo.Owner, repo.Name, rel.Tag)
+func (b *Builder) checkTag(ctx context.Context, h *history, rel *card.Release, newer bool, res *Result) error {
+	commit, err := b.commit(ctx, h, rel.Tag)
 	switch {
 	case errors.Is(err, ErrNotFound):
 		res.warn("the tag of the card's release %q is gone", rel.Tag)
 		return nil
 	case err != nil:
 		return err
-	case t.Commit == rel.Commit:
+	case commit == rel.Commit:
 		return nil
 	}
-	moved := &RetaggedError{Tag: rel.Tag, Was: rel.Commit, Now: t.Commit}
+	moved := &RetaggedError{Tag: rel.Tag, Was: rel.Commit, Now: commit}
 	if !newer {
 		return moved
 	}
@@ -327,50 +331,133 @@ func (b *Builder) repo(ctx context.Context, owner, name string) (*Repo, error) {
 
 func packageID(repo *Repo) string { return strings.ToLower(repo.Owner + "/" + repo.Name) }
 
-func noRelease(repo *Repo, all []Release) error {
-	why := "a git tag alone is not a release"
-	if len(all) > 0 {
-		why = fmt.Sprintf("the %d most recent are drafts, pre-releases or Go submodule releases", len(all))
-	}
-	return fmt.Errorf("%s/%s: %w; %s", repo.Owner, repo.Name, ErrNoRelease, why)
+// history is what a repo has released.
+type history struct {
+	repo *Repo
+	all  []Release // as the forge reports them
+	// rels are the releases a card can describe, newest first. If tagsOnly is
+	// set they are version tags of a repo that publishes no releases, and only
+	// those that date has filled in have a date.
+	rels     []Release
+	tagsOnly bool
+	commits  map[string]string // tag to commit
 }
 
-func (b *Builder) release(ctx context.Context, repo *Repo, r Release) (*card.Release, error) {
-	t, err := b.Forge.Tag(ctx, repo.Owner, repo.Name, r.Tag)
+// history reads the releases and tags, and picks what a card can describe.
+func (b *Builder) history(ctx context.Context, repo *Repo, res *Result) (*history, error) {
+	h := &history{repo: repo, commits: map[string]string{}}
+	var err error
+	if h.all, err = b.Forge.Releases(ctx, repo.Owner, repo.Name); err != nil {
+		return nil, err
+	}
+	tags, complete, err := b.Forge.Tags(ctx, repo.Owner, repo.Name)
+	if err != nil {
+		return nil, err
+	}
+	for _, t := range tags {
+		h.commits[t.Name] = t.Commit
+	}
+	h.rels = eligible(h.all)
+	stable := stableTags(tags)
+	if slices.ContainsFunc(h.all, func(r Release) bool { return !r.Draft }) {
+		if len(h.rels) > 0 && len(stable) > 0 {
+			latest, ok := parseVersion(h.rels[0].Tag)
+			if tag, _ := parseVersion(stable[0].Name); ok && tag.compare(latest) > 0 {
+				res.warn("tag %q is newer than the latest release, %q", stable[0].Name, h.rels[0].Tag)
+			}
+		}
+		return h, nil
+	}
+	h.tagsOnly = true
+	if len(stable) == 0 {
+		return h, nil
+	}
+	res.warn("the repo publishes no releases; the card describes version tags and has no notes URL")
+	if !complete {
+		res.warn("the repo has more tags than were read; a higher version may be missing")
+	}
+	// Each date costs a request or two, so read only what a card can show.
+	for _, t := range stable[:min(len(stable), card.MaxPrevious+1)] {
+		date, err := b.tagDate(ctx, repo, t.Name, t.Commit)
+		if err != nil {
+			return nil, err
+		}
+		h.rels = append(h.rels, Release{Tag: t.Name, PublishedAt: date})
+	}
+	return h, nil
+}
+
+// tagDate is when an annotated tag was made, or its commit.
+func (b *Builder) tagDate(ctx context.Context, repo *Repo, tag, commit string) (time.Time, error) {
+	t, err := b.Forge.Tag(ctx, repo.Owner, repo.Name, tag)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("resolve tag %q: %w", tag, err)
+	}
+	if t.Commit != commit {
+		return time.Time{}, fmt.Errorf("tag %q moved while it was read", tag)
+	}
+	if !t.Date.IsZero() {
+		return t.Date, nil
+	}
+	return b.Forge.CommitDate(ctx, repo.Owner, repo.Name, commit)
+}
+
+// commit resolves a tag, without a request if the tag list had it.
+func (b *Builder) commit(ctx context.Context, h *history, tag string) (string, error) {
+	if c, ok := h.commits[tag]; ok {
+		return c, nil
+	}
+	t, err := b.Forge.Tag(ctx, h.repo.Owner, h.repo.Name, tag)
+	if err != nil {
+		return "", err
+	}
+	return t.Commit, nil
+}
+
+func noRelease(h *history) error {
+	why := "it has no release and no stable version tag"
+	if !h.tagsOnly {
+		why = fmt.Sprintf("its %d most recent releases are drafts, pre-releases or Go submodule releases", len(h.all))
+	}
+	return fmt.Errorf("%s/%s: %w; %s", h.repo.Owner, h.repo.Name, ErrNoRelease, why)
+}
+
+func (b *Builder) release(ctx context.Context, h *history, r Release) (*card.Release, error) {
+	commit, err := b.commit(ctx, h, r.Tag)
 	if err != nil {
 		return nil, fmt.Errorf("resolve the tag of release %q: %w", r.Tag, err)
 	}
-	return &card.Release{
-		Tag: r.Tag, Commit: t.Commit, Date: formatTime(r.PublishedAt), NotesURL: notesURL(repo, r.Tag),
-	}, nil
+	rel := &card.Release{Tag: r.Tag, Commit: commit, Date: formatTime(r.PublishedAt)}
+	if !h.tagsOnly {
+		rel.NotesURL = notesURL(h.repo, r.Tag)
+	}
+	return rel, nil
 }
 
 // taggedRelease describes the tag an operator asked for.
-func (b *Builder) taggedRelease(ctx context.Context, repo *Repo, all []Release, tag string, res *Result) (*card.Release, error) {
+func (b *Builder) taggedRelease(ctx context.Context, h *history, tag string, res *Result) (*card.Release, error) {
 	if isPrereleaseTag(tag) || isSubmoduleTag(tag) {
 		return nil, fmt.Errorf("tag %q names a pre-release or a Go submodule: %w", tag, ErrNoRelease)
 	}
-	for _, r := range all {
+	for _, r := range h.all {
 		if r.Tag != tag {
 			continue
 		}
 		if len(eligible([]Release{r})) == 0 {
 			return nil, fmt.Errorf("release %q is a draft or a pre-release: %w", tag, ErrNoRelease)
 		}
-		return b.release(ctx, repo, r)
+		return b.release(ctx, h, r)
 	}
-	t, err := b.Forge.Tag(ctx, repo.Owner, repo.Name, tag)
+	commit, err := b.commit(ctx, h, tag)
 	if err != nil {
 		return nil, fmt.Errorf("resolve tag %q: %w", tag, err)
 	}
-	date := t.Date
-	if date.IsZero() {
-		if date, err = b.Forge.CommitDate(ctx, repo.Owner, repo.Name, t.Commit); err != nil {
-			return nil, err
-		}
+	date, err := b.tagDate(ctx, h.repo, tag, commit)
+	if err != nil {
+		return nil, err
 	}
 	res.warn("tag %q has no published release among the most recent ones; its date comes from git and the card has no notes URL", tag)
-	return &card.Release{Tag: tag, Commit: t.Commit, Date: formatTime(date)}, nil
+	return &card.Release{Tag: tag, Commit: commit, Date: formatTime(date)}, nil
 }
 
 func notesURL(repo *Repo, tag string) string {
@@ -393,12 +480,26 @@ func (b *Builder) summary(c *card.Card, repo *Repo, res *Result) string {
 		res.warn("the repo has no usable description; the summary is a placeholder")
 		return "No description on GitHub."
 	}
-	probe := &card.Card{Repo: c.Repo, Summary: s}
-	if ps := probe.Check(card.Policy{}); len(ps) > 0 {
-		res.warn("the repo's description was refused (%s); the summary is a placeholder", ps[0].Message)
-		return "No usable description on GitHub."
+	check := func(s string) []card.Problem {
+		return (&card.Card{Repo: c.Repo, Summary: s}).Check(card.Policy{})
 	}
-	return s
+	ps := check(s)
+	if len(ps) == 0 {
+		return s
+	}
+	var kept string
+	for sentence := range strings.SplitAfterSeq(s, ". ") {
+		if len(check(kept+sentence)) > 0 {
+			break
+		}
+		kept += sentence
+	}
+	if kept = strings.TrimSpace(kept); kept != "" {
+		res.warn("the repo's description was refused (%s); the summary has only its beginning", ps[0].Message)
+		return kept
+	}
+	res.warn("the repo's description was refused (%s); the summary is a placeholder", ps[0].Message)
+	return "No usable description on GitHub."
 }
 
 // clean removes characters a card refuses and puts text on one line.
@@ -476,7 +577,9 @@ func (b *Builder) releaseFiles(ctx context.Context, repo *Repo, res *Result) err
 	// Commands for other ecosystems were not written here; keep them.
 	old := c.Install
 	c.Install = nil
+	var langs, platforms []string
 	if slices.Contains(files, "go.mod") {
+		langs, platforms = []string{"go"}, goPlatforms
 		var in card.Install
 		mod, err := b.Forge.File(ctx, repo.Owner, repo.Name, c.Release.Commit, "go.mod")
 		if err == nil {
@@ -491,6 +594,20 @@ func (b *Builder) releaseFiles(ctx context.Context, repo *Repo, res *Result) err
 		}
 	}
 	if slices.Contains(files, "Package.swift") {
+		manifest, err := b.Forge.File(ctx, repo.Owner, repo.Name, c.Release.Commit, "Package.swift")
+		if err != nil && !errors.Is(err, ErrUnusable) {
+			return err
+		}
+		declared, ok := swiftPlatforms(string(manifest))
+		if !ok || err != nil {
+			res.warn("Package.swift declares its platforms in a way that can't be read")
+		}
+		langs = append(langs, "swift")
+		for _, p := range declared {
+			if !slices.Contains(platforms, p) {
+				platforms = append(platforms[:len(platforms):len(platforms)], p)
+			}
+		}
 		if v, ok := parseVersion(c.Release.Tag); !ok || !v.patch {
 			res.warn("no Swift install command: tag %q is not a full version", c.Release.Tag)
 		} else {
@@ -500,12 +617,67 @@ func (b *Builder) releaseFiles(ctx context.Context, repo *Repo, res *Result) err
 			})
 		}
 	}
+	addTags(c, langs, platforms)
 	for _, in := range old {
 		if in.Ecosystem != "go" && in.Ecosystem != "swift" {
 			c.Install = append(c.Install, in)
 		}
 	}
 	return nil
+}
+
+// goPlatforms are the platforms of a Go module. A module declares none, and the
+// toolchain builds for all of them, so this is a default and not a fact. It is
+// wrong for a module that wraps one system's API; edit such a card.
+var goPlatforms = []string{"linux", "macos", "windows"}
+
+// addTags makes sure a card is tagged with the languages it can be used from, and
+// fills in platforms if it has none. Tags that are there may have been edited.
+func addTags(c *card.Card, langs, platforms []string) {
+	if len(langs)+len(platforms) == 0 {
+		return
+	}
+	if c.Tags == nil {
+		c.Tags = &card.Tags{}
+	}
+	for _, l := range langs {
+		if !slices.Contains(c.Tags.Lang, l) {
+			c.Tags.Lang = append(c.Tags.Lang, l)
+		}
+	}
+	if len(c.Tags.Platform) == 0 {
+		c.Tags.Platform = slices.Sorted(slices.Values(platforms))
+	}
+}
+
+var (
+	swiftCommentRE   = regexp.MustCompile(`(?m)(^|\s)//.*$|(?s:/\*.*?\*/)`)
+	swiftPlatformsRE = regexp.MustCompile(`\bplatforms\s*:\s*(\[[^\]]*\])?`)
+	swiftPlatformRE  = regexp.MustCompile(`\.(\w+)\(`)
+	swiftNames       = map[string][]string{ // as the tags of Apple's built-in cards
+		"macOS": {"macos"}, "iOS": {"ios", "ipados"}, "tvOS": {"tvos"},
+		"watchOS": {"watchos"}, "visionOS": {"visionos"}, "linux": {"linux"},
+	}
+)
+
+// swiftPlatforms reads the platforms list of a Package.swift, without running it.
+// A package without the list supports every Apple platform, by SwiftPM's rules.
+// The list says nothing about Linux, so neither does the result. It returns false
+// if the list is not written out in place.
+func swiftPlatforms(manifest string) ([]string, bool) {
+	m := swiftPlatformsRE.FindStringSubmatch(swiftCommentRE.ReplaceAllString(manifest, ""))
+	if m == nil {
+		return []string{"ios", "ipados", "macos", "tvos", "visionos", "watchos"}, true
+	}
+	var out []string
+	for _, p := range swiftPlatformRE.FindAllStringSubmatch(m[1], -1) {
+		for _, tag := range swiftNames[p[1]] {
+			if !slices.Contains(out, tag) {
+				out = append(out, tag)
+			}
+		}
+	}
+	return out, len(out) > 0
 }
 
 // addInstall adds a command only if it passes the checks clients run again.

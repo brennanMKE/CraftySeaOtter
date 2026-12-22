@@ -1,0 +1,125 @@
+# Blueprints (docs/registry-spec.md section 3.5).
+#
+# Modules only, never packages. `depends_on` may name a module in the same or an
+# earlier stage. A required module may not depend on an optional one. The frame
+# stage adds no modules: it puts a stand-in behind each one listed here. The
+# fixtures stage is the project's own features, so it lists none either.
+schema: 1
+stages: [foundation, frame, systems, enclosure, fixtures]
+blueprints:
+  - id: web-service
+    title: HTTP service that other programs call
+    use_when: ["Programs, apps or agents call it over HTTP and no pages are shown"]
+    avoid_when: ["People use it in a browser: use web-app", "It only passes data to and from someone else's service: use integration"]
+    modules:
+      - { module: config,        stage: foundation }
+      - { module: logging,       stage: foundation }
+      - { module: testing,       stage: foundation }
+      - { module: persistence,   stage: systems,   depends_on: [config, logging] }
+      - { module: networking,    stage: systems,   depends_on: [config, logging] }
+      - { module: auth,          stage: systems,   depends_on: [persistence, networking] }
+      - { module: storage,       stage: systems,   optional: true, depends_on: [config] }
+      - { module: queue,         stage: systems,   optional: true, depends_on: [persistence, logging] }
+      - { module: search,        stage: systems,   optional: true, depends_on: [persistence] }
+      - { module: payments,      stage: systems,   optional: true, depends_on: [persistence, networking] }
+      - { module: notifications, stage: systems,   optional: true, depends_on: [config, networking] }
+
+  - id: web-app
+    title: Web application with user accounts
+    use_when: ["People sign in and work with their own data in a browser"]
+    avoid_when: ["The pages are the same for everyone: use static-site", "Only programs call it: use web-service"]
+    modules:
+      - { module: config,        stage: foundation }
+      - { module: logging,       stage: foundation }
+      - { module: testing,       stage: foundation }
+      - { module: persistence,   stage: systems,   depends_on: [config, logging] }
+      - { module: networking,    stage: systems,   depends_on: [config, logging] }
+      - { module: auth,          stage: systems,   depends_on: [persistence, networking] }
+      - { module: storage,       stage: systems,   optional: true, depends_on: [config] }
+      - { module: queue,         stage: systems,   optional: true, depends_on: [persistence, logging] }
+      - { module: notifications, stage: systems,   optional: true, depends_on: [config, networking] }
+      - { module: payments,      stage: systems,   optional: true, depends_on: [persistence, networking] }
+      - { module: search,        stage: systems,   optional: true, depends_on: [persistence] }
+      - { module: content,       stage: systems,   optional: true }
+      - { module: ui,            stage: enclosure, depends_on: [auth, networking] }
+
+  - id: mac-app
+    title: Mac application
+    use_when: ["People work with it in windows or the menu bar on a Mac"]
+    avoid_when: ["It is only run from a terminal: use cli", "It has to run on other desktop systems too: use web-app"]
+    modules:
+      - { module: config,        stage: foundation }
+      - { module: logging,       stage: foundation }
+      - { module: testing,       stage: foundation }
+      - { module: persistence,   stage: systems,   depends_on: [config, logging] }
+      - { module: storage,       stage: systems,   optional: true, depends_on: [config] }
+      - { module: networking,    stage: systems,   optional: true, depends_on: [config, logging] }
+      - { module: auth,          stage: systems,   optional: true, depends_on: [config, networking] }
+      - { module: notifications, stage: systems,   optional: true, depends_on: [config] }
+      - { module: payments,      stage: systems,   optional: true, depends_on: [persistence] }
+      - { module: search,        stage: systems,   optional: true, depends_on: [persistence] }
+      - { module: content,       stage: systems,   optional: true }
+      - { module: crypto,        stage: systems,   optional: true, depends_on: [config] }
+      - { module: updates,       stage: systems,   optional: true, depends_on: [config, logging] }
+      - { module: ui,            stage: enclosure, depends_on: [persistence, config] }
+
+  - id: ios-app
+    title: iPhone or iPad application
+    use_when: ["People use it on an iPhone or iPad, often offline or for a short time"]
+    avoid_when: ["It only shows the pages of a website: use web-app"]
+    modules:
+      - { module: config,        stage: foundation }
+      - { module: logging,       stage: foundation }
+      - { module: testing,       stage: foundation }
+      - { module: persistence,   stage: systems,   depends_on: [config, logging] }
+      - { module: networking,    stage: systems,   optional: true, depends_on: [config, logging] }
+      - { module: auth,          stage: systems,   optional: true, depends_on: [config, networking] }
+      - { module: storage,       stage: systems,   optional: true, depends_on: [config] }
+      - { module: queue,         stage: systems,   optional: true, depends_on: [persistence, logging] }
+      - { module: notifications, stage: systems,   optional: true, depends_on: [config] }
+      - { module: payments,      stage: systems,   optional: true, depends_on: [persistence] }
+      - { module: search,        stage: systems,   optional: true, depends_on: [persistence] }
+      - { module: ui,            stage: enclosure, depends_on: [persistence, config] }
+
+  - id: cli
+    title: Command-line tool
+    use_when: ["People, scripts or agents run it in a terminal and read what it prints"]
+    avoid_when: ["It has to keep running and answer requests: use web-service", "It is a script of a few dozen lines: no blueprint is needed"]
+    modules:
+      - { module: config,        stage: foundation }
+      - { module: logging,       stage: foundation }
+      - { module: testing,       stage: foundation }
+      - { module: storage,       stage: systems,   optional: true, depends_on: [config] }
+      - { module: persistence,   stage: systems,   optional: true, depends_on: [config] }
+      - { module: networking,    stage: systems,   optional: true, depends_on: [config, logging] }
+      - { module: auth,          stage: systems,   optional: true, depends_on: [config, networking] }
+      - { module: content,       stage: systems,   optional: true }
+      - { module: updates,       stage: systems,   optional: true, depends_on: [config, logging] }
+      - { module: cli,           stage: enclosure, depends_on: [config, logging] }
+
+  - id: static-site
+    title: Website with the same pages for everyone
+    use_when: ["The pages change only when someone publishes, and nobody signs in"]
+    avoid_when: ["People sign in or save their own data: use web-app"]
+    modules:
+      - { module: config,        stage: foundation }
+      - { module: testing,       stage: foundation }
+      - { module: content,       stage: systems,   depends_on: [config] }
+      - { module: storage,       stage: systems,   optional: true, depends_on: [config] }
+      - { module: search,        stage: systems,   optional: true, depends_on: [content] }
+      - { module: ui,            stage: enclosure, depends_on: [content] }
+
+  - id: integration
+    title: Client for someone else's service
+    use_when: ["It connects an application to an outside service, or moves data between two services"]
+    avoid_when: ["The service already has a maintained client package: use that instead", "Other programs call it as a service of its own: use web-service"]
+    modules:
+      - { module: config,        stage: foundation }
+      - { module: logging,       stage: foundation }
+      - { module: testing,       stage: foundation }
+      - { module: networking,    stage: systems,   depends_on: [config, logging] }
+      - { module: auth,          stage: systems,   depends_on: [config, networking] }
+      - { module: crypto,        stage: systems,   optional: true, depends_on: [config] }
+      - { module: persistence,   stage: systems,   optional: true, depends_on: [config] }
+      - { module: queue,         stage: systems,   optional: true, depends_on: [logging] }
+      - { module: content,       stage: systems,   optional: true }

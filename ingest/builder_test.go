@@ -511,9 +511,16 @@ func TestRename(t *testing.T) {
 		c.Status != card.StatusActive || c.Release.NotesURL != "https://github.com/Acme/Gadget/releases/tag/v1.0.0" {
 		t.Errorf("%+v", c)
 	}
-	// go.mod still names the old repo.
-	if len(c.Install) != 0 || len(res.Warnings) == 0 {
+	// go.mod still names the old repo, which leads here.
+	if len(c.Install) != 1 || c.Install[0].Module != "github.com/acme/widget" {
 		t.Errorf("%+v %q", c.Install, res.Warnings)
+	}
+	// Someone else took the old name.
+	f.routes["/Acme/Gadget"] = f.routes["/acme/widget"]
+	prev.Repo, prev.PackageID, prev.Release.NotesURL = c.Repo, "acme/older", ""
+	f.setRepo("acme", "widget", "R_9", nil)
+	if res := refresh(t, f, prev); len(res.Card.Install) != 0 || len(res.Warnings) == 0 {
+		t.Errorf("%+v %q", res.Card.Install, res.Warnings)
 	}
 }
 

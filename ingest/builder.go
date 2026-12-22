@@ -583,7 +583,14 @@ func (b *Builder) releaseFiles(ctx context.Context, repo *Repo, res *Result) err
 		var in card.Install
 		mod, err := b.Forge.File(ctx, repo.Owner, repo.Name, c.Release.Commit, "go.mod")
 		if err == nil {
-			in, err = goInstall(repo, c.Release.Tag, mod)
+			var other string
+			if in, other, err = goInstall(repo, c.Release.Tag, mod); err == nil && other != "" {
+				if old, forgeErr := b.isOldName(ctx, repo, other); forgeErr != nil {
+					return forgeErr
+				} else if !old {
+					err = fmt.Errorf("go.mod names another repo's module, %q", "github.com/"+other)
+				}
+			}
 		} else if !errors.Is(err, ErrUnusable) {
 			return err
 		}
@@ -711,15 +718,16 @@ var (
 )
 
 // goInstall reads the module path from go.mod and checks that "go get" of it at
-// the release's tag can work and stays with this repo.
-func goInstall(repo *Repo, tag string, goMod []byte) (card.Install, error) {
+// the release's tag can work. If the path names another repo on the forge it
+// returns that repo as other, and the caller must check it.
+func goInstall(repo *Repo, tag string, goMod []byte) (in card.Install, other string, err error) {
 	module := goModulePath(string(goMod))
 	if !goPathRE.MatchString(module) {
-		return card.Install{}, errors.New("go.mod has no usable module path")
+		return in, "", errors.New("go.mod has no usable module path")
 	}
 	v, ok := parseVersion(tag)
 	if !ok || !v.patch || !strings.HasPrefix(tag, "v") || strings.Contains(tag, "+") {
-		return card.Install{}, fmt.Errorf("tag %q is not a Go version", tag)
+		return in, "", fmt.Errorf("tag %q is not a Go version", tag)
 	}
 	base, major, fits := module, "", false
 	if m := gopkgRE.FindStringSubmatch(module); m != nil {
@@ -735,19 +743,37 @@ func goInstall(repo *Repo, tag string, goMod []byte) (card.Install, error) {
 		}
 	}
 	if !fits {
-		return card.Install{}, fmt.Errorf("module path %q does not fit version %q", module, tag)
+		return in, "", fmt.Errorf("module path %q does not fit version %q", module, tag)
 	}
-	// A path on the forge itself names a repo, so another repo's path is a fork or
-	// a copy that kept its go.mod: "go get" would fetch the original.
 	own := "github.com/" + repo.Owner + "/" + repo.Name
-	if strings.HasPrefix(module, "github.com/") && !strings.EqualFold(base, own) {
-		return card.Install{}, fmt.Errorf("go.mod names another repo's module, %q", module)
+	if path, ok := strings.CutPrefix(base, "github.com/"); ok && !strings.EqualFold(base, own) {
+		if _, _, err := ParseRepo(path); err != nil {
+			return in, "", fmt.Errorf("module path %q is not at the root of a repo", module)
+		}
+		other = path
 	}
-	in := card.Install{Ecosystem: "go", Command: "go get " + module + "@" + tag}
+	in = card.Install{Ecosystem: "go", Command: "go get " + module + "@" + tag}
 	if module != own {
 		in.Module = module
 	}
-	return in, nil
+	return in, other, nil
+}
+
+// isOldName reports whether other is an old name of this repo, to which the forge
+// still redirects. If not, the repo is a fork or a copy that kept its go.mod, and
+// "go get" would fetch the original.
+func (b *Builder) isOldName(ctx context.Context, repo *Repo, other string) (bool, error) {
+	owner, name, err := ParseRepo(other)
+	if err != nil {
+		return false, err
+	}
+	r, err := b.Forge.Repo(ctx, owner, name)
+	if errors.Is(err, ErrNotFound) {
+		return false, nil
+	} else if err != nil {
+		return false, err
+	}
+	return r.NodeID == repo.NodeID, nil
 }
 
 func goModulePath(mod string) string {

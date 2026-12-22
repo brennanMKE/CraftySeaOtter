@@ -16,7 +16,7 @@ Do agents that have `otto`, its skill and today's cards ship fewer defects than 
 ## How it will be judged
 
 - **Main measure:** failed hidden tests per run, averaged within each task and then across the 12 tasks. A task counts once, however many tests it has. A program that doesn't build fails all its tests.
-- **Uncertain tests:** the author doubted that 9 tests are fair. They are excluded from the main measure and reported separately. The list is `UNSURE` in `sum.py`.
+- **Uncertain tests:** the author doubted that 8 tests are fair. They are excluded from the main measure and reported separately. The list is `UNSURE` in `sum.py`.
 - **Cards help** if the `otto` side has at least 25% fewer failures, and is better on more tasks than it is worse.
 - **Also reported:** cost, time, how often `otto` was used, and every task where the `otto` side did worse.
 - **Runs:** 3 a side for each task, 72 in all. If the result is close to the line, 2 more a side for every task, not only the close ones.

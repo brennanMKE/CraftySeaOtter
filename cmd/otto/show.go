@@ -63,6 +63,9 @@ type showResult struct {
 	Install         []shownInstall  `json:"install"`
 	InstallWithheld []withheld      `json:"install_withheld"`
 	Verified        *time.Time      `json:"release_verified_at"` // null if never compared with the repo
+	// VerifyFirst is true if the source is unsigned and this release was not
+	// verified on this machine.
+	VerifyFirst bool `json:"verify_first,omitempty"`
 }
 
 // lookup finds the package named by the only argument and reads its card.
@@ -119,6 +122,7 @@ func (a *app) show(args []string) error {
 			PackageID: r.PackageID, CardHash: r.CardHash, Source: sourceName(r), Status: r.Status, Activity: r.Activity,
 			Guidance: r.Guidance, Flags: rowFlags(r), ReplacedBy: r.ReplacedBy, Card: body, Signals: r.Signals,
 			Links: cardLinks(c), Install: install, InstallWithheld: held, Verified: at,
+			VerifyFirst: r.Unsigned && at == nil,
 		})
 	}
 
@@ -149,6 +153,9 @@ func (a *app) show(args []string) error {
 	}
 	if r.Fallback {
 		a.printf("%s: another dataset's version of this card was refused, and this one may be older. Run `%s sync`.\n", a.word("older_copy"), a.name)
+	}
+	if r.Unsigned {
+		a.printf("%s: the source %s has no signing key, so nothing proves who wrote this card.\n", a.word("unsigned"), r.Source)
 	}
 	if r.Source == "local" {
 		a.printf("This card was made on this machine. No registry has checked it.\n")
@@ -195,6 +202,9 @@ func (a *app) show(args []string) error {
 	}
 	a.heading("Install")
 	a.printf("%s\n", checked)
+	if r.Unsigned && at == nil && !mismatch {
+		a.printf("%s. The source %s is unsigned, so only that check ties this release to its repo.\n", a.style(styleYellow, sprintf("Run `%s verify %s` before you install it", a.name, r.PackageID)), r.Source)
+	}
 	if len(c.Install) == 0 {
 		a.printf("The card has no install command.\n")
 	}

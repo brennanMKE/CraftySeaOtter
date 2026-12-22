@@ -90,6 +90,9 @@ func rowFlags(r *index.Row) []string {
 	if r.Fallback {
 		flags = append(flags, "older_copy")
 	}
+	if r.Unsigned {
+		flags = append(flags, "unsigned")
+	}
 	if r.Overlay {
 		flags = append(flags, "overlay")
 	}

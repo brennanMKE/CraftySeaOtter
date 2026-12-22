@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -120,6 +121,7 @@ type entry struct {
 	replacedBy string
 	dataset    string
 	source     string // the name of the dataset's source, or "local"
+	unsigned   bool   // the source has no key
 	fallback   bool
 }
 
@@ -155,6 +157,19 @@ func suppliers(dir string, sources Sources) ([]supplied, error) {
 func owned(s *home.Source, id string) bool {
 	p, err := card.ParseID(id)
 	return err != nil || s.Owns(p.Company)
+}
+
+// repoOfID reports whether a company's card has the repo that its id names,
+// <company>:<host>/<path>. The id is what people know, and without a signature
+// nothing else ties the card to the company's own repo.
+func repoOfID(c *card.Card) bool {
+	id, err := card.ParseID(c.PackageID)
+	u, urlErr := url.Parse(c.Repo)
+	if err != nil || urlErr != nil {
+		return false
+	}
+	name := func(s string) string { return strings.TrimSuffix(strings.Trim(s, "/"), ".git") }
+	return strings.EqualFold(u.Hostname()+"/"+name(u.Path), name(id.Path))
 }
 
 // notOwned is the reason for refusing an id. It holds only words from the config.
@@ -242,7 +257,10 @@ func (b *builder) load(ctx context.Context) error {
 			if l.c.PackageID != line.PackageID {
 				return refuse("the card is for another package")
 			}
-			e := &entry{card: l.c, hash: line.CardHash, status: l.c.Status, dataset: ds, source: d.source.Name}
+			if d.source.Unsigned && !repoOfID(l.c) {
+				return refuse("its repo is not the one that its id names, so a check against the repo would prove nothing")
+			}
+			e := &entry{card: l.c, hash: line.CardHash, status: l.c.Status, dataset: ds, source: d.source.Name, unsigned: d.source.Unsigned}
 			if line.Status != "" {
 				rank := statusRank(line.Status)
 				if rank < 0 {
@@ -385,7 +403,7 @@ func rights(datasets []supplied) string {
 		if d.err != nil {
 			fmt.Fprintf(&b, "%q refused\n", d.dataset)
 		} else {
-			fmt.Fprintf(&b, "%q %q %q\n", d.dataset, d.source.Name, d.source.Prefix)
+			fmt.Fprintf(&b, "%q %q %q %v\n", d.dataset, d.source.Name, d.source.Prefix, d.source.Unsigned)
 		}
 	}
 	return b.String()
@@ -623,9 +641,9 @@ func (b *builder) fillCard(in *inserter, rowid int, e *entry) {
 	if t, ok := parseDay(day); ok {
 		day = t.Format(time.DateOnly)
 	}
-	in.row("INSERT INTO packages VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+	in.row("INSERT INTO packages VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
 		rowid, id, c.Name, c.Summary, c.Repo, c.License, string(e.status), rel.Tag, day,
-		e.guidance, e.stale, false, e.hash, e.source, Company(id), string(c.Kind), string(c.Stage),
+		e.guidance, e.stale, false, e.hash, e.source, e.unsigned, Company(id), string(c.Kind), string(c.Stage),
 		sql.NullString{String: e.replacedBy, Valid: e.replacedBy != ""}, e.fallback, in.json(d))
 
 	for _, t := range []struct {

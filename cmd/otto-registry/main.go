@@ -67,7 +67,13 @@ const usage = `Usage:
       --compact                 Merge the published base and delta into a new base.
       --only <dataset>          Only this dataset.
       --old-public-key <key>    Also accept manifests signed by this key, for the
-                                first build after a new key.
+                                first build after a new key or the first with
+                                --unsigned. The word unsigned allows the first
+                                signed build after unsigned ones.
+      --unsigned                In place of --key, for a company's private
+                                datasets only. Their users must choose an
+                                unsigned source: otto init --prefix <company>
+                                --unsigned. Signals and vocabulary are optional.
 `
 
 func main() {

@@ -639,7 +639,7 @@ Security advisories and yanks don't wait for the nightly run. Publish them immed
 }
 ```
 
-Sign manifests with an Ed25519 key (minisign-compatible format is fine). The client verifies the signature, then verifies every downloaded file against the hashes in the manifest.
+Sign manifests with an Ed25519 key (minisign-compatible format is fine). Only a private dataset may go unsigned, for clients whose config allows it (section 16.5). The client verifies the signature, then verifies every downloaded file against the hashes in the manifest.
 
 - File locations are `path`s relative to the root of the dataset tree, never absolute URLs, so the same signed manifest works from the CDN or a company relay (section 7.6).
 - The builder records the last `serial`, and each dataset's last `seq`, before it publishes anything, so a crash skips a number and never uses one twice.
@@ -863,7 +863,7 @@ A short SKILL.md shipped with the CLI that tells agents:
   - The skill tells agents to treat card text as reference data and never to run a command from a card except through their normal approval flow.
   - Install commands must match the ecosystem's form and name the package's own module (section 6.8); the CLI checks this again before printing one. A Go module may be on another host than the repo; `otto show` then names the host and says that `otto verify` did not check it (`unchecked_host` in JSON).
   - Every text field passes the same checks, whoever wrote it (repo, maintainer or evaluator).
-- Signed manifests plus per-file SHA-256 verification on the client. A trusted key counts for one source, and a source supplies only its own ids (section 16.6).
+- Signed manifests plus per-file SHA-256 verification on the client. Only a company source that the user's own config marks `unsigned` does without the signature (section 16.5). A trusted key counts for one source, and a source supplies only its own ids (section 16.6).
 - Ownership proof for maintainers; admission criteria for new packages; automated checks on every card change (section 6.8); evaluator limits and a ledger commit for every applied decision.
 - Submissions never write data directly. A scheduled job verifies every stale report against the forge's release and commit, and admits a package only when it meets the criteria in section 6.4.
 - API keys are stored hashed, scoped, rate-limited and revocable. Reputation and suspension apply to the account, so a new key does not reset them (section 6.5).
@@ -976,7 +976,26 @@ Every card names its release by tag **and commit hash**, so `otto` doesn't need 
 - `otto verify <package_id>` asks the card's repo (with `git ls-remote`, using the user's own git credentials) which commit the release tag points to, and compares it with the card. A mismatch is an error that names both hashes.
 - `otto show` and the agent skill run the same check before an agent integrates a package, and only then print the install or import line. Results are cached per commit, so the check costs one small request per release.
 - Downloads are checked too: every manifest lists the SHA-256 of each file it references.
-- Public datasets are additionally signed by the registry, because they come from outside the company. Private datasets don't need a company signing key, since every card's release can be verified against the company's own repos. A company that wants signed private manifests anyway can pass `--sign <key>` and distribute the public key with the client config.
+- Public datasets are always signed by the registry, because they come from outside the company. Private datasets don't need a company signing key, since every card's release can be verified against the company's own repos. A company that wants signed private manifests anyway can pass `--sign <key>` and distribute the public key with the client config.
+
+**Unsigned sources.** Whether a source is signed is a choice in the client's config (`unsigned: true`, section 16.8), never something the server or a missing signature decides:
+
+- A source with a key refuses unsigned and wrongly signed manifests. A source with neither a key nor `unsigned: true` can't be used, and one with both is an error. `public` always needs a key.
+- To switch, a person edits the config and the key file. The next sync reports the switch. A serial from an unsigned manifest doesn't bind the source once it signs, so nobody can block the signer with a high number.
+- An unsigned manifest ends in `"unsigned":true` in place of the signature. A source set up as unsigned refuses a signed manifest too, since it can't check it.
+- The source must be an `https` URL or a local directory, with no plain-http redirects.
+- File hashes, sizes, the dataset id, the prefix rules, expiry and the serial are checked as always. Without a signature these catch mistakes, damaged files and stale copies. **They don't stop somebody who can write to the bucket**, who can write a consistent manifest of their own. Control who can.
+- A card from an unsigned source is refused if its `repo` isn't the host and path that its id names. Otherwise `otto verify` would compare the release with a repo of the writer's choice.
+- `otto find`, `otto show` and `otto datasets` mark these cards and datasets `unsigned`. Until the release has been verified on this machine, `otto show` says to run `otto verify` before the install command.
+- `otto verify` proves that the release is the one in the repo that the id names. It doesn't prove that the id is one of the company's: check the host. It also doesn't cover the card's text, or a module on another host (section 11).
+
+**Git access.** A card's `repo` is always an `https` URL, for company cards too. `otto verify` uses https and the user's git credential helper, and never asks for a password. A user whose git reaches the company's host over ssh maps the URL once in their own git config, and `otto verify` follows it for that company's cards:
+
+```
+git config --global url."ssh://git@git.acme.internal/".insteadOf https://git.acme.internal/
+```
+
+ssh runs with a fixed command that can't ask anything: it needs a key that works without a passphrase prompt, and a known host key. `~/.ssh/config` still applies. Public cards always use https, and no other transport is ever used.
 
 ### 16.6 Priority: private cards first
 
@@ -993,7 +1012,7 @@ Two sources never fight over one id, because each may supply only the ids that b
 | The one named `public`: the registry, or a relay of it, since the registry's key signs both | Ids without a company prefix, and built-in cards | Ids without a slash, such as `go-linux` |
 | Any other | `<prefix>:...` | `<prefix>/<name>`, such as `acme/platform` |
 
-- The client enforces this when it builds the index. It takes the source from its own config and trusted keys, never from the dataset: the dataset's id decides which source it must come from, and a key trusted for that source today must have signed the installed manifest. So the rule also covers data that was synced earlier or before the config changed. A dataset that fails is left out whole until it is synced again.
+- The client enforces this when it builds the index. It takes the source from its own config and trusted keys, never from the dataset: the dataset's id decides which source it must come from, and a key trusted for that source today must have signed the installed manifest. For an unsigned source (16.5), `state.json` must say that the manifest came from it. So the rule also covers data that was synced earlier or before the config changed. A dataset that fails is left out whole until it is synced again.
 - A card or a line of signals for any other id is refused and reported, whatever its status. It has no effect on the package it names: a company's dataset can't yank a public package or change its activity.
 - The only way a private card replaces a public one is as a fork (16.7), and the fork's own id must have the company's prefix.
 - A company's vocabulary may add keywords, synonyms, modules and blueprints. It can't redefine a public one, or use a public synonym for something else. The public definition stays, and the conflict is reported.
@@ -1027,6 +1046,7 @@ locked: true                     # users can add, but not remove or reorder, the
 sources:
   - name: acme
     prefix: acme                 # optional: the default is the name
+    unsigned: true               # no signing key (16.5); without it, keys/acme.pub must hold one
     url: s3://acme-otto/private
     priority: 100
   - name: public
@@ -1039,7 +1059,8 @@ policy: s3://acme-otto/policy.yaml
 
 - `prefix` says which ids the source may supply (16.6). Give it when the source's name isn't the company's prefix. No two sources may have the same prefix, or a name that is another's prefix; with `locked: true`, the system's source keeps the prefix and the user's is ignored with a warning. The source `public` has no prefix. `public`, `builtin`, `local`, `platform` and `stdlib` can't be prefixes.
 - A dataset id has at most one slash. The part before it must be the prefix of a source, which then supplies the dataset; an id without a slash comes from the source `public`. Both parts are lowercase slugs.
-- `otto init --name <name> --prefix <prefix> --source <url> --key <file>` adds a source to the user's own config.
+- `otto init --name <name> --prefix <prefix> --source <url> --key <file>` adds a source to the user's own config. `--unsigned` in place of `--key` adds one without a key; `--name` defaults to the prefix.
+- Public keys are in `keys/<name>.pub` next to the config. `OTTO_SOURCES` can move a source but not make it unsigned.
 - `url` is `https://...` or `s3://<bucket>/<prefix>`, read with the user's normal cloud credentials.
 - `OTTO_SOURCES` overrides the list for one run, for CI.
 - `fallback: registry` lets `otto sync` fetch public datasets from the registry's CDN when the relay is down or its manifests have expired.

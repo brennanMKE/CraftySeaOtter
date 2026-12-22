@@ -20,7 +20,7 @@ import (
 
 // formatVersion is stored in the database as user_version. Raise it when the
 // schema or the meaning of a column changes.
-const formatVersion = 3
+const formatVersion = 4
 
 // FileName is the name of the database in the home directory.
 const FileName = "index.sqlite"
@@ -45,6 +45,7 @@ CREATE TABLE packages (
   overlay INTEGER NOT NULL,
   card_hash TEXT NOT NULL,
   source TEXT NOT NULL,             -- the name of the source, or local
+  unsigned INTEGER NOT NULL,        -- the source has no key, so nothing proves who wrote the card
   company TEXT NOT NULL,            -- the prefix of a company's private id, or ''
   kind TEXT NOT NULL,               -- package, platform or stdlib
   stage TEXT NOT NULL,              -- established, incubating, or '' for built-ins

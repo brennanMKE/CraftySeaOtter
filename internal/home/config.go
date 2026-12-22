@@ -36,6 +36,9 @@ type Source struct {
 	Priority int
 	Fallback string // another URL for the same datasets, "registry" or "none"
 	Locked   bool   // from a locked system config; the user can't change it
+	// Unsigned says that the source's manifests have no signature. Only the config
+	// can say so (spec section 16.5). The public source always needs a key.
+	Unsigned bool
 }
 
 // Owns reports whether the source may supply the ids and datasets of a company,
@@ -67,6 +70,7 @@ type fileConfig struct {
 		URL      string `yaml:"url"`
 		Priority *int   `yaml:"priority"`
 		Fallback string `yaml:"fallback"`
+		Unsigned bool   `yaml:"unsigned"`
 	} `yaml:"sources"`
 	Datasets              []subscriptionEntry `yaml:"datasets"`
 	BuiltinsBeforePrivate *bool               `yaml:"builtins_before_private"`
@@ -147,12 +151,15 @@ func Load(dir, systemDir, override string) (*Config, error) {
 		return nil, err
 	}
 	c := &Config{dir: dir, systemDir: systemDir}
-	merge := func(name, prefix, url string, priority *int, fallback string, locked bool) error {
+	merge := func(name, prefix, url string, priority *int, fallback string, unsigned, locked bool) error {
 		prefix, err := SourcePrefix(name, prefix)
 		if err != nil {
 			return fmt.Errorf("config: %w", err)
 		}
-		s := Source{Name: name, Prefix: prefix, URL: url, Priority: DefaultPriority(name), Fallback: fallback, Locked: locked}
+		if name == PublicSource && unsigned {
+			return errors.New("config: the source public always needs a key; it can't be unsigned")
+		}
+		s := Source{Unsigned: unsigned, Name: name, Prefix: prefix, URL: url, Priority: DefaultPriority(name), Fallback: fallback, Locked: locked}
 		if priority != nil {
 			s.Priority = *priority
 		}
@@ -169,14 +176,14 @@ func Load(dir, systemDir, override string) (*Config, error) {
 	}
 	if override == "" || system.Locked {
 		for _, s := range system.Sources {
-			if err := merge(s.Name, s.Prefix, s.URL, s.Priority, s.Fallback, system.Locked); err != nil {
+			if err := merge(s.Name, s.Prefix, s.URL, s.Priority, s.Fallback, s.Unsigned, system.Locked); err != nil {
 				return nil, err
 			}
 		}
 	}
 	if override == "" {
 		for _, s := range user.Sources {
-			if err := merge(s.Name, s.Prefix, s.URL, s.Priority, s.Fallback, false); err != nil {
+			if err := merge(s.Name, s.Prefix, s.URL, s.Priority, s.Fallback, s.Unsigned, false); err != nil {
 				return nil, err
 			}
 		}
@@ -186,8 +193,8 @@ func Load(dir, systemDir, override string) (*Config, error) {
 		if !ok {
 			return nil, errors.New("OTTO_SOURCES must hold name=url pairs separated by commas")
 		}
-		var priority *int // keep the configured one, and the prefix
-		prefix := ""
+		var priority *int // keep the configured one, the prefix and the choice to be unsigned
+		prefix, unsigned := "", false
 		for _, s := range slices.Concat(system.Sources, user.Sources) {
 			if s.Name != name {
 				continue
@@ -198,8 +205,9 @@ func Load(dir, systemDir, override string) (*Config, error) {
 			if s.Prefix != "" {
 				prefix = s.Prefix
 			}
+			unsigned = s.Unsigned // of the definition that would win
 		}
-		if err := merge(name, prefix, url, priority, "", false); err != nil {
+		if err := merge(name, prefix, url, priority, "", unsigned, false); err != nil {
 			return nil, err
 		}
 	}
@@ -313,7 +321,8 @@ func (c *Config) SourceOf(s Subscription) (*Source, error) {
 
 // InstalledSource returns the source that an installed dataset came from. The
 // config says which source that must be, and a key trusted for it today must have
-// signed the installed manifest. So data that was synced from another source, or
+// signed the installed manifest. If the config says that the source is unsigned, the
+// manifest must be unsigned and the last one that state.json says came from it. So data that was synced from another source, or
 // before the config changed, doesn't get the rights of the source named now.
 func (c *Config) InstalledSource(id string) (*Source, error) {
 	i := slices.IndexFunc(c.Datasets, func(s Subscription) bool { return s.Dataset == id })
@@ -332,9 +341,23 @@ func (c *Config) installedSource(sub Subscription) (*Source, error) {
 	if err != nil {
 		return nil, err
 	}
-	keys, err := c.Keys(src)
+	keys, err := c.Trust(src)
 	if err != nil {
 		return nil, err
+	}
+	if src.Unsigned {
+		m, err := dataset.InstalledUnsignedManifest(c.dir, sub.Dataset)
+		if err != nil {
+			return nil, fmt.Errorf("its data did not come from the source %s as an unsigned one; sync it again", src.Name)
+		}
+		state, err := ReadState(c.dir)
+		if err != nil {
+			return nil, err
+		}
+		if a := state.Datasets[src.Name][sub.Dataset]; !a.Unsigned || a.Serial != m.Serial {
+			return nil, fmt.Errorf("its data did not come from the source %s; sync it again", src.Name)
+		}
+		return src, nil
 	}
 	if _, err := dataset.InstalledManifest(c.dir, sub.Dataset, keys); err != nil {
 		return nil, fmt.Errorf("its data is not signed by a key trusted for the source %s; sync it again", src.Name)
@@ -373,7 +396,8 @@ func AddSource(dir string, s Source) error {
 			URL      string `yaml:"url"`
 			Priority int    `yaml:"priority"`
 			Fallback string `yaml:"fallback,omitempty"`
-		}{s.Name, prefix, s.URL, s.Priority, s.Fallback})
+			Unsigned bool   `yaml:"unsigned,omitempty"`
+		}{s.Name, prefix, s.URL, s.Priority, s.Fallback, s.Unsigned})
 	})
 }
 

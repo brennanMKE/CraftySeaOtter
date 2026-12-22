@@ -83,12 +83,35 @@ func Write(t testing.TB, home, id string, ds Dataset) map[string]string {
 	}
 	subscribe(t, home, id)
 	manifest := dataset.NewManifest(id, 1, time.Now(), len(ds.Cards), dataset.NewBaseRef(id, "test", []byte("not kept")), nil)
-	signed, err := dataset.Sign(manifest, Key(t, home, id))
+	raw, err := dataset.Sign(manifest, Key(t, home, id))
+	if src := source(t, home, id); src.Unsigned {
+		if raw, err = dataset.MarshalUnsigned(manifest); err == nil {
+			err = accept(home, src.Name, id, manifest.Serial)
+		}
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
-	write(filepath.Join(dir, "manifest.json"), signed)
+	write(filepath.Join(dir, "manifest.json"), raw)
 	return hashes
+}
+
+// accept records an unsigned manifest in state.json, as a sync does.
+func accept(dir, source, id string, serial int64) error {
+	state, err := home.ReadState(dir)
+	if err != nil {
+		return err
+	}
+	return state.Accept(dir, source, id, serial, true, time.Now())
+}
+
+func source(t testing.TB, dir, id string) *home.Source {
+	t.Helper()
+	src, err := Config(t, dir).SourceOf(home.Subscription{Dataset: id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return src
 }
 
 // Config reads the config in dir, without the system's or the environment's.
@@ -104,11 +127,7 @@ func Config(t testing.TB, dir string) *home.Config {
 // Key returns the key that signs the dataset's source, which is only for tests.
 func Key(t testing.TB, dir, id string) ed25519.PrivateKey {
 	t.Helper()
-	src, err := Config(t, dir).SourceOf(home.Subscription{Dataset: id})
-	if err != nil {
-		t.Fatal(err)
-	}
-	seed := sha256.Sum256([]byte("test key of " + src.Name))
+	seed := sha256.Sum256([]byte("test key of " + source(t, dir, id).Name))
 	return ed25519.NewKeyFromSeed(seed[:])
 }
 
@@ -128,8 +147,10 @@ func subscribe(t testing.TB, dir, id string) {
 		check(home.AddSource(dir, home.Source{Name: name, URL: "/nowhere", Priority: home.DefaultPriority(name)}))
 		cfg = Config(t, dir)
 	}
-	_, err = home.TrustKeys(dir, cfg.Supplier(company).Name, []ed25519.PublicKey{Key(t, dir, id).Public().(ed25519.PublicKey)})
-	check(err)
+	if src := cfg.Supplier(company); !src.Unsigned {
+		_, err = home.TrustKeys(dir, src.Name, []ed25519.PublicKey{Key(t, dir, id).Public().(ed25519.PublicKey)})
+		check(err)
+	}
 	if !slices.ContainsFunc(cfg.Datasets, func(s home.Subscription) bool { return s.Dataset == id }) {
 		check(home.AddDataset(dir, id, ""))
 	}

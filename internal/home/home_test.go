@@ -113,7 +113,7 @@ func TestStateNeverGoesBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, serial := range []int64{5, 3} {
-		if err := s.Accept(dir, "public", "d", serial, time.Now()); err != nil {
+		if err := s.Accept(dir, "public", "d", serial, false, time.Now()); err != nil {
 			t.Fatal(err)
 		}
 	}

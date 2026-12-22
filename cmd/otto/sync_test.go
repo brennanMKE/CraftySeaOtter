@@ -43,6 +43,8 @@ type publisher struct {
 	bases  map[string]*dataset.Snapshot
 	refs   map[string]dataset.BaseRef
 	seq    int
+	// unsigned makes it publish company datasets without a signature.
+	unsigned bool
 }
 
 func newPublisher(t *testing.T) *publisher {
@@ -93,9 +95,16 @@ func (p *publisher) snapshot(id string, cards []*card.Card) *dataset.Snapshot {
 func (p *publisher) release(id string, m dataset.Manifest, base, delta []byte) {
 	p.t.Helper()
 	ctx := context.Background()
-	raw, err := dataset.Sign(m, p.key)
-	p.check(err)
-	p.check(dataset.Publish(ctx, p.store, testBucket, []ed25519.PublicKey{p.key.Public().(ed25519.PublicKey)}, dataset.Release{Manifest: raw, Base: base, Delta: delta}))
+	keys := []ed25519.PublicKey{p.key.Public().(ed25519.PublicKey)}
+	if p.unsigned {
+		raw, err := dataset.MarshalUnsigned(m)
+		p.check(err)
+		p.check(dataset.PublishUnsigned(ctx, p.store, testBucket, keys, dataset.Release{Manifest: raw, Base: base, Delta: delta, Private: true}))
+	} else {
+		raw, err := dataset.Sign(m, p.key)
+		p.check(err)
+		p.check(dataset.Publish(ctx, p.store, testBucket, keys, dataset.Release{Manifest: raw, Base: base, Delta: delta, ReplacesUnsigned: true}))
+	}
 	paths := []string{dataset.ManifestPath(id), m.Base.Path}
 	if m.Delta != nil {
 		paths = append(paths, m.Delta.Path)
@@ -373,7 +382,14 @@ func TestTrust(t *testing.T) {
 		{"add acme/a/b", "not a dataset name"},
 		{"init --name platform --source " + p.dir + " --key " + key, "reserved"},
 		{"init --name corp --prefix public --source " + p.dir + " --key " + key, "reserved"},
-		{"init --prefix acme --source " + p.dir + " --key " + key, "public has no prefix"},
+		{"init --name public --prefix acme --source " + p.dir + " --key " + key, "public has no prefix"},
+		{"init --unsigned --source " + p.dir, "public always needs a key"},
+		{"init --name public --unsigned --source " + p.dir, "public always needs a key"},
+		{"init --prefix acme --unsigned", "needs --source"},
+		{"init --prefix acme --unsigned --source " + p.dir + " --key " + key, "not both"},
+		{"init --prefix acme --source " + p.dir, "nothing is trusted without one"},
+		{"init --prefix acme --unsigned --source http://127.0.0.1:1", "must be an https URL"},
+		{"init --prefix acme --unsigned --source https://git.example.com --fallback http://localhost", "must be an https URL"},
 		{"add UPPER", "not a dataset name"},
 	} {
 		if _, errOut, code := c.run(strings.Fields(tc.args)...); code != 2 || !strings.Contains(errOut, tc.stderr) {

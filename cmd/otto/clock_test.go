@@ -20,7 +20,7 @@ func TestClockSetBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Accept(c.home, "public", "go-linux", 1, time.Now().AddDate(3, 0, 0)); err != nil {
+	if err := s.Accept(c.home, "public", "go-linux", 1, false, time.Now().AddDate(3, 0, 0)); err != nil {
 		t.Fatal(err)
 	}
 	if c.sync(0, "--if-older", "24h").Skipped {

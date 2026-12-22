@@ -70,10 +70,22 @@ type SyncOptions struct {
 	Dataset string              // dataset id
 	From    Fetcher             // where to read
 	Trusted []ed25519.PublicKey // keys allowed to sign manifests
-	Serial  int64               // highest serial accepted before for this dataset; 0 for none
-	Now     time.Time           // zero means the current time
+	// Unsigned accepts only manifests without a signature. Set it only because the
+	// user's own config says so, never because of what a source sends. It can't be
+	// combined with Trusted. The other checks stay, but without a signature they
+	// catch mistakes and old copies, not somebody who can write to the source.
+	Unsigned bool
+	Serial   int64     // highest serial accepted before for this dataset; 0 for none
+	Now      time.Time // zero means the current time
 
 	step func(string) error // tests interrupt a sync here
+}
+
+func (o SyncOptions) open(file []byte) (*Manifest, error) {
+	if o.Unsigned {
+		return OpenUnsigned(file)
+	}
+	return Open(file, o.Trusted)
 }
 
 // SyncResult is the outcome of a successful sync.
@@ -96,6 +108,9 @@ func Sync(ctx context.Context, o SyncOptions) (*SyncResult, error) {
 	if err := checkID(o.Dataset); err != nil {
 		return nil, err
 	}
+	if o.Unsigned && len(o.Trusted) > 0 {
+		return nil, errors.New("dataset: a source with a key can't be unsigned")
+	}
 	if o.Now.IsZero() {
 		o.Now = time.Now()
 	}
@@ -110,7 +125,7 @@ func Sync(ctx context.Context, o SyncOptions) (*SyncResult, error) {
 	// The installed manifest counts only if a key trusted today signed it.
 	// Otherwise a revoked key's serial could block every later manifest.
 	installedRaw, _ := os.ReadFile(filepath.Join(dir, manifestFile))
-	installed, err := Open(installedRaw, o.Trusted)
+	installed, err := o.open(installedRaw)
 	if err != nil || installed.Dataset != o.Dataset {
 		installed = nil
 	}
@@ -218,7 +233,7 @@ func fetchManifest(ctx context.Context, o SyncOptions, installed *Manifest, inst
 	if err != nil {
 		return nil, nil, fmt.Errorf("dataset: fetch manifest: %w", err)
 	}
-	m, err := Open(raw, o.Trusted)
+	m, err := o.open(raw)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -469,6 +484,16 @@ func Status(root, dataset string, now time.Time) (*State, error) {
 // InstalledManifest returns the manifest of an installed dataset if one of the
 // trusted keys signed it. It uses only local files.
 func InstalledManifest(root, dataset string, trusted []ed25519.PublicKey) (*Manifest, error) {
+	return installedManifest(root, dataset, func(b []byte) (*Manifest, error) { return Open(b, trusted) })
+}
+
+// InstalledUnsignedManifest returns the manifest of an installed dataset if it came
+// from an unsigned source. See OpenUnsigned.
+func InstalledUnsignedManifest(root, dataset string) (*Manifest, error) {
+	return installedManifest(root, dataset, OpenUnsigned)
+}
+
+func installedManifest(root, dataset string, open func([]byte) (*Manifest, error)) (*Manifest, error) {
 	if err := checkID(dataset); err != nil {
 		return nil, err
 	}
@@ -476,7 +501,7 @@ func InstalledManifest(root, dataset string, trusted []ed25519.PublicKey) (*Mani
 	if err != nil {
 		return nil, err
 	}
-	m, err := Open(raw, trusted)
+	m, err := open(raw)
 	if err != nil {
 		return nil, err
 	}

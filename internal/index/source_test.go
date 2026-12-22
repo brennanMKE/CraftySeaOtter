@@ -183,7 +183,16 @@ func TestConfigChangedAfterSync(t *testing.T) {
 			if err := os.Remove(filepath.Join(dir, "keys", "acme.pub")); err != nil {
 				t.Fatal(err)
 			}
-		}, []string{"acme/platform: its data is not signed by a key trusted for the source acme; sync it again"}, []string{"p/one"}},
+		}, []string{"acme/platform: no key is trusted for the source acme; add one with init --name acme --key <file>"}, []string{"p/one"}},
+		"unsigned now": {func(t *testing.T, dir string) {
+			config(t, dir, "sources: [{ name: public, url: /p }, { name: acme, url: /a, unsigned: true }]")
+			if err := os.Remove(filepath.Join(dir, "keys", "acme.pub")); err != nil {
+				t.Fatal(err)
+			}
+		}, []string{"acme/platform: its data did not come from the source acme as an unsigned one; sync it again" + unused}, []string{"p/one"}},
+		"unsigned, but the key is still there": {func(t *testing.T, dir string) {
+			config(t, dir, "sources: [{ name: public, url: /p }, { name: acme, url: /a, unsigned: true }]")
+		}, []string{"acme/platform: the source acme has a trusted key and also `unsigned: true`; delete keys/acme.pub or that setting" + unused}, []string{"p/one"}},
 		// Before this rule a company's source could supply a public dataset.
 		"public dataset from a company": {func(t *testing.T, dir string) {
 			m, err := dataset.InstalledManifest(dir, "d", []ed25519.PublicKey{indextest.Key(t, dir, "d").Public().(ed25519.PublicKey)})
@@ -238,6 +247,39 @@ func TestConfigChangedAfterSync(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestUnsignedSource(t *testing.T) {
+	dir := t.TempDir()
+	if err := home.AddSource(dir, home.Source{Name: "corp", Prefix: "acme", URL: "/x", Unsigned: true}); err != nil {
+		t.Fatal(err)
+	}
+	elsewhere, planted := indextest.Package("acme:git.acme.internal/a/tool", "s"), indextest.Package("p/planted", "s")
+	elsewhere.Repo = "https://git.example.net/a/tool"
+	port := indextest.Package("acme:git.acme.internal/a/port", "s")
+	port.Repo = "https://Git.acme.internal:8443/A/port.git/"
+	indextest.Write(t, dir, "d", indextest.Dataset{Cards: []*card.Card{indextest.Package("p/one", "s")}})
+	indextest.Write(t, dir, "acme/platform", indextest.Dataset{Cards: []*card.Card{indextest.Package(acmeAuth, "s"), elsewhere, planted, port}, NoVocab: true})
+	r := build(t, dir)
+	expect(t, refusals(r),
+		"acme/platform "+elsewhere.PackageID+": its repo is not the one that its id names, so a check against the repo would prove nothing",
+		"acme/platform p/planted: the source corp may supply only ids that start with acme:")
+	db := open(t, dir)
+	expect(t, find(t, db, index.Query{}), port.PackageID, acmeAuth, "p/one")
+	if a, b := get(t, db, acmeAuth), get(t, db, "p/one"); !a.Unsigned || a.Source != "corp" || b.Unsigned {
+		t.Errorf("%+v, %+v", a, b)
+	}
+
+	// Data counts for the source that sync got it from, although no key says so.
+	path := filepath.Join(dir, "config.yaml")
+	text, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(strings.Replace(string(text), "name: corp", "name: other", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, refusals(build(t, dir)), "acme/platform: its data did not come from the source other; sync it again")
 }
 
 func TestBuildNeedsSources(t *testing.T) {

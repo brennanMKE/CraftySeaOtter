@@ -22,6 +22,9 @@ type Release struct {
 	Delta    []byte            // the delta archive; nil if there is none or it is already published
 	Cards    map[string][]byte // card versions to publish on their own, by hash
 	Private  bool              // the dataset is private, so shared caches must not keep it
+	// ReplacesUnsigned lets a signed manifest replace an unsigned one, for a company
+	// that starts to sign.
+	ReplacesUnsigned bool
 }
 
 // ErrConflict means an immutable path already holds different bytes.
@@ -41,7 +44,39 @@ func Publish(ctx context.Context, p store.Provider, bucket string, trusted []ed2
 	if err != nil {
 		return err
 	}
-	if err := checkSerial(ctx, p, bucket, trusted, m, r.Manifest); err != nil {
+	return publish(ctx, p, bucket, m, r, func(old []byte) (*Manifest, error) {
+		prev, err := Open(old, trusted)
+		if err != nil && r.ReplacesUnsigned {
+			prev, err = OpenUnsigned(old)
+		}
+		return prev, err
+	})
+}
+
+// PublishUnsigned is Publish for a manifest from MarshalUnsigned. A signed manifest
+// is replaced only if one of the old keys signed it, for a company that stops
+// signing.
+func PublishUnsigned(ctx context.Context, p store.Provider, bucket string, old []ed25519.PublicKey, r Release) error {
+	m, err := OpenUnsigned(r.Manifest)
+	if err != nil {
+		return err
+	}
+	if !r.Private {
+		return errors.New("dataset: publish: only a private dataset can be unsigned")
+	}
+	return publish(ctx, p, bucket, m, r, func(file []byte) (*Manifest, error) {
+		prev, err := OpenUnsigned(file)
+		if errors.Is(err, ErrSigned) {
+			prev, err = Open(file, old)
+		}
+		return prev, err
+	})
+}
+
+// publish writes a release whose manifest m has been checked. open reads the one it
+// replaces.
+func publish(ctx context.Context, p store.Provider, bucket string, m *Manifest, r Release, open func([]byte) (*Manifest, error)) error {
+	if err := checkSerial(ctx, p, bucket, open, m, r.Manifest); err != nil {
 		return err
 	}
 	immutable, brief := "public, max-age=31536000, immutable", "public, max-age=300"
@@ -87,7 +122,7 @@ func Publish(ctx context.Context, p store.Provider, bucket string, trusted []ed2
 	})
 }
 
-func checkSerial(ctx context.Context, p store.Provider, bucket string, trusted []ed25519.PublicKey, m *Manifest, raw []byte) error {
+func checkSerial(ctx context.Context, p store.Provider, bucket string, open func([]byte) (*Manifest, error), m *Manifest, raw []byte) error {
 	body, _, err := p.Get(ctx, bucket, ManifestPath(m.Dataset))
 	if errors.Is(err, store.ErrNotFound) {
 		return nil
@@ -100,7 +135,7 @@ func checkSerial(ctx context.Context, p store.Provider, bucket string, trusted [
 	if err != nil {
 		return err
 	}
-	prev, err := Open(old, trusted)
+	prev, err := open(old)
 	if err != nil {
 		return fmt.Errorf("dataset: publish: the manifest being replaced: %w", err)
 	}

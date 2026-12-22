@@ -192,6 +192,62 @@ func Open(file []byte, trusted []ed25519.PublicKey) (*Manifest, error) {
 	return parseManifest(msg)
 }
 
+// ErrSigned means that a manifest is signed although the source is set up without a
+// key. The signature can't be checked, so the config has to change first.
+var ErrSigned = errors.New("dataset: manifest is signed, but this source is set up as unsigned")
+
+// unsignedEnd takes the place of the signature in an unsigned manifest, so the file
+// itself says that nobody signed it. Open refuses such a file.
+const unsignedEnd = `,"unsigned":true}`
+
+// MarshalUnsigned returns the manifest file of a company's dataset without a
+// signature (spec section 16.5). Nothing in it proves who wrote it. A public
+// dataset is an error.
+func MarshalUnsigned(m Manifest) ([]byte, error) {
+	m.GeneratedAt = m.GeneratedAt.UTC().Truncate(time.Second)
+	m.ExpiresAt = m.ExpiresAt.UTC().Truncate(time.Second)
+	if err := m.check(); err != nil {
+		return nil, err
+	}
+	msg, err := json.Marshal(m)
+	if err != nil {
+		return nil, err
+	}
+	out := append(msg[:len(msg)-1:len(msg)-1], unsignedEnd...)
+	if _, err := OpenUnsigned(out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// OpenUnsigned reads a file from MarshalUnsigned. Use it only where the user's own
+// config says that the source is unsigned: anyone who can write to the source can
+// write such a file. It refuses public datasets, and signed files with ErrSigned.
+func OpenUnsigned(file []byte) (*Manifest, error) {
+	if len(file) > maxManifest {
+		return nil, fmt.Errorf("dataset: manifest is larger than %d bytes", maxManifest)
+	}
+	var v struct {
+		Signature json.RawMessage `json:"signature"`
+	}
+	if json.Unmarshal(file, &v) == nil && v.Signature != nil {
+		return nil, ErrSigned
+	}
+	msg, ok := bytes.CutSuffix(file, []byte(unsignedEnd))
+	if !ok {
+		return nil, corrupt("manifest has neither a signature nor the mark of an unsigned one")
+	}
+	m, err := parseManifest(append(bytes.Clone(msg), '}'))
+	if err != nil {
+		// The error can quote the file, and nothing vouches for its words.
+		return nil, corrupt("the unsigned manifest is not valid")
+	}
+	if company, _, _ := ParseID(m.Dataset); company == "" {
+		return nil, fmt.Errorf("%w: %s is public, and a public dataset must be signed", ErrSignature, m.Dataset)
+	}
+	return m, nil
+}
+
 func parseManifest(b []byte) (*Manifest, error) {
 	var m Manifest
 	if err := json.Unmarshal(b, &m); err != nil {

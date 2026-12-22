@@ -64,7 +64,7 @@ func (p *GoProxy) Commit(ctx context.Context, module, version string) (string, e
 	}
 	u := p.base.String() + "/" + escapeModule(module) + "/@v/" + version + ".info"
 	c, ok := p.cache.Get(u)
-	if !ok || p.now().Sub(c.At) >= p.maxAge {
+	if !ok || !c.fresh(p.now(), p.maxAge) {
 		var err error
 		if c, err = p.fetch(ctx, u); err != nil {
 			return "", fmt.Errorf("Go module proxy, %s@%s: %w", module, version, err)

@@ -381,3 +381,33 @@ func TestSignalsBatches(t *testing.T) {
 		t.Error("asked without a token")
 	}
 }
+
+func TestCacheFromTheFuture(t *testing.T) {
+	f, c := newFake(), new(MemoryCache)
+	f.module("example.com/x", "v1.0.0", sha(1))
+	base := f.client(t, Options{}).base.String()
+	ask := func(at time.Time, want int) {
+		t.Helper()
+		clock := func() time.Time { return at }
+		g, err := NewGitHub(Options{BaseURL: base, Cache: c, MaxAge: time.Hour, Now: clock})
+		if err != nil {
+			t.Fatal(err)
+		}
+		p, err := NewGoProxy(Options{BaseURL: base + "/proxy", Cache: c, MaxAge: time.Hour, Now: clock})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := g.Repo(context.Background(), "acme", "widget"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.Commit(context.Background(), "example.com/x", "v1.0.0"); err != nil {
+			t.Fatal(err)
+		}
+		if len(f.requests) != want {
+			t.Errorf("%d requests, want %d", len(f.requests), want)
+		}
+	}
+	ask(testNow.AddDate(1, 0, 0), 2)
+	ask(testNow, 4)
+	ask(testNow, 4)
+}

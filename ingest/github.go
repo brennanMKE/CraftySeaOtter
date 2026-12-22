@@ -99,6 +99,13 @@ type Cached struct {
 	At       time.Time `json:"at"`                  // when the forge last confirmed it
 }
 
+// fresh reports whether the answer can be used without asking again. One from the
+// future is not: the clock was wrong when it was kept, or is now.
+func (c Cached) fresh(now time.Time, maxAge time.Duration) bool {
+	age := now.Sub(c.At)
+	return age >= 0 && age < maxAge
+}
+
 // Cache keeps responses by URL. A request answered with 304 costs nothing
 // against GitHub's rate limit when it is authenticated. Implementations must be
 // safe for concurrent use. A cache must not be shared between tokens that can
@@ -305,7 +312,7 @@ func (g *GitHub) get(ctx context.Context, owner, name, path string, limit int64)
 	what := "GitHub " + owner + "/" + name + path
 	u := g.base.String() + "/repos/" + owner + "/" + name + path
 	old, cached := g.cache.Get(u)
-	if cached && g.now().Sub(old.At) < g.maxAge {
+	if cached && old.fresh(g.now(), g.maxAge) {
 		if old.NotFound {
 			return Cached{}, fmt.Errorf("%s: %w", what, ErrNotFound)
 		}

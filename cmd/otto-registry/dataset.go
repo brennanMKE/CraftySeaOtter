@@ -110,21 +110,27 @@ func datasetBuild(ctx context.Context, args []string, stdout io.Writer, env envi
 	oldKey := fl.String("old-public-key", "", "")
 	compact := fl.Bool("compact", false, "")
 	only := fl.String("only", "", "")
+	unsigned := fl.Bool("unsigned", false, "")
 	if err := parseFlags(fl, args); err != nil {
 		return err
 	}
-	if *ledger == "" || *out == "" || *keyFile == "" {
-		return fmt.Errorf("%w: --ledger, --out and --key are required", errUsage)
+	if *ledger == "" || *out == "" || (*keyFile == "") != *unsigned {
+		return fmt.Errorf("%w: --ledger, --out and either --key or --unsigned are required", errUsage)
 	}
 	if err := outsideGit(*out); err != nil {
 		return err
 	}
-	key, err := readKey(*keyFile)
-	if err != nil {
-		return err
+	var key ed25519.PrivateKey // nil with --unsigned
+	var trusted []ed25519.PublicKey
+	if !*unsigned {
+		var err error
+		if key, err = readKey(*keyFile); err != nil {
+			return err
+		}
+		trusted = append(trusted, key.Public().(ed25519.PublicKey))
 	}
-	trusted := []ed25519.PublicKey{key.Public().(ed25519.PublicKey)}
-	if *oldKey != "" {
+	replacesUnsigned := *oldKey == "unsigned"
+	if *oldKey != "" && !replacesUnsigned {
 		k, err := base64.StdEncoding.DecodeString(*oldKey)
 		if err != nil || len(k) != ed25519.PublicKeySize {
 			return fmt.Errorf("%w: --old-public-key is not a public key", errUsage)
@@ -134,6 +140,11 @@ func datasetBuild(ctx context.Context, args []string, stdout io.Writer, env envi
 	defs, err := loadDefinitions(filepath.Join(*ledger, "datasets"), *only)
 	if err != nil {
 		return err
+	}
+	for _, d := range defs {
+		if *unsigned && d.Visibility != dataset.Private {
+			return fmt.Errorf("%w: %s is public, and a public dataset must be signed", errUsage, d.ID)
+		}
 	}
 	cards, err := readCards(filepath.Join(*ledger, "cards"))
 	if err != nil {
@@ -152,7 +163,9 @@ func datasetBuild(ctx context.Context, args []string, stdout io.Writer, env envi
 		dataset.BlueprintsFile: "vocab/blueprints.yaml",
 	} {
 		data, err := os.ReadFile(filepath.Join(*ledger, path))
-		if err != nil {
+		if *unsigned && errors.Is(err, fs.ErrNotExist) {
+			continue // a company's ledger needs no signals or vocabulary of its own
+		} else if err != nil {
 			return err
 		}
 		files[name] = data
@@ -174,6 +187,7 @@ func datasetBuild(ctx context.Context, args []string, stdout io.Writer, env envi
 
 	b := &datasetBuilder{
 		out: *out, public: dirStore{root}, key: key, trusted: trusted, now: env.now().UTC(), compact: *compact,
+		replacesUnsigned: replacesUnsigned,
 	}
 	if err := b.load(); err != nil {
 		return err
@@ -189,6 +203,9 @@ func datasetBuild(ctx context.Context, args []string, stdout io.Writer, env envi
 		}
 		fmt.Fprintln(stdout, line)
 	}
+	if *unsigned {
+		return nil
+	}
 	return b.public.Put(ctx, "", "keys/registry-signing.pub", strings.NewReader(encodeKey(trusted[0])+"\n"), store.ObjectInfo{})
 }
 
@@ -197,6 +214,11 @@ func loadDefinitions(dir, only string) ([]*dataset.Definition, error) {
 	if err != nil {
 		return nil, err
 	}
+	company, err := filepath.Glob(filepath.Join(dir, "*", "*.yaml")) // <company>/<name>.yaml
+	if err != nil {
+		return nil, err
+	}
+	paths = append(paths, company...)
 	var defs []*dataset.Definition
 	for _, p := range paths {
 		data, err := os.ReadFile(p)
@@ -207,7 +229,7 @@ func loadDefinitions(dir, only string) ([]*dataset.Definition, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", p, err)
 		}
-		if d.ID+".yaml" != filepath.Base(p) {
+		if p != filepath.Join(dir, filepath.FromSlash(d.ID)+".yaml") {
 			return nil, fmt.Errorf("%s defines %s", p, d.ID)
 		}
 		if only == "" || only == d.ID {
@@ -223,11 +245,13 @@ func loadDefinitions(dir, only string) ([]*dataset.Definition, error) {
 type datasetBuilder struct {
 	out     string
 	public  dirStore
-	key     ed25519.PrivateKey
+	key     ed25519.PrivateKey // nil for unsigned datasets
 	trusted []ed25519.PublicKey
 	now     time.Time
 	compact bool
-	state   buildState
+	// replacesUnsigned allows the first signed build over an unsigned one.
+	replacesUnsigned bool
+	state            buildState
 }
 
 func (b *datasetBuilder) load() error {
@@ -330,15 +354,20 @@ func (b *datasetBuilder) build(ctx context.Context, d *dataset.Definition, cur *
 	}
 
 	b.state.Serial++
-	if err := b.save(); err != nil {
-		return "", err
-	}
-	m, err := dataset.Sign(dataset.NewManifest(d.ID, b.state.Serial, b.now, count, *base, delta), b.key)
+	err := b.save()
 	if err != nil {
 		return "", err
 	}
-	rel.Manifest = m
-	if err := dataset.Publish(ctx, b.public, "", b.trusted, rel); err != nil {
+	m := dataset.NewManifest(d.ID, b.state.Serial, b.now, count, *base, delta)
+	if b.key == nil {
+		if rel.Manifest, err = dataset.MarshalUnsigned(m); err == nil {
+			err = dataset.PublishUnsigned(ctx, b.public, "", b.trusted, rel)
+		}
+	} else if rel.Manifest, err = dataset.Sign(m, b.key); err == nil {
+		rel.ReplacesUnsigned = b.replacesUnsigned
+		err = dataset.Publish(ctx, b.public, "", b.trusted, rel)
+	}
+	if err != nil {
 		return "", err
 	}
 	st.Base, st.Delta = base, delta

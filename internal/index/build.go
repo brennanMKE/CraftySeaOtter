@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -19,11 +20,19 @@ import (
 	"time"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
+	"github.com/brennanMKE/CraftySeaOtter/dataset"
 	"github.com/brennanMKE/CraftySeaOtter/internal/home"
 )
 
-// Options changes how Build works. The zero value is right for the CLI.
+// Sources returns the source that an installed dataset came from, or an error that
+// says why its data can't be used. It must decide from the local config and the
+// trusted keys, never from what the dataset says; home.Config.InstalledSource does.
+type Sources func(dataset string) (*home.Source, error)
+
+// Options says how Build works.
 type Options struct {
+	// Sources is required.
+	Sources Sources
 	// Now is used for activity labels when signals carry no date of their own.
 	// The zero value means the current time.
 	Now time.Time
@@ -31,23 +40,25 @@ type Options struct {
 
 // Report says what a build did.
 type Report struct {
-	Datasets   int       `json:"datasets"`
+	Datasets   int       `json:"datasets"` // without refused ones
 	Cards      int       `json:"cards"`
 	Keywords   int       `json:"keywords"`
 	Modules    int       `json:"modules"`
 	Blueprints int       `json:"blueprints"`
-	Refused    []Refusal `json:"refused"`  // cards and lines left out
+	Refused    []Refusal `json:"refused"`  // datasets, cards and lines left out
 	Warnings   []string  `json:"warnings"` // text is safe to print once escaped
 	// LocalReplaced lists local cards left out because a dataset has the package.
 	LocalReplaced []string `json:"local_replaced"`
 }
 
-// Refusal is one card or line that did not enter the index.
+// Refusal is one card or line that did not enter the index, or a file of a
+// dataset, or a whole dataset.
 type Refusal struct {
 	Dataset   string `json:"dataset"`
 	PackageID string `json:"package_id,omitempty"`
 	CardHash  string `json:"card_hash,omitempty"`
 	Line      int    `json:"line,omitempty"`
+	File      string `json:"file,omitempty"` // a file left out whole, or from Line on
 	Reason    string `json:"reason"`
 }
 
@@ -61,18 +72,29 @@ type Refusal struct {
 // The new index is written to its own file and renamed, so a lookup sees the old
 // index or the new one and never a part of either. If Build returns an error the
 // old index is untouched. A card that fails its hash, can't be decoded or is
-// missing is left out and listed in Report.Refused; that is not an error.
+// missing is left out and listed in Report.Refused; that is not an error. Neither is
+// a vocabulary file that can't be read: the index is built without it.
+//
+// A source supplies only the ids that belong to it (spec section 16.6). Cards and
+// signals for other ids are refused, whatever their status, and have no effect on
+// the package they name. So is a whole dataset without a known source.
 //
 // Build does not lock home. A caller that changes the files, such as sync, must
 // not run Build at the same time as another writer.
 func Build(ctx context.Context, home string, opts Options) (*Report, error) {
+	if opts.Sources == nil {
+		return nil, errors.New("index: Options.Sources is missing")
+	}
 	if opts.Now.IsZero() {
 		opts.Now = time.Now().UTC()
 	}
 	b := &builder{home: home, now: opts.Now, report: &Report{Refused: []Refusal{}, Warnings: []string{}, LocalReplaced: []string{}}}
 	removeStale(home)
 	var err error
-	if b.fingerprint, err = fingerprint(home); err != nil {
+	if b.datasets, err = suppliers(home, opts.Sources); err != nil {
+		return nil, err
+	}
+	if b.fingerprint, err = fingerprint(home, b.datasets); err != nil {
 		return nil, err
 	}
 	if err := b.load(ctx); err != nil {
@@ -98,13 +120,70 @@ type entry struct {
 	stale      bool
 	replacedBy string
 	dataset    string
-	local      bool
+	source     string // the name of the dataset's source, or "local"
+	unsigned   bool   // the source has no key
 	fallback   bool
+}
+
+// supplied is an installed dataset and its source. If err is set, source is nil.
+type supplied struct {
+	dataset string
+	source  *home.Source
+	err     error
+}
+
+// suppliers finds the source of every installed dataset. The public ones come
+// first, since a company's vocabulary may not redefine theirs.
+func suppliers(dir string, sources Sources) ([]supplied, error) {
+	ids, err := dataset.Installed(dir)
+	if err != nil {
+		return nil, err
+	}
+	var list []supplied
+	for _, id := range ids {
+		s, err := sources(id)
+		if err == nil && s == nil {
+			err = errors.New("it has no source")
+		}
+		list = append(list, supplied{id, s, err})
+	}
+	company := func(id string) int { return strings.Count(id, "/") }
+	slices.SortStableFunc(list, func(a, b supplied) int { return cmp.Compare(company(a.dataset), company(b.dataset)) })
+	return list, nil
+}
+
+// owned reports whether a source may supply a package id. Anything that isn't an id
+// is left to the other checks.
+func owned(s *home.Source, id string) bool {
+	p, err := card.ParseID(id)
+	return err != nil || s.Owns(p.Company)
+}
+
+// repoOfID reports whether a company's card has the repo that its id names,
+// <company>:<host>/<path>. The id is what people know, and without a signature
+// nothing else ties the card to the company's own repo.
+func repoOfID(c *card.Card) bool {
+	id, err := card.ParseID(c.PackageID)
+	u, urlErr := url.Parse(c.Repo)
+	if err != nil || urlErr != nil {
+		return false
+	}
+	name := func(s string) string { return strings.TrimSuffix(strings.Trim(s, "/"), ".git") }
+	return strings.EqualFold(u.Hostname()+"/"+name(u.Path), name(id.Path))
+}
+
+// notOwned is the reason for refusing an id. It holds only words from the config.
+func notOwned(s *home.Source) string {
+	if s.Prefix == "" {
+		return "the source " + s.Name + " may not supply a company's packages"
+	}
+	return "the source " + s.Name + " may supply only ids that start with " + s.Prefix + ":"
 }
 
 type builder struct {
 	home        string
 	now         time.Time
+	datasets    []supplied
 	fingerprint string
 	report      *Report
 	vocab       vocabulary
@@ -115,12 +194,6 @@ type builder struct {
 
 func (b *builder) load(ctx context.Context) error {
 	b.cards, b.signals = map[string]*entry{}, map[string]*Signals{}
-	datasets, err := datasetIDs(filepath.Join(b.home, "datasets"))
-	if err != nil {
-		return err
-	}
-	b.report.Datasets = len(datasets)
-
 	type loaded struct {
 		c   *card.Card
 		err error
@@ -128,14 +201,19 @@ func (b *builder) load(ctx context.Context) error {
 	read := map[string]loaded{} // cards are shared between datasets
 	refused := map[string]entry{}
 	b.refused = refused
-	for _, ds := range datasets {
-		dir := filepath.Join(b.home, "datasets", filepath.FromSlash(ds))
+	for _, d := range b.datasets {
+		ds, dir := d.dataset, dataset.Path(b.home, d.dataset)
+		if d.err != nil {
+			b.report.Refused = append(b.report.Refused, Refusal{Dataset: ds, Reason: d.err.Error()})
+			continue
+		}
+		b.report.Datasets++
 		warn := func(format string, args ...any) {
 			b.report.Warnings = append(b.report.Warnings, fmt.Sprintf(format, args...))
 		}
-		if err := b.vocab.add(dir, ds, warn); err != nil {
-			return err
-		}
+		b.vocab.add(dir, ds, d.source.Name, warn, func(file, reason string) {
+			b.report.Refused = append(b.report.Refused, Refusal{Dataset: ds, File: file, Reason: reason})
+		})
 		err := eachLine(filepath.Join(dir, "index.jsonl"), func(n int, data []byte) error {
 			if err := ctx.Err(); err != nil {
 				return err
@@ -154,6 +232,9 @@ func (b *builder) load(ctx context.Context) error {
 					r.CardHash = line.CardHash
 				}
 				b.report.Refused = append(b.report.Refused, r)
+				if !owned(d.source, line.PackageID) {
+					return nil // it says nothing about a package that isn't the source's
+				}
 				if old, ok := refused[r.PackageID]; r.PackageID != "" && (!ok || statusRank(line.Status) > statusRank(old.status)) {
 					refused[r.PackageID] = entry{status: line.Status, dataset: ds}
 				}
@@ -161,6 +242,9 @@ func (b *builder) load(ctx context.Context) error {
 			}
 			if err := json.Unmarshal(data, &line); err != nil {
 				return refuse("the line is not valid JSON")
+			}
+			if !owned(d.source, line.PackageID) {
+				return refuse(notOwned(d.source))
 			}
 			l, ok := read[line.CardHash]
 			if !ok {
@@ -173,7 +257,10 @@ func (b *builder) load(ctx context.Context) error {
 			if l.c.PackageID != line.PackageID {
 				return refuse("the card is for another package")
 			}
-			e := &entry{card: l.c, hash: line.CardHash, status: l.c.Status, dataset: ds}
+			if d.source.Unsigned && !repoOfID(l.c) {
+				return refuse("its repo is not the one that its id names, so a check against the repo would prove nothing")
+			}
+			e := &entry{card: l.c, hash: line.CardHash, status: l.c.Status, dataset: ds, source: d.source.Name, unsigned: d.source.Unsigned}
 			if line.Status != "" {
 				rank := statusRank(line.Status)
 				if rank < 0 {
@@ -200,12 +287,18 @@ func (b *builder) load(ctx context.Context) error {
 				b.report.Refused = append(b.report.Refused, Refusal{Dataset: ds, Line: n, Reason: "the signals line is not valid"})
 				return nil
 			}
+			if !owned(d.source, line.PackageID) {
+				b.report.Refused = append(b.report.Refused, Refusal{Dataset: ds, PackageID: line.PackageID, Line: n, Reason: "signals: " + notOwned(d.source)})
+				return nil
+			}
 			if old := b.signals[line.PackageID]; old == nil || line.ObservedAt > old.ObservedAt {
 				b.signals[line.PackageID] = &line.Signals
 			}
 			return nil
 		})
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if errors.Is(err, bufio.ErrTooLong) { // one dataset must not stop the others
+			b.report.Refused = append(b.report.Refused, Refusal{Dataset: ds, File: "signals.jsonl", Reason: "a line is too long; the signals from there on are left out, so activity may be wrong"})
+		} else if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 	}
@@ -251,7 +344,7 @@ func (b *builder) loadLocal() error {
 			b.report.Refused = append(b.report.Refused, Refusal{Dataset: "local", PackageID: id, Reason: err.Error()})
 			continue
 		}
-		e := &entry{card: l.Card, hash: hash, status: l.Card.Status, local: true}
+		e := &entry{card: l.Card, hash: hash, status: l.Card.Status, source: "local"}
 		e.guidance, e.stale = guidanceState(l.Card)
 		if l.GuidanceEdited && e.guidance != "none" {
 			e.guidance = "local"
@@ -267,8 +360,9 @@ func (b *builder) loadLocal() error {
 }
 
 // fingerprint is a hash of everything an index is made from, except the cards:
-// those are named by their hash in index.jsonl.
-func fingerprint(dir string) (string, error) {
+// those are named by their hash in index.jsonl. It covers what each dataset may
+// supply, so a changed config makes the index out of date.
+func fingerprint(dir string, datasets []supplied) (string, error) {
 	h := sha256.New()
 	fmt.Fprintln(h, "format", formatVersion)
 	add := func(path string) error {
@@ -282,14 +376,10 @@ func fingerprint(dir string) (string, error) {
 		h.Write(data)
 		return nil
 	}
-	root := filepath.Join(dir, "datasets")
-	datasets, err := datasetIDs(root)
-	if err != nil {
-		return "", err
-	}
-	for _, ds := range datasets {
+	fmt.Fprintln(h, rights(datasets))
+	for _, d := range datasets {
 		for _, name := range []string{"index.jsonl", "signals.jsonl", "keywords.yaml", "modules.yaml", "blueprints.yaml"} {
-			if err := add(filepath.Join(root, filepath.FromSlash(ds), name)); err != nil {
+			if err := add(filepath.Join(dataset.Path(dir, d.dataset), name)); err != nil {
 				return "", err
 			}
 		}
@@ -306,9 +396,35 @@ func fingerprint(dir string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
+// rights describes which source each dataset came from and what it may supply.
+func rights(datasets []supplied) string {
+	var b strings.Builder
+	for _, d := range datasets {
+		if d.err != nil {
+			fmt.Fprintf(&b, "%q refused\n", d.dataset)
+		} else {
+			fmt.Fprintf(&b, "%q %q %q %v\n", d.dataset, d.source.Name, d.source.Prefix, d.source.Unsigned)
+		}
+	}
+	return b.String()
+}
+
+// SameSources reports whether the installed datasets still come from the sources
+// they had when the index was built. If not, results can show cards that the config
+// no longer allows.
+func (db *DB) SameSources(sources Sources) (bool, error) {
+	datasets, err := suppliers(db.home, sources)
+	if err != nil {
+		return false, err
+	}
+	var have string
+	err = db.sql.QueryRow("SELECT value FROM meta WHERE key = 'sources'").Scan(&have)
+	return have == rights(datasets), err
+}
+
 // Current reports whether the index in home was built by this version from the
 // files that are there now. Cards that were repaired in place don't show.
-func Current(home string) (bool, error) {
+func Current(home string, sources Sources) (bool, error) {
 	db, err := Open(home)
 	if errors.Is(err, ErrNoIndex) || errors.Is(err, ErrFormat) {
 		return false, nil
@@ -320,7 +436,11 @@ func Current(home string) (bool, error) {
 	if err := db.sql.QueryRow("SELECT value FROM meta WHERE key = 'fingerprint'").Scan(&have); err != nil {
 		return false, err
 	}
-	want, err := fingerprint(home)
+	datasets, err := suppliers(home, sources)
+	if err != nil {
+		return false, err
+	}
+	want, err := fingerprint(home, datasets)
 	return have == want, err
 }
 
@@ -443,6 +563,7 @@ func (b *builder) fill(ctx context.Context, db *sql.DB) error {
 	}
 	in := &inserter{tx: tx, stmts: map[string]*sql.Stmt{}}
 	in.row("INSERT INTO meta VALUES ('fingerprint', ?)", b.fingerprint)
+	in.row("INSERT INTO meta VALUES ('sources', ?)", rights(b.datasets))
 	b.fillVocabulary(in)
 	for i, id := range sortedKeys(b.cards) {
 		if err := ctx.Err(); err != nil {
@@ -520,13 +641,9 @@ func (b *builder) fillCard(in *inserter, rowid int, e *entry) {
 	if t, ok := parseDay(day); ok {
 		day = t.Format(time.DateOnly)
 	}
-	source := "registry"
-	if e.local {
-		source = "local"
-	}
-	in.row("INSERT INTO packages VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+	in.row("INSERT INTO packages VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
 		rowid, id, c.Name, c.Summary, c.Repo, c.License, string(e.status), rel.Tag, day,
-		e.guidance, e.stale, false, e.hash, source, Company(id), string(c.Kind), string(c.Stage),
+		e.guidance, e.stale, false, e.hash, e.source, e.unsigned, Company(id), string(c.Kind), string(c.Stage),
 		sql.NullString{String: e.replacedBy, Valid: e.replacedBy != ""}, e.fallback, in.json(d))
 
 	for _, t := range []struct {
@@ -595,30 +712,6 @@ func (in *inserter) json(v any) string {
 		in.err = err
 	}
 	return string(b)
-}
-
-// datasetIDs finds the synced datasets: every directory with an index.jsonl. A
-// company's dataset id has a slash (acme/platform), so it is a level deeper.
-func datasetIDs(root string) ([]string, error) {
-	var ids []string
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			if path == root && errors.Is(err, fs.ErrNotExist) {
-				return nil
-			}
-			return err
-		}
-		if d.IsDir() || d.Name() != "index.jsonl" {
-			return nil
-		}
-		rel, err := filepath.Rel(root, filepath.Dir(path))
-		if err == nil && rel != "." {
-			ids = append(ids, filepath.ToSlash(rel))
-		}
-		return err
-	})
-	slices.Sort(ids)
-	return ids, err
 }
 
 func eachLine(path string, f func(n int, line []byte) error) error {

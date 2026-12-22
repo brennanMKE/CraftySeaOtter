@@ -72,11 +72,29 @@ var (
 	hashRE   = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
-func checkID(id string) error {
-	if len(id) > 64 || !idRE.MatchString(id) {
-		return fmt.Errorf("dataset: invalid dataset id %.80q", id)
+// ParseID splits a dataset id. A public dataset is a plain name, such as go-linux,
+// and company is "". A company's dataset has the company's prefix, as in
+// acme/platform (spec section 16.8). Each part is a lowercase slug of at most 64
+// bytes, so an id is safe in a path and a URL. The prefixes of built-in cards name
+// no company.
+func ParseID(id string) (company, name string, err error) {
+	name = id
+	company, rest, slash := strings.Cut(id, "/")
+	if slash {
+		name = rest
+	} else {
+		company = ""
 	}
-	return nil
+	ok := func(s string) bool { return len(s) <= 64 && idRE.MatchString(s) }
+	if !ok(name) || slash && (!ok(company) || company == string(card.KindPlatform) || company == string(card.KindStdlib)) {
+		return "", "", fmt.Errorf("dataset: invalid dataset id %.80q", id)
+	}
+	return company, name, nil
+}
+
+func checkID(id string) error {
+	_, _, err := ParseID(id)
+	return err
 }
 
 // ParseDefinition reads and checks one definition. Unknown fields are refused.
@@ -125,6 +143,11 @@ func (d *Definition) Validate() error {
 	}
 	if d.Visibility != Public && d.Visibility != Private {
 		return bad("visibility must be public or private")
+	}
+	// Clients take a public dataset only from the public source, and a private one
+	// only from the company in its id.
+	if company, _, _ := ParseID(d.ID); (company != "") != (d.Visibility == Private) {
+		return bad("a private dataset's id is <company>/<name>, and a public one's has no slash")
 	}
 	return nil
 }

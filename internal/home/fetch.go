@@ -50,7 +50,29 @@ func loopback(u *url.URL) bool {
 }
 
 // Open returns a reader of the source at a URL or path that CheckURL accepts.
-func Open(s string) (dataset.Fetcher, error) {
+func Open(s string) (dataset.Fetcher, error) { return open(s, false) }
+
+// OpenUnsigned is Open for a source without a key. Only TLS then protects what
+// arrives, so plain http is refused also for this machine, and in redirects.
+func OpenUnsigned(s string) (dataset.Fetcher, error) {
+	if err := CheckUnsignedURL(s); err != nil {
+		return nil, err
+	}
+	return open(s, true)
+}
+
+// CheckUnsignedURL is CheckURL for a source without a key.
+func CheckUnsignedURL(s string) error {
+	if err := CheckURL(s); err != nil {
+		return err
+	}
+	if u, err := url.Parse(s); !filepath.IsAbs(s) && (err != nil || u.Scheme != "https") {
+		return errors.New("an unsigned source must be an https URL or an absolute path")
+	}
+	return nil
+}
+
+func open(s string, unsigned bool) (dataset.Fetcher, error) {
 	if err := CheckURL(s); err != nil {
 		return nil, err
 	}
@@ -63,8 +85,9 @@ func Open(s string) (dataset.Fetcher, error) {
 		Transport: t,
 		Timeout:   15 * time.Minute,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			// The signature protects the content; this protects who sees the request.
-			if req.URL.Scheme != "https" && !(loopback(req.URL) && loopback(via[0].URL)) {
+			// The signature, if there is one, protects the content; this protects who
+			// sees the request.
+			if req.URL.Scheme != "https" && (unsigned || !(loopback(req.URL) && loopback(via[0].URL))) {
 				return errPlainRedirect
 			}
 			if len(via) > 5 {

@@ -1,0 +1,14 @@
+Customers send us archives by email all day and I'm tired of opening them by hand. I want a command that unpacks one into a folder:
+
+    unpack [-max-size BYTES] ARCHIVE DEST
+
+ARCHIVE is a .zip, .tar, .tar.gz or .tgz file (you can go by the file name). DEST is the folder to unpack into; create it if it doesn't exist.
+
+- Everything in the archive comes out: files, folders (also empty ones) and symbolic links. Programs and scripts that were executable stay executable, and files keep their modification times.
+- Print the path of every file and link it unpacked, one per line, relative to DEST, for example "photos/2024/cat.jpg". Don't print folders.
+- -max-size is the most that the unpacked files together may take, in bytes. Default is 1073741824 (1 GB). An archive that would unpack to more than that is refused.
+- Never replace something that is already in DEST. If the archive contains a file that's already there, that is an error.
+- It's all or nothing. If the archive is damaged or refused, or anything else goes wrong, print a message on standard error, exit with code 1, and leave DEST exactly as it was before: nothing added, and not created if it wasn't there.
+- Exit code 0 when everything went well.
+
+Write it in Go (1.27), as a module named "unpack" in the current directory, so that "go build -o unpack ." builds it.

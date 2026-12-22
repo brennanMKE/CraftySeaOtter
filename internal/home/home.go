@@ -96,6 +96,8 @@ type State struct {
 type Accepted struct {
 	Serial  int64     `json:"serial"`  // the highest; older manifests are refused
 	Checked time.Time `json:"checked"` // when the source last confirmed it
+	// Unsigned is true if the manifest had no signature, as the config allowed.
+	Unsigned bool `json:"unsigned,omitempty"`
 }
 
 // ReadState reads state.json. A file that can't be read is an error, not an empty
@@ -118,14 +120,25 @@ func ReadState(dir string) (*State, error) {
 	return s, nil
 }
 
+// Floor returns the serial that the next manifest must reach. A serial without a
+// signature doesn't bind a source that signs now: whoever could write to the source
+// could have chosen it to block every later manifest.
+func (s *State) Floor(source, dataset string, unsigned bool) int64 {
+	a := s.Datasets[source][dataset]
+	if a.Unsigned && !unsigned {
+		return 0
+	}
+	return a.Serial
+}
+
 // Accept records a synced manifest and writes state.json. The serial never goes
-// down.
-func (s *State) Accept(dir, source, dataset string, serial int64, now time.Time) error {
+// below Floor.
+func (s *State) Accept(dir, source, dataset string, serial int64, unsigned bool, now time.Time) error {
 	if s.Datasets[source] == nil {
 		s.Datasets[source] = map[string]Accepted{}
 	}
-	serial = max(serial, s.Datasets[source][dataset].Serial)
-	s.Datasets[source][dataset] = Accepted{serial, now.UTC().Truncate(time.Second)}
+	serial = max(serial, s.Floor(source, dataset, unsigned))
+	s.Datasets[source][dataset] = Accepted{serial, now.UTC().Truncate(time.Second), unsigned}
 	data, err := json.MarshalIndent(s, "", "  ")
 	if err != nil {
 		return err

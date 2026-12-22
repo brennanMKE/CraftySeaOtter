@@ -12,6 +12,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/brennanMKE/CraftySeaOtter/dataset"
 )
 
 const (
@@ -25,12 +27,23 @@ const (
 
 // Source is a place datasets come from.
 type Source struct {
-	Name     string
+	Name string
+	// Prefix is the company prefix of the ids that the source may supply, and of
+	// its datasets. It is "" for the public source only, which supplies the ids
+	// without one and the built-in cards (spec section 16.6).
+	Prefix   string
 	URL      string // https://..., or an absolute path
 	Priority int
 	Fallback string // another URL for the same datasets, "registry" or "none"
 	Locked   bool   // from a locked system config; the user can't change it
+	// Unsigned says that the source's manifests have no signature. Only the config
+	// can say so (spec section 16.5). The public source always needs a key.
+	Unsigned bool
 }
+
+// Owns reports whether the source may supply the ids and datasets of a company,
+// or the public ones if company is "".
+func (s *Source) Owns(company string) bool { return s.Prefix == company }
 
 // Subscription is a dataset to keep in sync.
 type Subscription struct {
@@ -53,9 +66,11 @@ type fileConfig struct {
 	Locked  bool `yaml:"locked"`
 	Sources []struct {
 		Name     string `yaml:"name"`
+		Prefix   string `yaml:"prefix"`
 		URL      string `yaml:"url"`
 		Priority *int   `yaml:"priority"`
 		Fallback string `yaml:"fallback"`
+		Unsigned bool   `yaml:"unsigned"`
 	} `yaml:"sources"`
 	Datasets              []subscriptionEntry `yaml:"datasets"`
 	BuiltinsBeforePrivate *bool               `yaml:"builtins_before_private"`
@@ -80,9 +95,37 @@ func (s *subscriptionEntry) UnmarshalYAML(n *yaml.Node) error {
 
 var nameRE = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-// ValidName reports whether s can name a source or a dataset. Names become file
-// names.
+// ValidName reports whether s has the form of a source's name or prefix. Names
+// become file names.
 func ValidName(s string) bool { return len(s) <= 64 && nameRE.MatchString(s) }
+
+// reserved holds the words that results show as a source, and the prefixes of
+// built-in ids. No company's source can use one.
+var reserved = []string{PublicSource, "builtin", "local", "platform", "stdlib"}
+
+// SourcePrefix checks a source's name and prefix, and returns the prefix it gets.
+// An empty prefix means the name.
+func SourcePrefix(name, prefix string) (string, error) {
+	switch {
+	case !ValidName(name):
+		return "", fmt.Errorf("source name %q must be lowercase letters, digits and hyphens", name)
+	case name == PublicSource && prefix != "":
+		return "", errors.New("the source public has no prefix; it supplies the ids without one")
+	case name == PublicSource:
+		return "", nil
+	case prefix == "":
+		prefix = name
+	}
+	if !ValidName(prefix) {
+		return "", fmt.Errorf("prefix %q must be lowercase letters, digits and hyphens", prefix)
+	}
+	for _, w := range []string{name, prefix} {
+		if slices.Contains(reserved, w) {
+			return "", fmt.Errorf("%q is reserved, so a company's source can't use it as its name or prefix", w)
+		}
+	}
+	return prefix, nil
+}
 
 // DefaultPriority is a source's priority when the config gives none.
 func DefaultPriority(name string) int {
@@ -108,11 +151,15 @@ func Load(dir, systemDir, override string) (*Config, error) {
 		return nil, err
 	}
 	c := &Config{dir: dir, systemDir: systemDir}
-	merge := func(name, url string, priority *int, fallback string, locked bool) error {
-		if !ValidName(name) {
-			return fmt.Errorf("config: source name %q must be lowercase letters, digits and hyphens", name)
+	merge := func(name, prefix, url string, priority *int, fallback string, unsigned, locked bool) error {
+		prefix, err := SourcePrefix(name, prefix)
+		if err != nil {
+			return fmt.Errorf("config: %w", err)
 		}
-		s := Source{Name: name, URL: url, Priority: DefaultPriority(name), Fallback: fallback, Locked: locked}
+		if name == PublicSource && unsigned {
+			return errors.New("config: the source public always needs a key; it can't be unsigned")
+		}
+		s := Source{Unsigned: unsigned, Name: name, Prefix: prefix, URL: url, Priority: DefaultPriority(name), Fallback: fallback, Locked: locked}
 		if priority != nil {
 			s.Priority = *priority
 		}
@@ -129,14 +176,14 @@ func Load(dir, systemDir, override string) (*Config, error) {
 	}
 	if override == "" || system.Locked {
 		for _, s := range system.Sources {
-			if err := merge(s.Name, s.URL, s.Priority, s.Fallback, system.Locked); err != nil {
+			if err := merge(s.Name, s.Prefix, s.URL, s.Priority, s.Fallback, s.Unsigned, system.Locked); err != nil {
 				return nil, err
 			}
 		}
 	}
 	if override == "" {
 		for _, s := range user.Sources {
-			if err := merge(s.Name, s.URL, s.Priority, s.Fallback, false); err != nil {
+			if err := merge(s.Name, s.Prefix, s.URL, s.Priority, s.Fallback, s.Unsigned, false); err != nil {
 				return nil, err
 			}
 		}
@@ -146,15 +193,26 @@ func Load(dir, systemDir, override string) (*Config, error) {
 		if !ok {
 			return nil, errors.New("OTTO_SOURCES must hold name=url pairs separated by commas")
 		}
-		var priority *int // keep the configured one
+		var priority *int // keep the configured one, the prefix and the choice to be unsigned
+		prefix, unsigned := "", false
 		for _, s := range slices.Concat(system.Sources, user.Sources) {
-			if s.Name == name && s.Priority != nil {
+			if s.Name != name {
+				continue
+			}
+			if s.Priority != nil {
 				priority = s.Priority
 			}
+			if s.Prefix != "" {
+				prefix = s.Prefix
+			}
+			unsigned = s.Unsigned // of the definition that would win
 		}
-		if err := merge(name, url, priority, "", false); err != nil {
+		if err := merge(name, prefix, url, priority, "", unsigned, false); err != nil {
 			return nil, err
 		}
+	}
+	if err := c.separate(); err != nil {
+		return nil, err
 	}
 
 	for _, f := range []*fileConfig{system, user} {
@@ -170,6 +228,33 @@ func Load(dir, systemDir, override string) (*Config, error) {
 	}
 	c.BuiltinsBeforePrivate = first != nil && *first
 	return c, nil
+}
+
+// separate makes sure that no two sources share a prefix, or use each other's as a
+// name. A source that conflicts with a locked one is dropped; other conflicts are
+// errors, since nothing says which source is right.
+func (c *Config) separate() error {
+	conflict := func(a, b Source) bool {
+		return a.Prefix == b.Prefix || a.Name == b.Prefix || a.Prefix == b.Name
+	}
+	for i := 0; i < len(c.Sources); i++ {
+		s := c.Sources[i]
+		for _, o := range c.Sources {
+			if o.Name == s.Name || !conflict(s, o) {
+				continue
+			}
+			if s.Locked == o.Locked {
+				return fmt.Errorf("config: the sources %s and %s claim the same prefix; give each its own with `prefix:`", o.Name, s.Name)
+			}
+			if o.Locked {
+				c.Warnings = append(c.Warnings, fmt.Sprintf("the source %s claims the prefix of %s, which the system config locks; %[1]s was ignored", s.Name, o.Name))
+				c.Sources = slices.Delete(c.Sources, i, i+1)
+				i--
+				break
+			}
+		}
+	}
+	return nil
 }
 
 func readConfig(path string) (*fileConfig, error) {
@@ -196,26 +281,94 @@ func (c *Config) Source(name string) *Source {
 	return nil
 }
 
-// SourceOf returns the source a dataset comes from: the one its subscription
-// names, else the public one, else the only one there is. It never tries several,
-// so a dataset can't be taken over by another source.
-func (c *Config) SourceOf(s Subscription) (*Source, error) {
-	name := s.Source
-	if name == "" {
-		name = PublicSource
-		if c.Source(name) == nil && len(c.Sources) == 1 {
-			name = c.Sources[0].Name
+// Supplier returns the source that may supply a company's ids and datasets, or the
+// public ones if company is "". It returns nil if there is none.
+func (c *Config) Supplier(company string) *Source {
+	for i := range c.Sources {
+		if c.Sources[i].Owns(company) {
+			return &c.Sources[i]
 		}
 	}
-	if src := c.Source(name); src != nil {
-		return src, nil
-	}
-	return nil, fmt.Errorf("there is no source named %q", name)
+	return nil
 }
 
-// Priority returns the priority of a company's cards (spec section 16.6).
+// SourceOf returns the source a dataset comes from. The dataset's id decides it: a
+// company's prefix belongs to one source, and an id without one to the source
+// public. A subscription that names another source is an error. So one source can't
+// take over another's dataset.
+func (c *Config) SourceOf(s Subscription) (*Source, error) {
+	company, _, err := dataset.ParseID(s.Dataset)
+	if err != nil {
+		return nil, fmt.Errorf("%q is not a dataset id", s.Dataset)
+	}
+	src := c.Supplier(company)
+	switch {
+	case s.Source != "" && c.Source(s.Source) == nil:
+		return nil, fmt.Errorf("there is no source named %q", s.Source)
+	case s.Source != "" && (src == nil || src.Name != s.Source):
+		may := "only datasets without a slash"
+		if p := c.Source(s.Source).Prefix; p != "" {
+			may = "only datasets that start with " + p + "/"
+		}
+		return nil, fmt.Errorf("the source %s can't supply %s; it supplies %s", s.Source, s.Dataset, may)
+	case src == nil && company == "":
+		return nil, fmt.Errorf("%s is a public dataset, and there is no source named %s", s.Dataset, PublicSource)
+	case src == nil:
+		return nil, fmt.Errorf("no source has the prefix %s", company)
+	}
+	return src, nil
+}
+
+// InstalledSource returns the source that an installed dataset came from. The
+// config says which source that must be, and a key trusted for it today must have
+// signed the installed manifest. If the config says that the source is unsigned, the
+// manifest must be unsigned and the last one that state.json says came from it. So data that was synced from another source, or
+// before the config changed, doesn't get the rights of the source named now.
+func (c *Config) InstalledSource(id string) (*Source, error) {
+	i := slices.IndexFunc(c.Datasets, func(s Subscription) bool { return s.Dataset == id })
+	if i < 0 {
+		s, err := c.installedSource(Subscription{Dataset: id})
+		if err != nil {
+			err = fmt.Errorf("%w; nothing subscribes to it, so it can be removed", err)
+		}
+		return s, err
+	}
+	return c.installedSource(c.Datasets[i])
+}
+
+func (c *Config) installedSource(sub Subscription) (*Source, error) {
+	src, err := c.SourceOf(sub)
+	if err != nil {
+		return nil, err
+	}
+	keys, err := c.Trust(src)
+	if err != nil {
+		return nil, err
+	}
+	if src.Unsigned {
+		m, err := dataset.InstalledUnsignedManifest(c.dir, sub.Dataset)
+		if err != nil {
+			return nil, fmt.Errorf("its data did not come from the source %s as an unsigned one; sync it again", src.Name)
+		}
+		state, err := ReadState(c.dir)
+		if err != nil {
+			return nil, err
+		}
+		if a := state.Datasets[src.Name][sub.Dataset]; !a.Unsigned || a.Serial != m.Serial {
+			return nil, fmt.Errorf("its data did not come from the source %s; sync it again", src.Name)
+		}
+		return src, nil
+	}
+	if _, err := dataset.InstalledManifest(c.dir, sub.Dataset, keys); err != nil {
+		return nil, fmt.Errorf("its data is not signed by a key trusted for the source %s; sync it again", src.Name)
+	}
+	return src, nil
+}
+
+// Priority returns the priority of the cards with a company's prefix (spec section
+// 16.6).
 func (c *Config) Priority(company string) int {
-	if s := c.Source(company); s != nil {
+	if s := c.Supplier(company); s != nil {
 		return s.Priority
 	}
 	return DefaultPriority(company)
@@ -232,13 +385,19 @@ func (c *Config) PublicPriority() int {
 // AddSource adds a source to dir/config.yaml and keeps the rest of the file as
 // it is, comments included.
 func AddSource(dir string, s Source) error {
+	prefix := s.Prefix
+	if prefix == s.Name {
+		prefix = "" // the default
+	}
 	return editConfig(dir, func(root *yaml.Node) error {
 		return appendTo(root, "sources", struct {
 			Name     string `yaml:"name"`
+			Prefix   string `yaml:"prefix,omitempty"`
 			URL      string `yaml:"url"`
 			Priority int    `yaml:"priority"`
 			Fallback string `yaml:"fallback,omitempty"`
-		}{s.Name, s.URL, s.Priority, s.Fallback})
+			Unsigned bool   `yaml:"unsigned,omitempty"`
+		}{s.Name, prefix, s.URL, s.Priority, s.Fallback, s.Unsigned})
 	})
 }
 

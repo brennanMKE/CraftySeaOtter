@@ -1,0 +1,27 @@
+I run a small warehouse and want to keep track of our stock from the terminal, in a local SQLite database file. The program is called stockroom:
+
+    stockroom --db stock.db add SKU NAME        a new item, starting with 0 in stock
+    stockroom --db stock.db receive SKU QTY     goods came in
+    stockroom --db stock.db ship SKU QTY        goods went out
+    stockroom --db stock.db order FILE          ship a whole order
+    stockroom --db stock.db show SKU
+    stockroom --db stock.db list
+    stockroom --db stock.db find TEXT
+    stockroom --db stock.db history SKU
+
+The database file is created on first use.
+
+- SKU is our item code, such as 0042 or KB-US-1. It has no spaces in it. Codes count as the same only if they are written exactly the same. Adding a code that's already there is an error.
+- QTY is a whole number, 1 or more.
+- receive and ship print the new quantity in stock, just the number.
+- We can't ship what we don't have: if there isn't enough in stock, that's an error and nothing changes.
+- order reads a text file with one line per item, "SKU QTY" with one or more spaces or tabs between. Empty lines don't matter. The files are written by the shop software on a Windows PC. Either the whole order is shipped, or, if any line can't be, nothing of it. On success it prints "shipped N lines", with the number of lines that name an item.
+- show prints one item as SKU, quantity and name, separated by tabs. list prints all items like that, sorted by SKU.
+- find prints, like list, the items that have TEXT anywhere in their name or SKU, no matter whether in capitals or small letters. We have German and French product names too.
+- history prints every change of an item, oldest first, as the change with its sign and the quantity after it, separated by a tab, for example "+10", tab, "10", then "-3", tab, "7".
+
+Several people at several terminals use the same database at the same time, and a scanner script calls "ship" many times in quick succession. The numbers must always be right.
+
+On any error print a message on standard error, change nothing, and exit with code 1. That includes unknown items and quantities that make no sense.
+
+Write it in Swift (6.4) for macOS 14 or later, as a Swift package named "stockroom" in the current directory, so that "swift build" gives .build/debug/stockroom.

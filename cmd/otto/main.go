@@ -226,6 +226,7 @@ func (a *app) openIndex() (*index.DB, error) {
 		return nil, err
 	}
 	a.warnExpired(home)
+	a.warnSources(db)
 	return db, nil
 }
 
@@ -249,7 +250,7 @@ Exit codes:
   1  The command could not do its work, for example because there is no data.
   2  Wrong arguments, including an unknown keyword, module or filter value.
   3  The named package, blueprint or plan does not exist.
-  4  "plan check" found problems, or the index was built without some cards.
+  4  "plan check" found problems, or the index was built without some data.
   5  A source or repo could not be reached, or has stopped updating. Data that
      was there is still in use; try again later.
   6  Downloaded data or a release failed a security check. Tell the person.

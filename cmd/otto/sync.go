@@ -1,8 +1,9 @@
 package main
 
 import (
+	"cmp"
 	"context"
-	"encoding/json"
+	"crypto/ed25519"
 	"errors"
 	"flag"
 	"io/fs"
@@ -26,20 +27,31 @@ const initHelp = `  --source <url|dir>  Where the datasets are: an https URL or 
   --key <file>        The Ed25519 public key that signs them, as PEM or base64.
                       Get it from the registry's owner, not from the source
                       itself. Compare the fingerprint that this command prints
-  --name <name>       The source's name (default public). A company's source has
-                      the company's name
+  --name <name>       The source's name (default --prefix, or else public, which is
+                      the registry or a relay of it). A company's source has the
+                      company's name
+  --prefix <prefix>   The prefix of the company's package ids and datasets, if it
+                      isn't the source's name. The source may supply only ids that
+                      start with it, such as acme:git.example.com/team/auth, and
+                      no source can replace another's cards
+  --unsigned          In place of --key, for a company's source that doesn't sign.
+                      Not for the source public. The source must be an https URL
+                      or a directory. Nothing then proves who wrote its cards, so
+                      run "{name} verify" on a package before you install it
   --priority <n>      Where its packages rank (default 0 for public, else 100)
   --fallback <url>    Another place for the same datasets, used when the source
                       can't be reached or has stopped updating
 
 No public registry is published yet, so there is no default source or key. To
-trust one more key for a source you have, give only --name and --key.
+trust one more key for a source you have, give only --name and --key. A source
+changes between signed and unsigned only when you edit config.yaml and keys/.
 `
 
-const addHelp = `Subscribes to a dataset, such as go-linux. "{name} sync" then downloads it.
+const addHelp = `Subscribes to a dataset, such as go-linux, or acme/platform from a company's
+source. "{name} sync" then downloads it. The id decides the source: the part before the
+slash is the source's prefix, and an id without a slash comes from the source public.
 
-  --source <name>     The source to take it from. The default is the source named
-                      public, or the only one there is
+  --source <name>     Fail if the dataset doesn't belong to this source
 `
 
 const removeHelp = `Unsubscribes from a dataset and deletes its data.
@@ -52,7 +64,8 @@ data that was there stays in use.
   --if-older <time>   Do nothing if every dataset was checked this recently,
                       such as 24h
 
-Exit code 5 means a source couldn't be reached or has expired: try again later.
+Exit code 4 means that the index was built without some of the data, which is
+listed. Exit code 5 means a source couldn't be reached or has expired: try again later.
 Exit code 6 means that data was refused, because its signature, serial number or
 hash is wrong: tell the person.
 `
@@ -79,7 +92,9 @@ func (a *app) init(args []string) error {
 	fs := a.flags()
 	source := fs.String("source", "", "")
 	key := fs.String("key", "", "")
-	name := fs.String("name", home.PublicSource, "")
+	name := fs.String("name", "", "")
+	prefix := fs.String("prefix", "", "")
+	unsigned := fs.Bool("unsigned", false, "")
 	priority := fs.Int("priority", 0, "")
 	fallback := fs.String("fallback", "", "")
 	words, err := a.parse(fs, args)
@@ -89,13 +104,25 @@ func (a *app) init(args []string) error {
 	if len(words) > 0 {
 		return usageError("usage: %s init --source <url|dir> --key <file>", a.name)
 	}
-	if !home.ValidName(*name) {
-		return usageError("--name must be lowercase letters, digits and hyphens")
+	if *name == "" {
+		*name = cmp.Or(*prefix, home.PublicSource)
+	}
+	ownPrefix, err := home.SourcePrefix(*name, *prefix)
+	if err != nil {
+		return usageError("--name and --prefix: %s", err)
 	}
 	prioritySet := false
 	fs.Visit(func(f *flag.Flag) { prioritySet = prioritySet || f.Name == "priority" })
 	if !prioritySet {
 		*priority = home.DefaultPriority(*name)
+	}
+	switch {
+	case *unsigned && *name == home.PublicSource:
+		return usageError("the source public always needs a key; --unsigned is for a company's source, with --prefix")
+	case *unsigned && *key != "":
+		return usageError("give --key or --unsigned, not both")
+	case *unsigned && *source == "":
+		return usageError("--unsigned needs --source <url|dir>")
 	}
 	if *source == "" && *key == "" {
 		return usageError("no public registry is published yet, so there is no default source; give --source <url|dir> and --key <file>")
@@ -110,16 +137,24 @@ func (a *app) init(args []string) error {
 			return usageError("--fallback: %s", err)
 		}
 	}
-	if *key == "" {
-		return usageError("give --key <file> with the public key that signs the datasets; nothing is trusted without one")
-	}
-	data, err := os.ReadFile(*key)
-	if err != nil {
-		return usageError("--key: %s", err)
-	}
-	keys, err := home.ParseKeys(data)
-	if err != nil {
-		return usageError("--key: %s", err)
+	var keys []ed25519.PublicKey
+	if *unsigned {
+		for _, u := range []string{*source, *fallback} {
+			if err := home.CheckUnsignedURL(u); u != "" && err != nil {
+				return usageError("%s", err)
+			}
+		}
+	} else {
+		if *key == "" {
+			return usageError("give --key <file> with the public key that signs the datasets; nothing is trusted without one")
+		}
+		data, err := os.ReadFile(*key)
+		if err != nil {
+			return usageError("--key: %s", err)
+		}
+		if keys, err = home.ParseKeys(data); err != nil {
+			return usageError("--key: %s", err)
+		}
 	}
 
 	ctx, stop := netContext()
@@ -143,13 +178,31 @@ func (a *app) init(args []string) error {
 		return usageError("there is no source named %s; give --source too", *name)
 	case *source != "" && have != nil && have.URL != *source:
 		return &cliError{exit: exitFailure, code: "source_exists", message: sprintf("the source %s already points to %s; edit config.yaml in %s to change it", *name, have.URL, dir)}
+	case *prefix != "" && have != nil && have.Prefix != ownPrefix:
+		return &cliError{exit: exitFailure, code: "source_exists", message: sprintf("the source %s has the prefix %s; edit config.yaml in %s to change it", *name, have.Prefix, dir)}
+	case have != nil && have.Unsigned != *unsigned:
+		now, how := "signed", sprintf("delete its key file in keys/ and add `unsigned: true` to it in config.yaml in %s", dir)
+		if have.Unsigned {
+			now, how = "unsigned", sprintf("delete `unsigned: true` from it in config.yaml in %s, then run this again", dir)
+		}
+		return &cliError{exit: exitFailure, code: "source_exists", message: sprintf("the source %s is %s; to change that, %s", *name, now, how)}
 	case have == nil:
+		if old, err := cfg.Keys(&home.Source{Name: *name}); err != nil {
+			return err
+		} else if *unsigned && len(old) > 0 {
+			return &cliError{exit: exitFailure, code: "source_exists", message: sprintf("a key is trusted for the source %s; delete keys/%[1]s.pub in %s first if the source really is unsigned", *name, dir)}
+		}
+		for _, s := range cfg.Sources {
+			if s.Prefix == ownPrefix || s.Name == ownPrefix || s.Prefix == *name {
+				return &cliError{exit: exitFailure, code: "prefix_taken", message: sprintf("the source %s already claims this prefix, and two sources can't share one", s.Name)}
+			}
+		}
 		// The key goes in first: a source without one can't be used, and a key
 		// without a source does nothing.
 		if _, err := home.TrustKeys(dir, *name, keys); err != nil {
 			return err
 		}
-		if err := home.AddSource(dir, home.Source{Name: *name, URL: *source, Priority: *priority, Fallback: *fallback}); err != nil {
+		if err := home.AddSource(dir, home.Source{Name: *name, Prefix: ownPrefix, URL: *source, Priority: *priority, Fallback: *fallback, Unsigned: *unsigned}); err != nil {
 			return err
 		}
 	default:
@@ -157,16 +210,25 @@ func (a *app) init(args []string) error {
 			return err
 		}
 	}
+	if have != nil {
+		ownPrefix = have.Prefix
+	}
 	prints := []string{}
 	for _, k := range keys {
 		prints = append(prints, home.Fingerprint(k))
 	}
 	if a.json {
-		return a.printJSON(map[string]any{"home": dir, "source": *name, "trusted_keys": prints})
+		return a.printJSON(map[string]any{"home": dir, "source": *name, "prefix": ownPrefix, "trusted_keys": prints, "unsigned": *unsigned})
 	}
 	a.printf("The source %s is set up in %s.\n", *name, safetext.Line(dir))
 	for _, p := range prints {
 		a.printf("Trusted key: %s\n", p)
+	}
+	if *unsigned {
+		a.printf("It is unsigned: whoever can write to it can write its cards. Run `%s verify <package_id>` before you install a package from it.\n", a.name)
+	}
+	if ownPrefix != "" {
+		a.printf("It may supply only packages that start with %s: and datasets that start with %[1]s/.\n", ownPrefix)
 	}
 	a.printf("Next: `%s add <dataset>`, then `%[1]s sync`.\n", a.name)
 	return nil
@@ -193,11 +255,8 @@ func (a *app) datasetArg(command string, args []string, source *string) (string,
 	if len(words) != 1 {
 		return "", usageError("usage: %s %s <dataset>", a.name, command)
 	}
-	if strings.Contains(words[0], "/") {
-		return "", usageError("company datasets, such as %s, are not supported yet", words[0])
-	}
-	if !home.ValidName(words[0]) {
-		return "", usageError("%q is not a dataset name, such as go-linux", words[0])
+	if _, _, err := dataset.ParseID(words[0]); err != nil {
+		return "", usageError("%q is not a dataset name, such as go-linux or acme/platform", words[0])
 	}
 	return words[0], nil
 }
@@ -228,17 +287,15 @@ func (a *app) add(args []string) error {
 	}
 	src, err := cfg.SourceOf(home.Subscription{Dataset: id, Source: source})
 	if err != nil {
-		return usageError("%s; choose one with --source", err)
+		return usageError("%s", err)
 	}
 	i := slices.IndexFunc(cfg.Datasets, func(s home.Subscription) bool { return s.Dataset == id })
 	if i < 0 {
 		if err := home.AddDataset(dir, id, source); err != nil {
 			return err
 		}
-	} else if old, err := cfg.SourceOf(cfg.Datasets[i]); source != "" && (err != nil || old.Name != source) {
-		return &cliError{exit: exitFailure, code: "subscribed", message: sprintf("%s already comes from another source; run `%s remove %[1]s` first", id, a.name)}
-	} else if err == nil {
-		src = old
+	} else if _, err := cfg.SourceOf(cfg.Datasets[i]); err != nil {
+		return &cliError{exit: exitFailure, code: "subscribed", message: sprintf("there is a subscription to %s that can't work: %s; run `%s remove %[1]s` first", id, err, a.name)}
 	}
 	if a.json {
 		return a.printJSON(map[string]string{"dataset": id, "source": src.Name})
@@ -271,7 +328,7 @@ func (a *app) remove(args []string) error {
 	if i >= 0 && cfg.Datasets[i].System {
 		return &cliError{exit: exitFailure, code: "locked", message: sprintf("the system config subscribes to %s, so it can't be removed here", id)}
 	}
-	data := filepath.Join(dir, "datasets", id)
+	data := dataset.Path(dir, id)
 	if _, err := os.Stat(data); i < 0 && errors.Is(err, fs.ErrNotExist) {
 		return notFound(subscribed(cfg), "not subscribed to %s", id)
 	}
@@ -283,7 +340,10 @@ func (a *app) remove(args []string) error {
 	if err := os.RemoveAll(data); err != nil {
 		return err
 	}
-	if _, err := index.Build(ctx, dir, index.Options{}); err != nil {
+	if _, cfg, err = a.config(); err != nil { // without the subscription
+		return err
+	}
+	if _, err := index.Build(ctx, dir, index.Options{Sources: cfg.InstalledSource}); err != nil {
 		return err
 	}
 	a.prune(dir)
@@ -326,6 +386,7 @@ type datasetResult struct {
 	Result   string     `json:"result"`
 	Message  string     `json:"message,omitempty"`
 	Fallback bool       `json:"used_fallback,omitempty"`
+	Unsigned bool       `json:"unsigned,omitempty"` // the config says that the source has no key
 	Bytes    int64      `json:"downloaded_bytes"`
 	Data     *dataState `json:"data"` // what is installed now; null if nothing is
 }
@@ -386,7 +447,7 @@ func (a *app) sync(args []string) error {
 		return err
 	}
 	if *ifOlder > 0 && checkedSince(cfg, state, dir, time.Now().Add(-*ifOlder)) {
-		if current, err := index.Current(dir); err == nil && current {
+		if current, err := index.Current(dir, cfg.InstalledSource); err == nil && current {
 			if a.json {
 				return a.printJSON(map[string]any{"datasets": []datasetResult{}, "skipped": true})
 			}
@@ -404,7 +465,7 @@ func (a *app) sync(args []string) error {
 		changed = changed || r.Result == syncUpdated
 		results = append(results, r)
 	}
-	report, err := a.refreshIndex(ctx, dir, changed)
+	report, err := a.refreshIndex(ctx, dir, cfg, changed)
 	if err != nil {
 		return err
 	}
@@ -432,13 +493,13 @@ func (a *app) sync(args []string) error {
 
 // refreshIndex rebuilds the index if it doesn't match the files, and deletes the
 // local cards that a dataset has replaced.
-func (a *app) refreshIndex(ctx context.Context, dir string, changed bool) (*index.Report, error) {
+func (a *app) refreshIndex(ctx context.Context, dir string, cfg *home.Config, changed bool) (*index.Report, error) {
 	if !changed {
-		if current, err := index.Current(dir); err != nil || current {
+		if current, err := index.Current(dir, cfg.InstalledSource); err != nil || current {
 			return nil, err
 		}
 	}
-	report, err := index.Build(ctx, dir, index.Options{})
+	report, err := index.Build(ctx, dir, index.Options{Sources: cfg.InstalledSource})
 	if err != nil {
 		return nil, err
 	}
@@ -471,25 +532,23 @@ func syncOne(ctx context.Context, dir string, cfg *home.Config, state *home.Stat
 	r := datasetResult{Dataset: sub.Dataset}
 	fail := func(result, message string) datasetResult {
 		r.Result, r.Message = result, message
-		if home.ValidName(sub.Dataset) {
-			r.Data = readData(dir, sub.Dataset)
-		}
+		r.Data = readData(dir, sub.Dataset)
 		return r
-	}
-	if !home.ValidName(sub.Dataset) {
-		return fail(syncFailed, "the name is not one this version can sync")
 	}
 	src, err := cfg.SourceOf(sub)
 	if err != nil {
 		return fail(syncFailed, err.Error())
 	}
 	r.Source = src.Name
-	keys, err := cfg.Keys(src)
+	keys, err := cfg.Trust(src)
 	if err != nil {
 		return fail(syncFailed, err.Error())
 	}
-	if len(keys) == 0 {
-		return fail(syncFailed, sprintf("no key is trusted for the source %s; add one with init --name %[1]s --key <file>", src.Name))
+	r.Unsigned = src.Unsigned
+	before, known := state.Datasets[src.Name][sub.Dataset]
+	open := home.Open
+	if src.Unsigned {
+		open = home.OpenUnsigned
 	}
 
 	urls := []string{src.URL}
@@ -497,27 +556,38 @@ func syncOne(ctx context.Context, dir string, cfg *home.Config, state *home.Stat
 		urls = append(urls, f)
 	}
 	for i, u := range urls {
-		from, err := home.Open(u)
+		from, err := open(u)
 		if err != nil {
 			return fail(syncFailed, err.Error())
 		}
 		var res *dataset.SyncResult
 		res, err = dataset.Sync(ctx, dataset.SyncOptions{
-			Root: dir, Dataset: sub.Dataset, From: from, Trusted: keys, Serial: state.Datasets[src.Name][sub.Dataset].Serial,
+			Root: dir, Dataset: sub.Dataset, From: from, Trusted: keys, Unsigned: src.Unsigned,
+			Serial: state.Floor(src.Name, sub.Dataset, src.Unsigned),
 		})
 		if err == nil {
-			if err := state.Accept(dir, src.Name, sub.Dataset, res.Manifest.Serial, time.Now()); err != nil {
+			if err := state.Accept(dir, src.Name, sub.Dataset, res.Manifest.Serial, src.Unsigned, time.Now()); err != nil {
 				return fail(syncFailed, err.Error())
 			}
 			r.Fallback, r.Bytes, r.Result, r.Data = i > 0, res.Downloaded, syncCurrent, readData(dir, sub.Dataset)
 			if res.Changed {
 				r.Result = syncUpdated
 			}
+			if known && before.Unsigned != src.Unsigned {
+				r.Message = "the source " + src.Name + " is now signed, as the config says; it was not before"
+				if src.Unsigned {
+					r.Message = "the source " + src.Name + " is now unsigned, as the config says; it was signed before"
+				}
+			}
 			return r
 		}
 		// Only a source that is down or has stopped updating is worth replacing. A
 		// wrong signature is not something to work around.
 		message := strings.TrimPrefix(err.Error(), "dataset: ")
+		if src.Unsigned && errors.Is(err, dataset.ErrCorrupt) {
+			// The error can quote the data, and nobody has signed that.
+			message = "a file is damaged, or is not what the manifest lists"
+		}
 		switch {
 		case errors.Is(err, home.ErrUnreachable):
 			r = fail(syncUnreachable, message)
@@ -526,7 +596,7 @@ func syncOne(ctx context.Context, dir string, cfg *home.Config, state *home.Stat
 			}
 		case errors.Is(err, dataset.ErrExpired):
 			r = fail(syncExpired, message)
-		case errors.Is(err, dataset.ErrSignature), errors.Is(err, dataset.ErrRollback), errors.Is(err, dataset.ErrCorrupt), errors.Is(err, dataset.ErrWrongDataset):
+		case errors.Is(err, dataset.ErrSignature), errors.Is(err, dataset.ErrRollback), errors.Is(err, dataset.ErrCorrupt), errors.Is(err, dataset.ErrWrongDataset), errors.Is(err, dataset.ErrSigned):
 			return fail(syncRefused, message)
 		default:
 			return fail(syncFailed, message)
@@ -567,6 +637,9 @@ func (a *app) printSync(r datasetResult) {
 	if r.Fallback {
 		line += ", from the fallback"
 	}
+	if r.Unsigned {
+		line += ", " + a.word("unsigned")
+	}
 	a.printf("%s\n", line)
 	switch {
 	case r.Data == nil:
@@ -586,7 +659,8 @@ type datasetStatus struct {
 	Dataset    string     `json:"dataset"`
 	Source     string     `json:"source"`
 	Subscribed bool       `json:"subscribed"`
-	Checked    *time.Time `json:"checked,omitempty"` // the last successful sync
+	Unsigned   bool       `json:"unsigned,omitempty"` // the source has no key
+	Checked    *time.Time `json:"checked,omitempty"`  // the last successful sync
 	Data       *dataState `json:"data"`
 }
 
@@ -607,17 +681,20 @@ func (a *app) datasets(args []string) error {
 	for _, d := range cfg.Datasets {
 		s := datasetStatus{Dataset: d.Dataset, Subscribed: true, Data: readData(dir, d.Dataset)}
 		if src, err := cfg.SourceOf(d); err == nil {
-			s.Source = src.Name
+			s.Source, s.Unsigned = src.Name, src.Unsigned
 			if at := state.Datasets[src.Name][d.Dataset].Checked; !at.IsZero() {
 				s.Checked = &at
 			}
 		}
 		list = append(list, s)
 	}
-	installed, _ := os.ReadDir(filepath.Join(dir, "datasets"))
-	for _, e := range installed {
-		if !slices.Contains(subscribed(cfg), e.Name()) {
-			list = append(list, datasetStatus{Dataset: e.Name(), Data: readData(dir, e.Name())})
+	installed, err := dataset.Installed(dir)
+	if err != nil {
+		return err
+	}
+	for _, id := range installed {
+		if !slices.Contains(subscribed(cfg), id) {
+			list = append(list, datasetStatus{Dataset: id, Data: readData(dir, id)})
 		}
 	}
 	if len(list) == 0 {
@@ -630,6 +707,9 @@ func (a *app) datasets(args []string) error {
 		line := a.style(styleCyan, safetext.Line(s.Dataset))
 		if s.Subscribed {
 			line += " from " + orNone(s.Source)
+			if s.Unsigned {
+				line += " (" + a.word("unsigned") + ")"
+			}
 		} else {
 			line += ": " + a.style(styleYellow, "not subscribed") + ", so it gets no updates"
 		}
@@ -657,7 +737,7 @@ func (a *app) noData(dir string) error {
 		here, _ = a.homeDir()
 	}
 	next := sprintf("set up a source with `%s init --source <url|dir> --key <file>`, then use `%[1]s add` and `%[1]s sync`", a.name)
-	if found, _ := filepath.Glob(filepath.Join(dir, "datasets", "*", "index.jsonl")); dir != "" && len(found) > 0 {
+	if found, _ := dataset.Installed(dir); dir != "" && len(found) > 0 {
 		next = sprintf("run `%s index` to build the index", a.name)
 	} else if _, cfg, err := a.config(); err == nil && len(cfg.Datasets) > 0 {
 		next = sprintf("run `%s sync` to download the datasets", a.name)
@@ -670,15 +750,22 @@ func (a *app) noData(dir string) error {
 // warnExpired says on standard error when a lookup uses data that no longer gets
 // updates. It reads only local files.
 func (a *app) warnExpired(dir string) {
-	paths, _ := filepath.Glob(filepath.Join(dir, "datasets", "*", "manifest.json"))
-	for _, p := range paths {
-		var m struct {
-			Expires time.Time `json:"expires_at"`
+	ids, _ := dataset.Installed(dir)
+	for _, id := range ids {
+		if d := readData(dir, id); d != nil && d.Expired {
+			a.note("the dataset %s expired on %s and may miss withdrawn packages; run `%s sync`", id, d.Expires.Format(time.DateOnly), a.name)
 		}
-		data, err := os.ReadFile(p)
-		if err != nil || json.Unmarshal(data, &m) != nil || m.Expires.IsZero() || time.Now().Before(m.Expires) {
-			continue
-		}
-		a.note("the dataset %s expired on %s and may miss withdrawn packages; run `%s sync`", filepath.Base(filepath.Dir(p)), m.Expires.Format(time.DateOnly), a.name)
+	}
+}
+
+// warnSources says on standard error when the config or the trusted keys changed
+// after the index was built, so results may hold cards that a new index refuses.
+func (a *app) warnSources(db *index.DB) {
+	_, cfg, err := a.config()
+	if err != nil {
+		return // the commands that need the config report it
+	}
+	if same, err := db.SameSources(cfg.InstalledSource); err == nil && !same {
+		a.note("the sources, keys or datasets changed after the index was built; run `%s index` to apply that", a.name)
 	}
 }

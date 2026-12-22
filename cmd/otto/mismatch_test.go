@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -95,6 +96,56 @@ func TestShowAfterMismatch(t *testing.T) {
 	contains(t, c.ok("show", "v/moved"), "go get ", "was not compared")
 	c.ok("verify", "v/moved")
 	contains(t, c.ok("show", "v/moved"), "go get ", "The release matched")
+}
+
+// verify compares the tag with the repo. A module path on another host may lead
+// somewhere else (issue 0029).
+func TestInstallFromAnotherHost(t *testing.T) {
+	c := newCLI(t)
+	install := map[string][]card.Install{
+		"own":    {{Ecosystem: "go", Command: "go get github.com/h/own/v2/cmd@v1.5.0"}},
+		"case":   {{Ecosystem: "go", Command: "go get GitHub.com/H/Case@v1.5.0"}},
+		"swift":  {{Ecosystem: "swift", Command: "swift package add-dependency https://github.com/h/swift --from 1.5.0"}},
+		"vanity": {{Ecosystem: "go", Command: "go install Go.Example.com/vanity/cmd/x@v1.5.0", Module: "go.example.com/vanity"}},
+		"unused": {{Ecosystem: "go", Command: "go get github.com/h/unused@v1.5.0", Module: "go.example.com/unused"}},
+		"forge":  {{Ecosystem: "go", Command: "go get gitlab.com/x/y@v1.5.0", Module: "gitlab.com/x/y"}},
+		"near":   {{Ecosystem: "go", Command: "go get github.com.example.net/h/near@v1.5.0", Module: "github.com.example.net/h/near"}},
+		"mixed": {{Ecosystem: "go", Command: "go get github.com/h/mixed@v1.5.0"}, {Ecosystem: "go", Command: "go get go.example.com/mixed", Module: "go.example.com/mixed"},
+			{Ecosystem: "go", Command: "go install go.example.com/mixed/cmd@v1.5.0", Module: "go.example.com/mixed"}},
+		"held": {{Ecosystem: "go", Command: "go get go.example.com/held@v9.9.9", Module: "go.example.com/held"}},
+	}
+	var cards []*card.Card
+	for name, in := range install {
+		p := indextest.Package("h/"+name, "s")
+		p.Install = in
+		cards = append(cards, p)
+	}
+	indextest.Write(t, c.home, "d", indextest.Dataset{Cards: cards})
+	c.ok("index")
+	for name, want := range map[string][]string{
+		"own": {""}, "case": {""}, "swift": {""}, "unused": {""}, "vanity": {"go.example.com"}, "forge": {"gitlab.com"}, "near": {"github.com.example.net"},
+		"mixed": {"", "go.example.com", "go.example.com"}, "held": nil,
+	} {
+		out := c.ok("show", "h/"+name)
+		n := 0
+		for _, h := range want {
+			if h != "" {
+				n = 1 // once for each host
+				contains(t, out, "the command fetches from "+h+", not from the card's repo. `otto verify` did not check that host.")
+			}
+		}
+		if got := strings.Count(out, "Not checked"); got != n {
+			t.Errorf("%s: %d lines, want %d\n%s", name, got, n, out)
+		}
+		out = c.ok("show", "h/"+name, "--json")
+		var got []string
+		for _, in := range lines[showResult](t, out)[0].Install {
+			got = append(got, in.UncheckedHost)
+		}
+		if !slices.Equal(got, want) || strings.Contains(out, "unchecked_host") != (n > 0) {
+			t.Errorf("%s: %q, want %q\n%s", name, got, want, out)
+		}
+	}
 }
 
 func TestInstallNamesTheRelease(t *testing.T) {

@@ -1,0 +1,26 @@
+I want to keep all my bank transactions in one local SQLite database, fed from the CSV statements my banks let me download. Make me a command-line program:
+
+    bankbook -db ledger.db import statement.csv
+    bankbook -db ledger.db balance
+    bankbook -db ledger.db list [-month 2025-03]
+    bankbook -db ledger.db export out.csv
+
+The database file is created on first use.
+
+The CSV files. The first line names the columns. I need the columns date, description, amount and reference; banks put them in different orders, write the names with or without capitals, and add other columns, which you can ignore. If one of the four is missing, that's an error.
+- date is 2025-03-04 or 03/04/2025 (US order, month first).
+- amount can look like 12.5, -1,234.56 or 1234. Brackets mean negative: (45.00) is -45.00. Never more than two decimals.
+- description is free text. Keep it exactly as it is.
+- reference is the bank's own unique number for the transaction.
+
+import adds the transactions and prints "imported N, skipped M". Statements overlap, so a transaction whose reference we already have is skipped, not added again. If any line has something wrong with it (a date that doesn't exist, an amount that isn't one, an empty reference), the whole file is rejected: print an error on standard error that gives the line number in the file, exit with code 1, and add nothing.
+
+balance prints the sum of all amounts as a plain number with two decimals, like 1234.56 or -0.50.
+
+list prints the transactions by date, oldest first (those of the same day in the order they were imported), as: date, amount, reference and description, separated by tabs, dates as 2025-03-04 and amounts like balance. With -month only that month's.
+
+export writes all transactions to a CSV file with the header date,description,amount,reference, in the same order and formats as list, so that I can import it again into an empty database and get the same thing.
+
+I have a script that imports the statements of several accounts at the same time into the same database; that has to work. Any error: message on standard error and exit code 1.
+
+Write it in Go (1.27), as a module named "bankbook" in the current directory, so that "go build -o bankbook ." builds it.

@@ -25,6 +25,14 @@ commit the card's release tag points to, and compares it with the card.
 Exit code 0 means they match, and "show" then says so. Exit code 6 means the tag
 is gone or points to another commit: don't install the package, and tell the
 person. Exit code 5 means the repo couldn't be reached.
+
+The check uses https and never asks for a password. If your git reaches a company's
+host over ssh, tell git so once, and verify uses ssh for that company's packages:
+
+  git config --global url."ssh://git@git.example.com/".insteadOf https://git.example.com/
+
+ssh must work without questions: with a key in an agent, and a host key that is
+already known.
 `
 
 const verifyTimeout = 30 * time.Second
@@ -75,7 +83,7 @@ func (a *app) verify(args []string) error {
 	if err != nil {
 		return err
 	}
-	commit, err := remoteTag(ctx, dir, c.Repo, c.Release.Tag)
+	commit, err := remoteTag(ctx, dir, c.Repo, c.Release.Tag, r.Company != "")
 	var bad *cliError
 	if err == nil && commit != c.Release.Commit {
 		found := "the repo has no such tag"
@@ -132,9 +140,12 @@ func shownCommit(s string) string {
 //
 // The URL and the tag come from a card, so git must not read them as anything
 // else: both are matched against a strict pattern, neither can start with a
-// hyphen or hold a wildcard, and "--" ends the options. Git may use only https,
-// or ssh when the user's own config rewrites the URL to it.
-func remoteTag(ctx context.Context, dir, repo, tag string) (string, error) {
+// hyphen or hold a wildcard, and "--" ends the options.
+//
+// Git may use only https. For a company's card (private) it may also use ssh, which
+// happens only when the user's own git config rewrites the URL: a card can't name
+// an ssh URL.
+func remoteTag(ctx context.Context, dir, repo, tag string, private bool) (string, error) {
 	u, err := url.Parse(repo)
 	if err != nil || !repoURLRE.MatchString(repo) || slices.ContainsFunc(strings.Split(u.Path, "/"), func(s string) bool { return s == "." || s == ".." }) {
 		return "", &cliError{exit: exitRefused, code: "bad_repo", message: "the card's repo is not a plain https URL, so it was not contacted"}
@@ -145,12 +156,29 @@ func remoteTag(ctx context.Context, dir, repo, tag string) (string, error) {
 	ref := "refs/tags/" + tag
 	ctx, cancel := context.WithTimeout(ctx, verifyTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", "ls-remote", "--", repo, ref, ref+"^{}")
-	cmd.Dir = dir // not the project's directory, whose git config isn't the user's
-	// The card chose the host, so git may use a login it has but not ask for one:
-	// an empty GIT_ASKPASS turns off every askpass program, also a configured one.
-	cmd.Env = append(cleanGitEnv(os.Environ()), "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=", "GCM_INTERACTIVE=never", "GIT_ALLOW_PROTOCOL=https:ssh", "LC_ALL=C")
-	cmd.WaitDelay = time.Second
+	protocols := "https"
+	if private {
+		protocols = "https:ssh"
+	}
+	git := func(args ...string) *exec.Cmd {
+		cmd := exec.CommandContext(ctx, "git", args...)
+		cmd.Dir = dir // not the project's directory, whose git config isn't the user's
+		// The card chose the host, so git may use a login it has but not ask for one:
+		// an empty GIT_ASKPASS turns off every askpass program, also a configured one.
+		cmd.Env = append(cleanGitEnv(os.Environ()), "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=", "GCM_INTERACTIVE=never",
+			"GIT_ALLOW_PROTOCOL="+protocols, "GIT_SSH_COMMAND="+sshCommand, "GIT_SSH_VARIANT=ssh", "LC_ALL=C")
+		cmd.WaitDelay = time.Second
+		return cmd
+	}
+	var options []string
+	if !private {
+		// Many people send all of a forge's URLs over ssh. A public repo needs no
+		// login, so ask it over https. The longest insteadOf wins in git.
+		if to, err := git("ls-remote", "--get-url", "--", repo).Output(); err == nil && !strings.HasPrefix(string(to), "https://") {
+			options = []string{"-c", "url." + repo + ".insteadOf=" + repo}
+		}
+	}
+	cmd := git(append(options, "ls-remote", "--", repo, ref, ref+"^{}")...)
 	var out, errOut bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errOut
 	if err := cmd.Run(); errors.Is(err, exec.ErrNotFound) {
@@ -181,6 +209,10 @@ func remoteTag(ctx context.Context, dir, repo, tag string) (string, error) {
 	return direct, nil
 }
 
+// sshCommand replaces the user's choice of ssh program and its options, but not
+// ~/.ssh/config. It can't ask for a password, a passphrase or a new host key.
+const sshCommand = "ssh -oBatchMode=yes -oStrictHostKeyChecking=yes -oNumberOfPasswordPrompts=0 -oConnectTimeout=15 -oForwardAgent=no -oForwardX11=no -oClearAllForwardings=yes -oPermitLocalCommand=no"
+
 var httpStatusRE = regexp.MustCompile(`returned error: ([1-5][0-9][0-9])\b`)
 
 // gitReason describes a failure of git in our own words. What git prints can
@@ -193,6 +225,9 @@ func gitReason(stderr string) string {
 		{"Could not resolve host", "its host name can't be resolved"},
 		{"Failed to connect", "it can't be connected to"},
 		{"certificate", "its TLS certificate is not valid"},
+		{"Host key verification failed", "ssh doesn't know its host key; connect to it once by hand"},
+		{"Permission denied", "ssh was not allowed in; it needs a key that works without questions"},
+		{"' not allowed", "git's config sends it to a transport that verify doesn't use"},
 		{"Authentication failed", "it needs a login that git doesn't have"},
 		{"could not read Username", "it needs a login that git doesn't have"},
 		{"could not read Password", "it needs a login that git doesn't have"},
@@ -211,7 +246,8 @@ func cleanGitEnv(env []string) []string {
 	var out []string
 	for _, kv := range env {
 		switch name, _, _ := strings.Cut(kv, "="); name {
-		case "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_TERMINAL_PROMPT", "GIT_ASKPASS", "GCM_INTERACTIVE", "GIT_ALLOW_PROTOCOL", "LC_ALL":
+		case "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_TERMINAL_PROMPT", "GIT_ASKPASS", "GCM_INTERACTIVE", "GIT_ALLOW_PROTOCOL", "LC_ALL",
+			"GIT_SSH", "GIT_SSH_COMMAND", "GIT_SSH_VARIANT", "SSH_ASKPASS_REQUIRE":
 		default:
 			out = append(out, kv)
 		}

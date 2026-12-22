@@ -92,6 +92,7 @@ type Row struct {
 	Overlay           bool
 	CardHash          string
 	Source            string
+	Unsigned          bool // the source has no key
 	Company           string
 	Kind              string
 	Stage             string
@@ -113,7 +114,7 @@ type Row struct {
 func (r *Row) BuiltIn() bool { return r.Kind != string(card.KindPackage) }
 
 const rowColumns = `p.package_id, p.name, p.summary, p.repo, p.license, p.status, p.latest_tag, p.latest_release_date,
- p.guidance, p.guidance_stale, p.overlay, p.card_hash, p.source, p.company, p.kind, p.stage, COALESCE(p.replaced_by, ''), p.fallback, p.detail,
+ p.guidance, p.guidance_stale, p.overlay, p.card_hash, p.source, p.unsigned, p.company, p.kind, p.stage, COALESCE(p.replaced_by, ''), p.fallback, p.detail,
  s.stars, s.forks, s.open_issues, COALESCE(s.created_at, ''), COALESCE(s.pushed_at, ''), COALESCE(s.last_release_date, ''), s.releases_12m,
  s.commits_90d, s.contributors_12m, s.dependents_public, s.reported_users, COALESCE(s.archived, 0), COALESCE(s.activity, ''), COALESCE(s.observed_at, '')`
 
@@ -122,7 +123,7 @@ func scanRow(scan func(...any) error, extra ...any) (*Row, error) {
 	var s Signals
 	var d string
 	dest := []any{&r.PackageID, &r.Name, &r.Summary, &r.Repo, &r.License, &r.Status, &r.LatestTag, &r.LatestReleaseDate,
-		&r.Guidance, &r.GuidanceStale, &r.Overlay, &r.CardHash, &r.Source, &r.Company, &r.Kind, &r.Stage, &r.ReplacedBy, &r.Fallback, &d,
+		&r.Guidance, &r.GuidanceStale, &r.Overlay, &r.CardHash, &r.Source, &r.Unsigned, &r.Company, &r.Kind, &r.Stage, &r.ReplacedBy, &r.Fallback, &d,
 		&s.Stars, &s.Forks, &s.OpenIssues, &s.CreatedAt, &s.PushedAt, &s.LastReleaseDate, &s.Releases12m,
 		&s.Commits90d, &s.Contributors12m, &s.DependentsPublic, &s.ReportedUsers, &s.Archived, &r.Activity, &s.ObservedAt}
 	if err := scan(append(dest, extra...)...); err != nil {

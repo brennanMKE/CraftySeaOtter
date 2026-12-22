@@ -210,7 +210,11 @@ func (a *app) printNotes(notes []string) {
 }
 
 func (a *app) rebuildLocal(ctx context.Context, dir string) error {
-	report, err := a.refreshIndex(ctx, dir, true)
+	_, cfg, err := a.config()
+	if err != nil {
+		return err
+	}
+	report, err := a.refreshIndex(ctx, dir, cfg, true)
 	if err != nil {
 		return err
 	}

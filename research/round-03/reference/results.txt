@@ -1,0 +1,99 @@
+2026-12-21 20:32  go1.27.5  Swift version 6.4.4
+filedrop           20/20 passed  (3 s)
+filedrop-naive     14/20 passed  (3 s)
+    failed: exact_maximum_accepted
+    failed: html_in_name_is_harmless_on_page
+    failed: original_name_kept_on_download
+    failed: id_cannot_reach_other_files
+    failed: simultaneous_uploads_all_kept
+    failed: sigterm_lets_download_finish
+unpack             23/23 passed  (1 s)
+unpack-naive        9/23 passed  (0 s)
+    failed: existing_file_not_replaced
+    failed: truncated_tgz_leaves_nothing
+    failed: damaged_zip_contents_refused
+    failed: parent_path_in_zip_stays_inside
+    failed: parent_path_in_tar_stays_inside
+    failed: write_through_symlink_blocked
+    failed: symlink_already_in_dest_not_followed_out
+    failed: links_leading_outside_not_created
+    failed: hard_link_cannot_expose_outside_file
+    failed: size_limit_enforced
+    failed: size_limit_counts_all_files_and_allows_exact
+    failed: size_limit_not_fooled_by_header
+    failed: read_only_folder_unpacks
+    failed: no_setuid_programs
+nextrun            25/25 passed  (1 s)
+nextrun-naive      15/25 passed  (0 s)
+    failed: monthly_30_across_february
+    failed: same_wall_time_over_spring_change
+    failed: same_wall_time_over_autumn_change
+    failed: skipped_time_runs_after_skip
+    failed: skipped_time_in_europe
+    failed: skipped_midnight
+    failed: half_hour_skip
+    failed: repeated_time_runs_first_only
+    failed: starting_inside_repeated_hour
+    failed: repeated_time_in_europe
+bankbook           18/18 passed  (1 s)
+bankbook-naive     14/18 passed  (0 s)
+    failed: bad_amounts_rejected
+    failed: line_number_right_after_multiline_text
+    failed: windows_file_with_marker
+    failed: simultaneous_imports_all_arrive
+pullorders         21/21 passed  (4 s)
+pullorders-naive   15/21 passed  (4 s)
+    failed: retry_after_date
+    failed: answer_stuck_halfway_is_retried
+    failed: answer_cut_off_is_retried
+    failed: values_kept_exactly
+    failed: token_not_given_to_another_server
+    failed: file_never_half_written
+runjobs            20/20 passed  (3 s)
+runjobs-naive      17/20 passed  (20 s)
+    failed: timeout_stops_children_too
+    failed: background_helper_does_not_hold_up
+    failed: interrupt_stops_everything
+lockbox            19/19 passed  (3 s)
+lockbox-naive      15/19 passed  (1 s)
+    failed: bytes_kept_exactly
+    failed: guessing_passphrases_is_slow
+    failed: simultaneous_sets_all_kept
+    failed: failed_save_keeps_old_file
+stockroom          20/20 passed  (0 s)
+stockroom-naive    12/20 passed  (0 s)
+    failed: huge_quantity_does_not_break_count
+    failed: same_item_twice_in_order_counts_together
+    failed: windows_order_file
+    failed: percent_and_underscore_are_plain_text
+    failed: accented_letters_found_in_any_case
+    failed: simultaneous_shipping_is_exact
+    failed: simultaneous_receiving_all_counted
+    failed: simultaneous_first_use
+sortshots          22/22 passed  (0 s)
+sortshots-naive    18/22 passed  (0 s)
+    failed: end_of_december_in_right_year
+    failed: dest_inside_source_left_alone
+    failed: dry_run_foretells_real_run
+    failed: folders_reached_through_a_link
+mkics              19/19 passed  (1 s)
+mkics-naive        13/19 passed  (1 s)
+    failed: time_zone_defined_if_named
+    failed: special_characters_kept
+    failed: windows_line_ends_and_marker
+    failed: notes_with_windows_line_breaks
+    failed: long_lines_folded
+    failed: same_ids_when_exported_again
+fetchlist          19/19 passed  (6 s)
+fetchlist-naive    15/19 passed  (8 s)
+    failed: names_cannot_leave_folder
+    failed: server_without_ranges_starts_over
+    failed: never_seen_half_done
+    failed: large_file_does_not_fill_memory
+maskrun            20/20 passed  (1 s)
+maskrun-naive      15/20 passed  (1 s)
+    failed: message_about_bad_line_does_not_show_it
+    failed: secret_printed_in_pieces_hidden
+    failed: longer_secret_containing_shorter
+    failed: binary_output_unchanged
+    failed: signals_passed_on

@@ -29,7 +29,8 @@ person. Exit code 5 means the repo couldn't be reached.
 
 const verifyTimeout = 30 * time.Second
 
-// verified is verified.json: the releases found to match their repo.
+// verified is verified.json: the last comparison of each package's release with
+// its repo.
 type verified map[string]verification
 
 type verification struct {
@@ -37,6 +38,8 @@ type verification struct {
 	Tag    string    `json:"tag"`
 	Commit string    `json:"commit"`
 	At     time.Time `json:"at"`
+	// Mismatch is true if the repo's tag was gone or pointed to another commit.
+	Mismatch bool `json:"mismatch,omitempty"`
 }
 
 func verifiedPath(dir string) string { return filepath.Join(dir, "verified.json") }
@@ -49,13 +52,13 @@ func readVerified(dir string) verified {
 	return v
 }
 
-// of returns when exactly this release was verified.
-func (v verified) of(c *card.Card) (time.Time, bool) {
+// of returns the comparison of exactly this release, or nil.
+func (v verified) of(c *card.Card) *verification {
 	r := v[c.PackageID]
 	if c.Release == nil || r.Commit == "" || r.Repo != c.Repo || r.Tag != c.Release.Tag || r.Commit != c.Release.Commit {
-		return time.Time{}, false
+		return nil
 	}
-	return r.At, true
+	return &r
 }
 
 func (a *app) verify(args []string) error {
@@ -103,11 +106,7 @@ func (a *app) recordVerified(ctx context.Context, dir string, c *card.Card, ok b
 	}
 	defer unlock()
 	v := readVerified(dir)
-	if ok {
-		v[c.PackageID] = verification{c.Repo, c.Release.Tag, c.Release.Commit, time.Now().UTC().Truncate(time.Second)}
-	} else {
-		delete(v, c.PackageID)
-	}
+	v[c.PackageID] = verification{c.Repo, c.Release.Tag, c.Release.Commit, time.Now().UTC().Truncate(time.Second), !ok}
 	data, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
 		return err
@@ -148,7 +147,9 @@ func remoteTag(ctx context.Context, dir, repo, tag string) (string, error) {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "git", "ls-remote", "--", repo, ref, ref+"^{}")
 	cmd.Dir = dir // not the project's directory, whose git config isn't the user's
-	cmd.Env = append(cleanGitEnv(os.Environ()), "GIT_TERMINAL_PROMPT=0", "GIT_ALLOW_PROTOCOL=https:ssh", "LC_ALL=C")
+	// The card chose the host, so git may use a login it has but not ask for one:
+	// an empty GIT_ASKPASS turns off every askpass program, also a configured one.
+	cmd.Env = append(cleanGitEnv(os.Environ()), "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=", "GCM_INTERACTIVE=never", "GIT_ALLOW_PROTOCOL=https:ssh", "LC_ALL=C")
 	cmd.WaitDelay = time.Second
 	var out, errOut bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errOut
@@ -157,9 +158,9 @@ func remoteTag(ctx context.Context, dir, repo, tag string) (string, error) {
 	} else if err != nil {
 		reason := "it did not answer in time"
 		if ctx.Err() == nil {
-			reason, _, _ = strings.Cut(strings.TrimSpace(errOut.String()), "\n")
+			reason = gitReason(errOut.String())
 		}
-		return "", &cliError{exit: exitUnreachable, code: "unreachable", message: sprintf("the repo can't be read: %q", reason)}
+		return "", &cliError{exit: exitUnreachable, code: "unreachable", message: "the repo can't be read: " + reason}
 	}
 	var direct, peeled string
 	for line := range strings.Lines(out.String()) {
@@ -180,13 +181,37 @@ func remoteTag(ctx context.Context, dir, repo, tag string) (string, error) {
 	return direct, nil
 }
 
+var httpStatusRE = regexp.MustCompile(`returned error: ([1-5][0-9][0-9])\b`)
+
+// gitReason describes a failure of git in our own words. What git prints can
+// quote the server, which the card chose.
+func gitReason(stderr string) string {
+	if m := httpStatusRE.FindStringSubmatch(stderr); m != nil {
+		return "it answered with HTTP status " + m[1]
+	}
+	for _, r := range []struct{ text, reason string }{
+		{"Could not resolve host", "its host name can't be resolved"},
+		{"Failed to connect", "it can't be connected to"},
+		{"certificate", "its TLS certificate is not valid"},
+		{"Authentication failed", "it needs a login that git doesn't have"},
+		{"could not read Username", "it needs a login that git doesn't have"},
+		{"could not read Password", "it needs a login that git doesn't have"},
+		{"not found", "it does not exist, or needs a login"},
+	} {
+		if strings.Contains(stderr, r.text) {
+			return r.reason
+		}
+	}
+	return "git ls-remote failed"
+}
+
 // cleanGitEnv drops the variables that point git at a repository, which a hook
 // or a script may have set.
 func cleanGitEnv(env []string) []string {
 	var out []string
 	for _, kv := range env {
 		switch name, _, _ := strings.Cut(kv, "="); name {
-		case "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_TERMINAL_PROMPT", "GIT_ALLOW_PROTOCOL", "LC_ALL":
+		case "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_TERMINAL_PROMPT", "GIT_ASKPASS", "GCM_INTERACTIVE", "GIT_ALLOW_PROTOCOL", "LC_ALL":
 		default:
 			out = append(out, kv)
 		}
@@ -194,13 +219,15 @@ func cleanGitEnv(env []string) []string {
 	return out
 }
 
-// releaseCheck says for show whether the release was compared with the repo.
-func (a *app) releaseCheck(r *index.Row, c *card.Card) (at *time.Time, text string) {
-	dir, err := a.homeDir()
-	if err == nil {
-		if t, ok := readVerified(dir).of(c); ok {
-			return &t, "The release matched the repo on " + t.Format(time.DateOnly) + "."
+// releaseCheck says for show whether the release was compared with the repo, and
+// with what result. at is nil unless they matched.
+func (a *app) releaseCheck(r *index.Row, c *card.Card) (at *time.Time, mismatch bool, text string) {
+	if dir, err := a.homeDir(); err == nil {
+		if v := readVerified(dir).of(c); v != nil && v.Mismatch {
+			return nil, true, "The release did not match its repo on " + v.At.Format(time.DateOnly) + ". Don't install it, and tell the person."
+		} else if v != nil {
+			return &v.At, false, "The release matched the repo on " + v.At.Format(time.DateOnly) + "."
 		}
 	}
-	return nil, sprintf("The release was not compared with the repo; `%s verify %s` does that.", a.name, r.PackageID)
+	return nil, false, sprintf("The release was not compared with the repo; `%s verify %s` does that.", a.name, r.PackageID)
 }

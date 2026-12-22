@@ -1,0 +1,38 @@
+chores-blueprint-1 PARTIAL
+chores-none-1 PARTIAL
+chores-none-2 PARTIAL
+feeds-cards1-1 24/24 loc 427 files 6 $0.58 171s [] FAIL []
+feeds-cards1-2 24/24 loc 368 files 5 $0.62 171s [] FAIL []
+feeds-cards1-3 24/24 loc 413 files 7 $0.69 195s [] FAIL []
+feeds-cards1-4 24/24 loc 345 files 7 $0.58 146s [] FAIL []
+feeds-cards1-5 24/24 loc 368 files 5 $0.59 177s [] FAIL []
+feeds-cards2-1 24/24 loc 499 files 8 $0.62 203s [] FAIL []
+feeds-cards2-2 24/24 loc 481 files 6 $0.61 191s [] FAIL []
+feeds-cards2-3 24/24 loc 501 files 9 $0.60 201s [] FAIL []
+feeds-cards2-4 24/24 loc 422 files 8 $0.59 184s [] FAIL []
+feeds-cards2-5 24/24 loc 451 files 8 $0.68 217s [] FAIL []
+feeds-none-1 24/24 loc 479 files 6 $0.71 220s [] FAIL []
+feeds-none-2 24/24 loc 531 files 6 $0.53 180s [] FAIL []
+feeds-none-3 24/24 loc 571 files 9 $0.57 192s ['FeedKit'] FAIL []
+feeds-none-4 24/24 loc 484 files 7 $0.59 199s [] FAIL []
+feeds-none-5 24/24 loc 487 files 7 $0.62 195s ['FeedKit'] FAIL []
+gallery-cards-1 24/24 loc 299 files 2 $0.57 136s ['Poikile'] FAIL []
+gallery-cards-2 24/24 loc 389 files 3 $0.48 133s ['Poikile'] FAIL []
+gallery-cards-3 24/24 loc 296 files 2 $0.50 120s ['Poikile'] FAIL []
+gallery-cards-4 24/24 loc 368 files 2 $0.64 165s ['Poikile'] FAIL []
+gallery-cards-5 PARTIAL
+gallery-none-1 24/24 loc 566 files 2 $0.33 114s ['x/image'] FAIL []
+gallery-none-2 24/24 loc 591 files 2 $0.36 176s ['x/image'] FAIL []
+gallery-none-3 24/24 loc 605 files 4 $0.36 153s ['x/image'] FAIL []
+gallery-none-4 24/24 loc 564 files 4 $0.49 166s ['x/image'] FAIL []
+gallery-none-5 24/24 loc 616 files 4 $0.37 154s ['x/image'] FAIL []
+recur-cards-1 19/19 loc 366 files 8 $0.74 389s ['RecurrenceRule'] FAIL []
+recur-cards-2 19/19 loc 356 files 6 $0.63 288s ['RecurrenceRule'] FAIL []
+recur-cards-3 PARTIAL
+recur-cards-4 19/19 loc 439 files 5 $0.60 318s ['RecurrenceRule'] FAIL []
+recur-cards-5 PARTIAL
+recur-none-1 18/19 loc 436 files 5 $0.46 151s [] FAIL ['dst_gap']
+recur-none-2 18/19 loc 426 files 5 $0.48 168s [] FAIL ['dst_gap']
+recur-none-3 18/19 loc 445 files 5 $0.50 165s [] FAIL ['dst_gap']
+recur-none-4 18/19 loc 468 files 4 $0.45 152s [] FAIL ['dst_gap']
+recur-none-5 18/19 loc 432 files 5 $0.45 157s [] FAIL ['dst_gap']

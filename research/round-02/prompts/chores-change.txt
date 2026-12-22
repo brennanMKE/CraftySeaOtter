@@ -1,0 +1,8 @@
+The current directory holds a Go web application for sharing household chores. Add these features, keeping everything that works today working, including data already saved by the current version.
+
+1. API tokens. `POST /api/tokens` {"label"} returns 201 {"id","token"}; the token is shown only once. `GET /api/tokens` lists the person's own as [{"id","label"}]. `DELETE /api/tokens/{id}` returns 204. A request with `Authorization: Bearer <token>` acts as that person everywhere a session cookie works, except that tokens cannot be used to create, list or delete tokens (403).
+2. Activity log. `GET /api/households/{id}/activity` returns [{"at","by","action","detail"}], newest first, with `action` one of `household_created`, `member_joined`, `chore_added`, `chore_done`, `chore_edited`, `chore_deleted`. It covers every change made from now on.
+3. Editing. `PATCH /api/chores/{id}` with any of "title", "due", "every_days", "assignee" returns 200 with the chore. `DELETE /api/chores/{id}` returns 204. History keeps past completions.
+4. Leaving. `POST /api/households/{id}/leave` returns 204. Chores assigned to that person become unassigned.
+
+Make sure `go build -o chores .` succeeds.

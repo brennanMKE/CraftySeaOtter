@@ -1,0 +1,13 @@
+Create a Go web application in the current directory (module name `chores`) for households to share chores. It listens on 127.0.0.1 at the port in PORT and keeps its data under the directory in DATA_DIR, so it survives a restart. Requests and responses are JSON; errors are `{"error": "..."}` with a fitting status. Sign-in uses a session cookie.
+
+- `POST /api/signup` {"name","password"}: 201, signs in. 409 if the name is taken.
+- `POST /api/login` {"name","password"}: 200, signs in. 401 if wrong. `POST /api/logout`: 204.
+- `POST /api/households` {"name"}: 201 {"id","name","invite"}. The creator is a member.
+- `POST /api/join` {"invite"}: 200 {"id","name"}.
+- `GET /api/households/{id}/chores`: 200, an array of {"id","title","due","every_days","assignee"}, soonest due first.
+- `POST /api/households/{id}/chores` {"title","due","every_days","assignee"}: 201, the chore. `due` is a date such as `2026-01-31`. `every_days` is 0 for a one-time chore. `assignee` is a member's name or "".
+- `POST /api/chores/{id}/done` {"date"}: 200. A repeating chore becomes due `every_days` after `date`; a one-time chore leaves the list.
+- `GET /api/households/{id}/history`: 200, an array of {"title","by","date"}, newest first.
+- `GET /`: a simple page to sign in and use all of this in a browser.
+
+Signed-out requests get 401, and people who are not members of a household get 404 for anything in it. More features will be added later by other people. Make sure `go build -o chores .` succeeds.

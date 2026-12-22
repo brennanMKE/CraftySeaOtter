@@ -1,0 +1,11 @@
+id: web-app
+title: Web application with user accounts
+modules:
+  - { module: config,      stage: foundation }
+  - { module: logging,     stage: foundation }
+  - { module: persistence, stage: systems,   depends_on: [config] }
+  - { module: auth,        stage: systems,   depends_on: [persistence] }
+  - { module: access,      stage: enclosure, depends_on: [auth, persistence], job: decides who may see or change a thing, in one place }
+  - { module: http,        stage: enclosure, depends_on: [auth, access] }
+  - { module: ui,          stage: enclosure, depends_on: [http] }
+  - { module: features,    stage: fixtures,  depends_on: [persistence, access] }

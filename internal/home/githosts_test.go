@@ -117,7 +117,7 @@ func TestGitHostsConfig(t *testing.T) {
 		"sources: [{ name: acme, url: /a, git_hosts: [~] }]":                  "git_hosts is empty",
 		"sources: [{ name: acme, url: /a, git_hosts: ['*'] }]":                "must be a host name",
 		"sources: [{ name: public, url: /a, git_hosts: [git.acme.example] }]": "public ids name no host",
-		"x: &h []\nsources: [{ name: acme, url: /a, git_hosts: *h }]":         "git_hosts is empty",
+		"surveys: &h []\nsources: [{ name: acme, url: /a, git_hosts: *h }]":         "git_hosts is empty",
 	} {
 		if _, err := loadText(t, text, "", ""); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v", text, err)
@@ -144,7 +144,7 @@ func TestGitHostsConfig(t *testing.T) {
 		"moved":                   {user, "", "acme=/ci", "git.user.example"},
 		"moved, user over system": {user, system, "acme=/ci", "git.user.example"},
 		"only in OTTO_SOURCES":    {"", "", "acme=/ci", ""},
-		"alias":                   {"x: &h [git.user.example]\nsources: [{ name: acme, url: /u, git_hosts: *h }]", "", "", "git.user.example"},
+		"alias":                   {"surveys: &h [git.user.example]\nsources: [{ name: acme, url: /u, git_hosts: *h }]", "", "", "git.user.example"},
 	} {
 		c, err := loadText(t, tc.user, tc.system, tc.env)
 		if err != nil {

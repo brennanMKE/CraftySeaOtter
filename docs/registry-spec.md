@@ -1088,6 +1088,7 @@ policy: s3://acme-otto/policy.yaml
 - Public keys are in `keys/<name>.pub` next to the config. `OTTO_SOURCES` can move a source but not make it unsigned or change its `git_hosts`.
 - With `locked: true`, the user's config can't change a system source's `git_hosts`. The source `public` can't have any, since its ids name no host. An empty list is an error. After a change, lookups say that the index must be rebuilt.
 - `url` is `https://...` or `s3://<bucket>/<prefix>`, read with the user's normal cloud credentials.
+- An unknown key in the config is an error, so a misspelled limit is never silently dropped.
 - `OTTO_SOURCES` overrides the list for one run, for CI.
 - `fallback: registry` lets `otto sync` fetch public datasets from the registry's CDN when the relay is down or its manifests have expired.
 

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -79,6 +80,11 @@ type fileConfig struct {
 	} `yaml:"sources"`
 	Datasets              []subscriptionEntry `yaml:"datasets"`
 	BuiltinsBeforePrivate *bool               `yaml:"builtins_before_private"`
+
+	// In the spec, but not used by this version.
+	Surveys  any `yaml:"surveys"`
+	Schedule any `yaml:"schedule"`
+	Policy   any `yaml:"policy"`
 }
 
 // subscriptionEntry is `go-linux`, or `{ id: go-linux, source: acme }`.
@@ -156,6 +162,9 @@ func Load(dir, systemDir, override string) (*Config, error) {
 		return nil, err
 	}
 	c := &Config{dir: dir, systemDir: systemDir}
+	if user.Policy != nil || system.Policy != nil {
+		c.Warnings = append(c.Warnings, "this version of otto doesn't apply `policy` from the config; blocked packages are still listed")
+	}
 	merge := func(name, prefix, url string, priority *int, fallback string, unsigned bool, hosts *yaml.Node, locked bool) error {
 		prefix, err := SourcePrefix(name, prefix)
 		if err != nil {
@@ -277,7 +286,11 @@ func readConfig(path string) (*fileConfig, error) {
 	} else if err != nil {
 		return nil, err
 	}
-	if err := yaml.Unmarshal(data, &c); err != nil {
+	// A misspelled key is an error: ignoring git_host for git_hosts would drop a
+	// limit that the person thinks is there.
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(&c); err != nil && err != io.EOF {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	return &c, nil

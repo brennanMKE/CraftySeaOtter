@@ -148,3 +148,27 @@ func TestFetchRefusesPlainHTTPRedirect(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+func TestMisspelledConfigKey(t *testing.T) {
+	for text, want := range map[string]string{
+		"sources:\n  - { name: acme, url: /x, git_host: [git.acme.example] }\n": "git_host",
+		"sources:\n  - { name: acme, url: /x, unsinged: true }\n":               "unsinged",
+		"lock: true\n": "lock",
+	} {
+		dir := t.TempDir()
+		put(t, filepath.Join(dir, "config.yaml"), text)
+		if _, err := Load(dir, t.TempDir(), ""); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v", text, err)
+		}
+	}
+	dir := t.TempDir()
+	put(t, filepath.Join(dir, "config.yaml"), "policy: x\nsurveys: ask\n")
+	c, err := Load(dir, t.TempDir(), "")
+	if err != nil || len(c.Warnings) != 1 || !strings.Contains(c.Warnings[0], "policy") {
+		t.Errorf("policy: %v %+v", err, c)
+	}
+	put(t, filepath.Join(dir, "config.yaml"), "")
+	if _, err := Load(dir, t.TempDir(), ""); err != nil {
+		t.Errorf("empty config: %v", err)
+	}
+}

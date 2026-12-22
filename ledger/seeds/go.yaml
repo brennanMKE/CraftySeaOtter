@@ -10,6 +10,9 @@
 #   returned no dependents for Go modules when this list was made.
 # `package` is the module path in go.mod at `latest_tag`.
 #
+# `platform` replaces the platforms the card builder finds or assumes (spec section 3),
+# where they are missing or wrong.
+#
 # Seeds are ordered by stars within a module. `rejected` holds well-known packages
 # that miss a requirement, so nobody repeats the check. Most are good packages whose
 # latest stable tag is more than 12 months old, whatever pre-releases came since.
@@ -82,6 +85,7 @@ seeds:
     package: github.com/go-ldap/ldap/v3
     repo_id: 25279567
     keywords: [directory]
+    platform: [linux, macos, windows]
     license: NOASSERTION
     created: 2014-10-16
     stars: 2466
@@ -1432,6 +1436,7 @@ seeds:
     package: github.com/wailsapp/wails/v3
     repo_id: 161951219
     keywords: [desktop-ui]
+    platform: [linux, macos, windows]
     license: MIT
     created: 2018-12-15
     stars: 37401

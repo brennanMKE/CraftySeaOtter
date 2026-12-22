@@ -72,6 +72,7 @@ func TestRealQueries(t *testing.T) {
 		{"go", "render HTML pages from templates", "stdlib:go/html/template", top},
 		{"go", "upload files to S3", "kolonnade/poikile", top},
 		{"go", "create a zip archive", "stdlib:go/archive/zip", top},
+		{"go", "send push notification", "appleboy/go-fcm", top},
 
 		// These cards have no guidance yet, so the words people use aren't on them.
 		{"swift", "store an API token securely", "platform:apple/security", partial},
@@ -83,7 +84,6 @@ func TestRealQueries(t *testing.T) {
 		// The index has no card for these, and says so.
 		{"swift", "watch a folder for changes", "", miss},
 		{"go", "watch a folder for changes", "", miss},
-		{"go", "send push notification", "", miss},
 	} {
 		var ids, some []string
 		for _, r := range lines[struct {

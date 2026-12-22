@@ -170,13 +170,22 @@ func seedCmd(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 			continue
 		}
 		done++
-		if _, err := os.Stat(filepath.Join(*out, path)); err == nil && !*rebuild {
+		old, err := existing(filepath.Join(*out, path))
+		if err != nil {
+			rep.refused = append(rep.refused, s.Repo+": "+err.Error())
+			continue
+		}
+		if old != nil && !*rebuild {
 			rep.present = append(rep.present, s.Repo)
 			continue
 		}
 		if len(rep.added) == maxSeedsPerRun {
 			stopped = fmt.Errorf("stopped at %d new cards, the most for one day", maxSeedsPerRun)
 			break
+		}
+		if err := replaceable(old); err != nil {
+			rep.refused = append(rep.refused, s.Repo+": "+err.Error())
+			continue
 		}
 		res, err := buildSeed(ctx, b, s, vocab, env.now())
 		var limit *ingest.RateLimitError
@@ -189,7 +198,27 @@ func seedCmd(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 			fmt.Fprintf(stderr, "%s: refused\n", s.Repo)
 			continue
 		}
-		// Without a rebuild, a rename could still lead to a card that exists.
+		if res.Card.PackageID != strings.ToLower(s.Repo) { // the repo has another name now
+			path, err := ledgerrepo.Path(res.Card.PackageID)
+			if err != nil {
+				return err
+			}
+			there, err := existing(filepath.Join(*out, path))
+			switch {
+			case err != nil:
+			case old != nil:
+				err = fmt.Errorf("the repo is now %s, and a rebuild doesn't rename a card", res.Card.PackageID)
+			case there != nil && !*rebuild:
+				rep.present = append(rep.present, s.Repo)
+				continue
+			default:
+				err = replaceable(there)
+			}
+			if err != nil {
+				rep.refused = append(rep.refused, s.Repo+": "+err.Error())
+				continue
+			}
+		}
 		if _, err := ledgerrepo.Write(*out, res.Card); err != nil {
 			return err
 		}
@@ -210,6 +239,24 @@ func seedCmd(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 		return fmt.Errorf("%s is not in the seed lists", *only)
 	}
 	return nil
+}
+
+// existing reads the card at path, or returns nil if there is none.
+func existing(path string) (*card.Card, error) {
+	c, err := readCard(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	return c, err
+}
+
+// replaceable refuses to build over a card that was withdrawn: a new card is active,
+// and nothing here proves that the reason is gone (spec section 6.3).
+func replaceable(old *card.Card) error {
+	if old == nil || old.Status == card.StatusActive || old.Status == card.StatusDeprecated {
+		return nil
+	}
+	return fmt.Errorf("its card is %s, and a rebuild doesn't change that", old.Status)
 }
 
 // buildSeed builds one seed's card, and refuses it if the repo isn't the one that
@@ -369,6 +416,18 @@ func signalsCmd(ctx context.Context, args []string, stdout io.Writer, env enviro
 	var lines bytes.Buffer
 	enc := json.NewEncoder(&lines)
 	var notes []string
+	suspend := func(id string) error {
+		c := byID[id]
+		if c.Status != card.StatusActive && c.Status != card.StatusDeprecated {
+			return nil
+		}
+		c.Status = card.StatusSuspended
+		if _, err := ledgerrepo.Write(*ledger, c); err != nil {
+			return err
+		}
+		notes = append(notes, id+": SUSPENDED, the repo's owner or node id changed")
+		return nil
+	}
 	for _, id := range ids {
 		s, old := got[id], stored[id]
 		if s == nil {
@@ -376,16 +435,18 @@ func signalsCmd(ctx context.Context, args []string, stdout io.Writer, env enviro
 			s = old
 		} else if s.PackageID != id && old == nil {
 			notes = append(notes, id+": the repo is now "+s.PackageID+"; its signals are left out")
+			// Without a stored identity, the id still names the owner.
+			if owner, _, _ := strings.Cut(id, "/"); !strings.EqualFold(s.Owner, owner) {
+				if err := suspend(id); err != nil {
+					return err
+				}
+			}
 			s = nil
 		} else if old != nil && (s.RepoNodeID != old.RepoNodeID || !strings.EqualFold(s.Owner, old.Owner)) {
 			// The old line keeps the identity the card was built for.
 			s = old
-			if c := byID[id]; c.Status == card.StatusActive || c.Status == card.StatusDeprecated {
-				c.Status = card.StatusSuspended
-				if _, err := ledgerrepo.Write(*ledger, c); err != nil {
-					return err
-				}
-				notes = append(notes, id+": SUSPENDED, the repo's owner or node id changed")
+			if err := suspend(id); err != nil {
+				return err
 			}
 		}
 		if s == nil {

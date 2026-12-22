@@ -319,3 +319,93 @@ func TestSignals(t *testing.T) {
 		t.Errorf("%+v, %v", c, err)
 	}
 }
+
+// A seed run never brings back a withdrawn card, under its name or a new one.
+func TestSeedKeepsWithdrawnCards(t *testing.T) {
+	routes := recorded(t, "zap.json")
+	ledger, env := t.TempDir(), fakeGitHub(t, routes)
+	writeFiles(t, ledger, map[string]string{"vocab/keywords.yaml": testVocab, "seeds/go.yaml": testSeeds})
+	seed := func(want string, extra ...string) {
+		t.Helper()
+		_, out, stderr := exe(t, env, append([]string{"seed", "--ledger", ledger, "--cache", t.TempDir(), "--only", "uber-go/zap"}, extra...)...)
+		if !strings.Contains(out, want) {
+			t.Errorf("%v: want %q:\n%s%s", extra, want, out, stderr)
+		}
+	}
+	const old, renamed = "cards/uber-go/zap.json", "cards/newowner/zap.json"
+	put := func(path, status string) {
+		t.Helper()
+		c, err := readCard("../../ingest/testdata/zap.card.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.Status = card.Status(status)
+		c.PackageID = strings.TrimSuffix(strings.TrimPrefix(path, "cards/"), ".json")
+		data, err := c.Canonical()
+		if err != nil {
+			t.Fatal(err)
+		}
+		writeFiles(t, ledger, map[string]string{path: string(data)})
+	}
+	has := func(path, status string) {
+		t.Helper()
+		c, err := readCard(filepath.Join(ledger, path))
+		if status == "" && err == nil {
+			t.Errorf("wrote %s", path)
+		} else if status != "" && (err != nil || string(c.Status) != status) {
+			t.Errorf("%s: %+v, %v", path, c, err)
+		}
+	}
+	for _, status := range []string{"suspended", "yanked", "removed"} {
+		put(old, status)
+		seed("its card is "+status, "--rebuild")
+		has(old, status)
+	}
+	writeFiles(t, ledger, map[string]string{old: "{"}) // its status can't be known
+	seed("1 refused", "--rebuild")
+
+	// The same repo under a new owner.
+	moved := map[string]json.RawMessage{}
+	for k, v := range routes {
+		moved[strings.Replace(k, "/uber-go/zap", "/newowner/zap", 1)] = v
+	}
+	withFields(t, moved, "/newowner/zap", map[string]any{"owner": map[string]any{"login": "newowner"}})
+	moved["/uber-go/zap"] = moved["/newowner/zap"]
+	env = fakeGitHub(t, moved)
+	put(old, "active")
+	seed("a rebuild doesn't rename a card", "--rebuild")
+	has(renamed, "")
+	os.Remove(filepath.Join(ledger, old))
+	put(renamed, "suspended")
+	seed("1 already there")
+	has(renamed, "suspended")
+	seed("its card is suspended", "--rebuild")
+	has(renamed, "suspended")
+}
+
+// A new owner suspends the card also if no signals were stored for it yet.
+func TestSignalsSuspendWithoutStoredIdentity(t *testing.T) {
+	name, owner := "logger", "uber-go"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`{"data":{"r0":{"id":"R_1","name":"` + name + `","owner":{"login":"` + owner + `"}}}}`))
+	}))
+	defer srv.Close()
+	env := environment{github: ingest.Options{BaseURL: srv.URL, Token: "secret-token"}, now: func() time.Time { return testNow }}
+	ledger := t.TempDir()
+	zap, err := os.ReadFile("../../ingest/testdata/zap.card.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFiles(t, ledger, map[string]string{"seeds/go.yaml": testSeeds, "cards/uber-go/zap.json": string(zap)})
+	check := func(want card.Status) {
+		t.Helper()
+		code, out, stderr := exe(t, env, "signals", "--ledger", ledger)
+		c, err := readCard(filepath.Join(ledger, "cards/uber-go/zap.json"))
+		if code != 0 || err != nil || c.Status != want {
+			t.Errorf("%s/%s: %+v, %v\n%s%s", owner, name, c, err, out, stderr)
+		}
+	}
+	check(card.StatusActive) // only renamed
+	owner = "newowner"
+	check(card.StatusSuspended)
+}

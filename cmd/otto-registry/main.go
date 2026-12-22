@@ -53,7 +53,8 @@ const usage = `Usage:
       --cache <dir>    Where to keep answers; not inside a git working tree.
       --only <repo>    Only this seed.
       --rebuild        Replace cards that exist, edits included. Reviewed guidance
-                       is applied again from <dir>/guidance.
+                       is applied again from <dir>/guidance. A suspended, yanked or
+                       removed card stays as it is.
 
   otto-registry signals --ledger <dir>
       Refresh <dir>/signals.jsonl for every package card, and suspend the card of

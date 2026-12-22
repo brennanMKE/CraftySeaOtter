@@ -1,6 +1,6 @@
 # `go-co-op/gocron`
 
-Card `2fecb38718a863c786b4dc0bdd2199963bccb1457f1cce67c269a14ad8816263`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `bdfaa860cae4a3ab08e59b79522c34df58fd1a9cb02b878b0d4e890574a6ce29`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -69,4 +69,17 @@ tag: v2.23.2
 
 ## Guidance
 
-None.
+```text
+avoid_when:
+  - Jobs that must survive a restart: the schedule is in memory. Use riverqueue/river or hibiken/asynq
+pitfalls:
+  - A panic in a job ends the whole program. Register gocron.AfterJobRunsWithPanic through WithGlobalJobOptions(WithEventListeners(...)); with it the job goes on
+  - An error returned by a job is dropped, even with WithLogger set. Register AfterJobRunsWithError and log it
+  - A run that takes longer than the interval overlaps the next. Add WithSingletonMode(gocron.LimitModeReschedule)
+  - Every replica of a service runs every job. Pass WithDistributedLocker, or run the scheduler in one instance
+  - Times are in the machine's zone; set WithLocation. When clocks go forward, a cron job at 02:30 is skipped and a DailyJob runs at 01:30 or 03:30 depending on the zone. Set WithDaylightSavingsTimePolicy(gocron.DaylightSavingsTimeRunAfterTransition), or avoid the hours from 1 to 4
+source: evaluator
+use_when:
+  - Recurring work inside one long-running process
+written_for_release: v2.23.2
+```

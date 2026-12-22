@@ -1,6 +1,6 @@
 # `jpsim/yams`
 
-Card `a918f51fca253246db0aea5936640ae3ec5a157505ae81bfacae9b17bf0aa5ca`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `fd7456abd4de3afc4c2db002704f5f5d13d0f4f672411c2a79858337c5c80f0d`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -73,4 +73,23 @@ tag: 6.4.1
 
 ## Guidance
 
-None.
+```text
+pitfalls:
+  - Yams.load guesses types and changes values: NO becomes false, version 1.10 becomes 1.1, 12:30 becomes 750, zip code 01234 becomes 668 (octal), a date becomes a Date. Decode into a type with String fields, which keeps the text
+  - load_all ends at a broken document without throwing, so the rest is lost silently. Check the sequence's error after the loop, or use YAMLDecoder.decodeAll, which throws
+  - Aliases are expanded without a limit: a 306-byte file gave 531,441 values. Limit the size of untrusted input, and refuse aliases if you don't need them
+  - load returns nil for an empty file or one with only comments. Treat that as an empty configuration, not as a failed cast
+  - YAMLDecoder ignores unknown keys, so a misspelled option has no effect. Compare the keys with the ones you know and warn
+source: evaluator
+use_when:
+  - Reading and writing YAML files, best with YAMLDecoder and Codable types
+written_for_release: 6.4.1
+```
+
+## Minimal example
+
+```text
+struct Config: Codable { var country: String; var version: String }
+let config = try YAMLDecoder().decode(Config.self, from: text)
+let documents = try YAMLDecoder().decodeAll(Config.self, from: stream)
+```

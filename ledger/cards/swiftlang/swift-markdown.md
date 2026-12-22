@@ -1,6 +1,6 @@
 # `swiftlang/swift-markdown`
 
-Card `da8e1e01d3ce205aeecd7d6928011b9e026eb5584077048af566f88f4aec0acb`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `8bb80cf6bdb224be3b2415fd5023ededdf48e1f190a4b177e1b39e3fea2a362a`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -72,4 +72,29 @@ tag: 0.9.0
 
 ## Guidance
 
-None.
+```text
+avoid_when:
+  - Only showing inline Markdown in an app: Foundation's AttributedString(markdown:) reads it without a package
+pitfalls:
+  - HTMLFormatter in 0.9.0 doesn't escape text or code: `<b>` in backticks starts bold text and &lt; comes out as <. Escape Text, InlineCode and CodeBlock in a MarkupRewriter before formatting
+  - HTMLFormatter passes raw HTML and javascript: links through, as Markdown allows. For Markdown from other people, clean the output, for example with SwiftSoup.clean, after escaping as above
+  - Document(parsing:) turns straight quotes into curly ones and -- into a dash. Pass options: [.disableSmartOpts] when the text must stay as written
+source: evaluator
+use_when:
+  - Reading or changing the structure of Markdown: headings, links, tables, code blocks
+written_for_release: 0.9.0
+```
+
+## Minimal example
+
+```text
+// With scinfu/swiftsoup, for Markdown from other people
+struct Escape: MarkupRewriter {
+    mutating func visitText(_ t: Markdown.Text) -> Markup? { Markdown.Text(Entities.escape(t.string)) }
+    mutating func visitInlineCode(_ c: InlineCode) -> Markup? { InlineCode(Entities.escape(c.code)) }
+    mutating func visitCodeBlock(_ c: CodeBlock) -> Markup? { CodeBlock(language: c.language, Entities.escape(c.code)) }
+}
+var escape = Escape()
+let html = HTMLFormatter.format(escape.visit(Markdown.Document(parsing: source))!)
+let safe = try SwiftSoup.clean(html, "", Whitelist.relaxed(), OutputSettings().prettyPrint(pretty: false))
+```

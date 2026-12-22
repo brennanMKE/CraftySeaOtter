@@ -1,6 +1,6 @@
 # `krzyzanowskim/cryptoswift`
 
-Card `2c29accd74b2b367fbba948036516d0f3507c5083768a6dae43e1f6d2b6e21e3`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `b8deeae12d603a67ce9cf46ea679f5a6e9b8ed21e2b93d460be2ddcfe9638ca2`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -70,4 +70,21 @@ tag: 1.10.0
 
 ## Guidance
 
-None.
+```text
+alternatives:
+  - platform:apple/cryptokit on Apple platforms, apple/swift-crypto for code that also runs on Linux
+  - To read AES-GCM data made here with mode: .combined, split off the last 16 bytes as the tag and use CryptoKit's AES.GCM
+avoid_when:
+  - New encryption, hashing or signing on Apple platforms: platform:apple/cryptokit is in the system and authenticates data by default
+  - Hashing much data in debug builds: SHA-256 of 1 MB took over 20 times as long as with CryptoKit
+pitfalls:
+  - AES(key: String, iv: String) is CBC without authentication: with one changed byte "pay 100" decrypted to "pay 900" and no error. Use GCM
+  - Strings are used as raw bytes. A 16-byte key in Base64 is taken as another, 24-byte key without an error. Decode it first, and derive keys from passphrases with a salt
+  - GCM's default mode is .detached: the output has no tag, and without gcm.authenticationTag it can never be decrypted. Pass mode: .combined
+  - HMAC(key:) uses MD5 when you give no variant. Pass variant: .sha2(.sha256)
+  - PBKDF2 does 4096 iterations by default, far too few for passwords. Pass at least 600,000 for SHA-256
+source: evaluator
+use_when:
+  - An existing format needs an algorithm that CryptoKit and swift-crypto lack
+written_for_release: 1.10.0
+```

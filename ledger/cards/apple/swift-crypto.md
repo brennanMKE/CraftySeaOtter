@@ -1,6 +1,6 @@
 # `apple/swift-crypto`
 
-Card `8016c7bee2f19fadab441fba15f1350d0c15aa858fd8237811c9bed00b392722`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `7df6e3bf8d9775975dd498b2bc6accc2b9e6780627741cda14a6c473f7be9c88`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -76,4 +76,28 @@ tag: 5.4.0
 
 ## Guidance
 
-None.
+```text
+alternatives:
+  - platform:apple/cryptokit
+avoid_when:
+  - The app only runs on Apple platforms and doesn't need CryptoExtras: import CryptoKit. There, Crypto's types are CryptoKit's
+pitfalls:
+  - signature(for: Data(digest)) hashes a second time, so the signature isn't valid for the message. Pass the message itself, or the digest value unchanged
+  - ECDSA signatures have two forms: rawRepresentation (64 bytes for P-256) and derRepresentation (ASN.1). Reading one as the other throws. JWT needs the raw form, OpenSSL and X.509 the DER form
+  - KDF.Insecure.PBKDF2.deriveKey throws for fewer than 210,000 rounds. To read old data with fewer, use its unsafeUncheckedRounds: variant
+  - A digest printed as text starts with "SHA256 digest: ". For hex, map each byte with %02x
+source: evaluator
+use_when:
+  - Code that must also run on Linux and wants CryptoKit's API
+  - Deriving a key from a passphrase with PBKDF2 or scrypt, or RSA: these are in the CryptoExtras product
+written_for_release: 5.4.0
+```
+
+## Minimal example
+
+```text
+import Crypto
+import CryptoExtras
+let key = try KDF.Scrypt.deriveKey(from: Data(passphrase.utf8), salt: salt, outputByteCount: 32, rounds: 131_072, blockSize: 8, parallelism: 1)
+let sealed = try AES.GCM.seal(data, using: key).combined!
+```

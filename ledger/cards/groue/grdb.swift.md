@@ -1,6 +1,6 @@
 # `groue/grdb.swift`
 
-Card `a6f09a9300085359a0e6cc4da7c221eefadf9ffe24514a5d4c477cd197694959`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `99fc4874f493d908560cee199168eeec0c35a28e77f47b6435364d38ac069e58`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -72,4 +72,34 @@ tag: v7.12.1
 
 ## Guidance
 
-None.
+```text
+avoid_when:
+  - Another process also writes the file and the app must see it at once: ValueObservation only sees writes made through its own queue or pool
+pitfalls:
+  - Interpolation in execute(sql:) runs the value as SQL. The same text in execute(literal:) binds it. Otherwise pass arguments:
+  - Text a user types isn't a valid FTS5 query: a search for c++ throws, even as a bound argument. Build it with FTS5Pattern(matchingAllTokensIn:), which is nil when there is nothing to search
+  - A MutablePersistableRecord with an auto-incremented id must set it in didInsert. Without that id stays nil and the next save inserts a second row
+  - The default busyMode fails at once with SQLite error 5 when another connection or process writes. Set .timeout(5) if an extension or a tool shares the file
+  - Copying only the .sqlite file of a DatabasePool loses recent writes, even whole tables, which are still in the -wal file. Use backup(to:)
+source: evaluator
+use_when:
+  - An app stores data in SQLite and needs migrations, observation of changes, full-text search or plain SQL
+written_for_release: v7.12.1
+```
+
+## Minimal example
+
+```text
+var config = Configuration()
+config.busyMode = .timeout(5)
+let dbQueue = try DatabaseQueue(path: path, configuration: config)
+var migrator = DatabaseMigrator()
+migrator.registerMigration("v1") { db in
+    try db.create(table: "note") { t in
+        t.autoIncrementedPrimaryKey("id")
+        t.column("text", .text).notNull()
+    }
+}
+try migrator.migrate(dbQueue)
+try dbQueue.write { db in try db.execute(literal: "INSERT INTO note(text) VALUES (\(text))") }
+```

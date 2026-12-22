@@ -1,6 +1,6 @@
 # `wneessen/go-mail`
 
-Card `905a191de988da4d396566721c771348e48b6c15cfb3c34de44496e211c5a79e`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `4155adfe9e391bca8c912ef72c4acf4fca67b4f266cf1d909b3009f534e12329`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -68,4 +68,15 @@ tag: v0.8.2
 
 ## Guidance
 
-None.
+```text
+pitfalls:
+  - WithUsername and WithPassword do nothing alone: the message goes out without signing in and without an error if the server allows it. Add WithSMTPAuth(mail.SMTPAuthAutoDiscover)
+  - The port is 25 unless set, also with WithSSL and WithTLSPolicy. Use WithTLSPortPolicy(mail.TLSMandatory) for 587 or WithSSLPort(false) for 465
+  - The default refuses servers without STARTTLS. Don't answer that with TLSOpportunistic, which then sends in clear text
+  - One refused recipient stops the message for all of them. Send one message per person
+  - SetBodyString and SetBodyTextTemplate don't escape HTML. Put values from users in mail with SetBodyHTMLTemplate and html/template
+source: evaluator
+use_when:
+  - Sending mail over SMTP with attachments, HTML or authentication
+written_for_release: v0.8.2
+```

@@ -1,6 +1,6 @@
 # `scinfu/swiftsoup`
 
-Card `92d9388c7d80e68cc8a272e89107f92740d6977ac1a8d1fbff8b6026ad0e8a66`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `90b4ad37131a4f0bbde8a1ee9ce3154f34128cb91ab71218048f5ad0316538e7`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -72,4 +72,26 @@ tag: 2.15.1
 
 ## Guidance
 
-None.
+```text
+pitfalls:
+  - text() decodes entities: the harmless text &lt;img onerror=...&gt; becomes a live tag if you put the result into HTML. Use Entities.escape(text), or clean with Whitelist.none(), which returns escaped text
+  - clean without a base URL drops the href of every relative link, without an error, and absUrl returns an empty string. Pass the page's URL to clean and parse
+  - parse switches to the XML parser when the text starts with <?xml, as many XHTML pages do. Then no <tbody> is added and an unclosed <br> swallows what follows. Pass Parser.htmlParser() for web pages
+  - The HTML parser adds <tbody>, so "table > tr" finds nothing. Use "table tr"
+  - text() turns <br> and paragraph ends into spaces. To keep lines, read the blocks one by one
+source: evaluator
+use_when:
+  - Reading data out of HTML you don't control, with CSS selectors
+  - Cleaning untrusted HTML down to allowed tags before showing it: SwiftSoup.clean with a Whitelist
+  - Reading broken XML that XMLParser refuses, with an undeclared entity such as &nbsp; or a bare &: SwiftSoup.parseXML
+written_for_release: 2.15.1
+```
+
+## Minimal example
+
+```text
+let keep = OutputSettings().prettyPrint(pretty: false)
+let safe = try SwiftSoup.clean(untrusted, "https://example.com/", Whitelist.basic(), keep)
+let page = try SwiftSoup.parse(html, "https://example.com/page", Parser.htmlParser())
+let links = try page.select("a[href]").array().map { try $0.absUrl("href") }
+```

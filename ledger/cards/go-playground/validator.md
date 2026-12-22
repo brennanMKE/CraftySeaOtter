@@ -1,6 +1,6 @@
 # `go-playground/validator`
 
-Card `5691ed16ab9481689f8aee8d701b06ebab64a44f89d58018c2c379766b225360`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `3be735379c8991d4c25eabb1f365823e4892e5ea68b75504a1cfc7639242136d`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -69,4 +69,13 @@ tag: v10.30.6
 
 ## Guidance
 
-None.
+```text
+pitfalls:
+  - Elements of slices and maps are not checked without dive. Write validate:"required,dive"; rules before dive apply to the list, such as max=10 for its length, and rules after it to each element
+  - omitempty lets a zero value skip all later rules, so omitempty,min=1 accepts a quantity of 0. Use a pointer with omitnil,min=1
+  - required refuses false and 0, not only missing fields. Use a pointer when the zero value is allowed
+  - url accepts any scheme, such as javascript: and file:. Use http_url for links. It still accepts loopback addresses, so it does not make a URL safe to fetch from the server
+  - Create one validator with validator.New(validator.WithRequiredStructEnabled()). Without the option, required on a struct field is ignored
+source: evaluator
+written_for_release: v10.30.6
+```

@@ -1,6 +1,6 @@
 # `yuin/goldmark`
 
-Card `371c6cc3e8f387247e9d25b2be6fc2b15422dbe4a53fda4d9baf5b0ff5735f58`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `f40de6089c32e79d0064f9896724dde5da9fa1363624dee51f6819913d48e018`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -71,4 +71,23 @@ tag: v2.2.1
 
 ## Guidance
 
-None.
+```text
+pitfalls:
+  - v2 has no goldmark.New or goldmark.Convert. Make a parser and a renderer, as in the example. Extensions made for v1 don't fit
+  - Each extension has two halves. With only the parser half, a table renders as its bare text run together, without an error; with only the renderer half, it stays Markdown. Add both
+  - html.WithUnsafe also lets scripts, event handlers and javascript: links through. For text from users leave it off, or sanitize the resulting HTML
+  - parser.WithAttribute lets the author set style, class and id on headings, enough to cover the page. Leave it off for text from users
+  - Images from any host stay in the safe default, so a reader's browser contacts them. Restrict them with a Content-Security-Policy where that matters
+source: evaluator
+use_when:
+  - Rendering Markdown to HTML, also from users: the default drops raw HTML and javascript: links
+written_for_release: v2.2.1
+```
+
+## Minimal example
+
+```text
+p := parser.New(parser.WithExtensions(extension.NewGFMParser()))
+r := html.New(html.WithExtensions(extension.NewGFMHTMLRenderer()))
+err := r.Render(&buf, src, p.Parse(src)) // packages below github.com/yuin/goldmark/v2: parser, renderer/html, extension
+```

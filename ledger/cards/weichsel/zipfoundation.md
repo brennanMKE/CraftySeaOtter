@@ -1,6 +1,6 @@
 # `weichsel/zipfoundation`
 
-Card `7ee549debd496021fd9fbcd663092b73e7fbda1fb0aaffe881c39ef0eb69ef83`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `a03c234294ab8757817e4f8aa60d2a669b4dcd4ca132829276e70612a1cf02b2`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -70,4 +70,31 @@ tag: 0.9.21
 
 ## Guidance
 
-None.
+```text
+avoid_when:
+  - Compressing one buffer or file for your own use: platform:apple/compression needs no package. A zip is for several files or for exchange
+pitfalls:
+  - extract(entry, to: folder.appendingPathComponent(entry.path)) in a loop writes ../escaped.txt outside the folder. Use FileManager.unzipItem(at:to:), which refuses such paths
+  - unzipItem has no size limit: 49 KB became 50 MB. For untrusted files count the bytes in the consumer of extract(_:consumer:) and throw. entry.uncompressedSize is only what the file says
+  - extract returns the checksum but doesn't compare it, so damaged data arrives without an error. Compare it with entry.checksum. unzipItem does this itself
+  - unzipItem stops at the first bad entry and at the first file that already exists, and leaves what it wrote so far. Unzip into a new empty folder, then move it into place
+  - zipItem and addEntry only store by default. Pass compressionMethod: .deflate to compress
+source: evaluator
+use_when:
+  - Creating, reading and extracting .zip files, on disk or in memory, without starting a process
+written_for_release: 0.9.21
+```
+
+## Minimal example
+
+```text
+// Reads one entry of an untrusted archive with a size limit
+let archive = try Archive(url: file, accessMode: .read)
+guard let entry = archive["data.json"] else { throw Missing() }
+var data = Data()
+let crc = try archive.extract(entry) { chunk in
+    data.append(chunk)
+    if data.count > 10_000_000 { throw TooLarge() }
+}
+guard crc == entry.checksum else { throw Damaged() }
+```

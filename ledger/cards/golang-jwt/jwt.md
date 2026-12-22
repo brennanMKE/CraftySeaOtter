@@ -1,6 +1,6 @@
 # `golang-jwt/jwt`
 
-Card `94f484e8a3e4b6f0471af5b0d086fc5857e2c2d01dca3f136b0eae9cfad7835f`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `74cd31ed18f323bcc3828eb6c1ca9a04f5e8253316a8eba518cf1c77aaf7d44b`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -70,4 +70,24 @@ tag: v5.4.0
 
 ## Guidance
 
-None.
+```text
+avoid_when:
+  - Verifying ID tokens from an OpenID Connect provider: coreos/go-oidc also finds the provider's keys and checks issuer and audience
+pitfalls:
+  - Custom claims checks written for v4 as Valid() error still compile, but v5 never calls them. Name the method Validate; exp, nbf and the parser's options are still checked beside it
+  - WithIssuer("") and WithAudience with no values turn the check off without an error, so an unset setting accepts tokens from any issuer or for any audience. Refuse to start when they are empty
+  - A token without exp is accepted and never expires. Pass WithExpirationRequired
+  - errors.Is(err, jwt.ErrTokenExpired) can be true while the audience or issuer is wrong too. Before refreshing on that error, check that it matches no other claim error, such as ErrTokenInvalidAudience
+  - MapClaims holds numbers as float64, so integer ids above 2^53 change. Decode into a struct with an int64 field
+source: evaluator
+use_when:
+  - Signing and verifying your own access or session tokens with a key you hold
+written_for_release: v5.4.0
+```
+
+## Minimal example
+
+```text
+parser := jwt.NewParser(jwt.WithValidMethods([]string{"HS256"}), jwt.WithIssuer("me"), jwt.WithAudience("api"), jwt.WithExpirationRequired())
+_, err := parser.ParseWithClaims(raw, &claims, func(*jwt.Token) (any, error) { return key, nil })
+```

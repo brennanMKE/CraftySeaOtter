@@ -1,6 +1,6 @@
 # `go-chi/chi`
 
-Card `7ba36ba4f6a764822f5399e2efe3c0973a72a02f913c3396ff0446df1116b251`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `2121e91f0ebcb1be847fb9629ed0197f7d88916f62cbe3007ca648d154449ec9`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -70,4 +70,16 @@ tag: v5.5.0
 
 ## Guidance
 
-None.
+```text
+avoid_when:
+  - A few routes: http.ServeMux matches methods and wildcards, as in GET /files/{name}, and always decodes them
+pitfalls:
+  - middleware.RealIP is deprecated: it takes the address from headers that any client can send, and overwrites RemoteAddr. Use ClientIPFromXFF with your proxy's prefixes, and read middleware.GetClientIP(r.Context())
+  - URLParam returns a%20b decoded, but a path that also has an encoded slash stays encoded as a whole (a%20b%2Fc). Call url.PathUnescape only when r.URL.RawPath is not empty, or put such values in the query
+  - middleware.Timeout only ends the request's context. A handler that ignores it goes on and still answers 200. Pass r.Context() to every slow call
+  - Mount and Route leave the prefix in r.URL.Path. Wrap http.FileServer with http.StripPrefix
+source: evaluator
+use_when:
+  - Many routes with middleware per group on net/http handlers
+written_for_release: v5.5.0
+```

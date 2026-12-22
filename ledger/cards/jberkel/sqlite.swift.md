@@ -1,6 +1,6 @@
 # `jberkel/sqlite.swift`
 
-Card `5f36762ba22c9cb2d210f8cb674876fb3f7d834aecbbe2dcb5d6c5dbf61c3374`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `167fb81b1d186d46207cac45ccb6bdbb687213b984eaa002af8061f8c9a161e4`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -72,4 +72,30 @@ tag: 0.18.0
 
 ## Guidance
 
-None.
+```text
+alternatives:
+  - groue/grdb.swift, which also enforces foreign keys by default
+avoid_when:
+  - The app needs migrations or observation of changes: groue/grdb.swift has both
+pitfalls:
+  - for row in try db.prepare(query) crashes the app if SQLite reports an error while reading. Use prepareRowIterator and failableNext(), which throws
+  - row[column] crashes when the value is NULL and the column is declared as non-optional. Use try row.get(column), or declare Expression<String?>
+  - Foreign keys are declared but not enforced. Set db.foreignKeys = true on every connection
+  - busyTimeout is 0: a write fails at once with "database is locked" while another connection writes. Set it to a few seconds
+source: evaluator
+use_when:
+  - A small tool or app that wants typed queries over SQLite and little else
+written_for_release: 0.18.0
+```
+
+## Minimal example
+
+```text
+let db = try Connection(path)
+db.foreignKeys = true
+db.busyTimeout = 5
+let rows = try db.prepareRowIterator(users.filter(id > 10))
+while let row = try rows.failableNext() {
+    names.append(try row.get(name))
+}
+```

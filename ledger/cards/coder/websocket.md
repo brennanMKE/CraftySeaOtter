@@ -1,6 +1,6 @@
 # `coder/websocket`
 
-Card `d322eda574f6a49c9f475d16d1dee6d2067eb66e7dfaeec9585b86160e460a81`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `5f92d0c5cfa3e0595a0b9c707a69a56ca191cbaf5fbf68eee399722d3e896d45`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -69,4 +69,17 @@ tag: v1.8.17
 
 ## Guidance
 
-None.
+```text
+avoid_when:
+  - Only the server sends: server-sent events over net/http are simpler
+pitfalls:
+  - Accept refuses browsers from other hosts. Don't answer that with InsecureSkipVerify, which lets any site connect with the visitor's cookies. List OriginPatterns
+  - An origin pattern matches the host with its port: localhost does not match localhost:5173, but localhost:* does. *example.com also matches evilexample.com; write *.example.com
+  - When the context given to Read ends, the connection is closed, so a short timeout for polling breaks it. Read in one goroutine with a long-lived context and pass messages on by channel
+  - A message over 32768 bytes closes the connection. Set a larger limit with SetReadLimit, not -1 for clients you don't trust
+  - Ping waits forever, and a closed peer goes unnoticed, unless something reads. In a handler that only writes, call ctx = c.CloseRead(ctx) and stop when ctx ends
+source: evaluator
+use_when:
+  - WebSocket servers and clients on net/http
+written_for_release: v1.8.17
+```

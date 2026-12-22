@@ -1,6 +1,6 @@
 # `qax-os/excelize`
 
-Card `a69f50baed5f51a170a33be8af5414486f22899a41c8018a44d28e8a03aed872`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `333a6167d035155c1c4b0843c212fdc198502826b92aaa661046e2ec5e8790b9`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -60,4 +60,17 @@ tag: v2.11.1
 
 ## Guidance
 
-None.
+```text
+avoid_when:
+  - Plain rows of text: encoding/csv
+pitfalls:
+  - GetRows leaves out empty cells at the end of a row, so row[2] panics on a short row. Check len(row)
+  - GetCellValue and GetRows return the text as displayed: 1234.5678 may read 1,234.57 and a long id 1.23456789012346E+19. Pass Options{RawCellValue: true} for the stored value
+  - A cell written with SetCellFormula reads as empty until calculated: use CalcCellValue. SetCellValue with "=1+1" stores text, not a formula
+  - StreamWriter needs Flush. Without it the file is written with no error and can't be opened
+  - Uploads may unpack to over 16 GB by default. Pass Options{UnzipSizeLimit: n, UnzipXMLSizeLimit: m} with m no larger than n
+source: evaluator
+use_when:
+  - Reading and writing .xlsx files. The module path is github.com/xuri/excelize/v2, not the repo's
+written_for_release: v2.11.1
+```

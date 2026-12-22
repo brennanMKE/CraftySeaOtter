@@ -1,6 +1,6 @@
 # `nmdias/feedkit`
 
-Card `036b055c87469196c55963fcf3cc7a6825590415f8202f0ceb3d7268359f588b`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `ce48d78de8bad4ad1ab40a7a323b5534b4eb0d7a885f4f15333d1e76dd23ab7a`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -72,4 +72,19 @@ tag: 10.10.4
 
 ## Guidance
 
-None.
+```text
+alternatives:
+  - scinfu/swiftsoup: SwiftSoup.parseXML with select("item") reads feeds with &nbsp; or a bare &, and you decide per item what to do with a bad date
+  - platform:apple/foundation/xmlparser, for strict XML without a package. It also stops at &nbsp;
+avoid_when:
+  - Reading feeds you don't control: one bad item loses the whole feed, and there is no lenient mode
+pitfalls:
+  - One date it can't read (yesterday, 2026-12-21 without a time, a German month name) makes Feed(string:) or Feed(data:) throw: no items at all
+  - One undeclared entity such as &nbsp;, or one bare & as in Q&A, throws for the whole feed
+  - An empty line before <?xml throws too. Trim white space from the text first
+  - Unescaped markup in a title is dropped with its text and no error: "a <b>bold</b> word" becomes "a  word"
+source: evaluator
+use_when:
+  - Generating RSS, Atom or JSON feeds, or reading feeds that you or a known tool produce
+written_for_release: 10.10.4
+```

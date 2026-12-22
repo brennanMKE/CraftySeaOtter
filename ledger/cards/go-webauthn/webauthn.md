@@ -1,6 +1,6 @@
 # `go-webauthn/webauthn`
 
-Card `462ceecfd5cc468f9a99cc9df48123affd9b92e3f320026a786ade9a028c547c`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `01d104bc03e5999dab8fbbd401c9b70b95689d3d37a2b8b0cfc643ae1735c2b8`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -68,4 +68,16 @@ tag: v0.18.2
 
 ## Guidance
 
-None.
+```text
+pitfalls:
+  - Finishing a login does not end the session data: the same signed answer verifies again. Keep SessionData on the server and delete it before verifying
+  - SessionData.Expires is zero by default, so an old challenge stays valid. Set Timeouts.Login and Timeouts.Registration in Config with Enforce: true
+  - Store the whole Credential, for example as JSON, not only id, public key and count. With Flags missing, every login with a synced passkey fails on the Backup Eligible flag
+  - A sign count that goes back is no error; only Authenticator.CloneWarning on the returned Credential is set. Check it, and save the returned Credential after each login, or it never triggers
+  - By default a touch without PIN or biometrics passes. Where the passkey is the only factor, set UserVerification to protocol.VerificationRequired
+  - Changed in v0.18: RegistrationOption and LoginOption functions return an error, and WithExtensions takes options such as WithExtensionCredProps() instead of a map. An IP address as RPID is refused; use localhost in development
+source: evaluator
+use_when:
+  - Passkey or security key sign-in on your own server
+written_for_release: v0.18.2
+```

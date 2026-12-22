@@ -1,6 +1,6 @@
 # `mattn/go-sqlite3`
 
-Card `ecb0d02be9fab7829bffc6da84a9667bdb0e810ed21a4883605d67f779b798a9`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `9275b042da984464498cd3cfe44fe728508285c4e716e358d457d8cd686098dc`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -70,4 +70,14 @@ tag: v1.14.55
 
 ## Guidance
 
-None.
+```text
+avoid_when:
+  - Building without cgo, as for static or cross-compiled binaries: with CGO_ENABLED=0 it builds and then fails when the database is opened. modernc.org/sqlite needs no cgo
+pitfalls:
+  - Foreign keys are off, and PRAGMA foreign_keys = ON through db.Exec reaches one pooled connection. Put settings in the DSN: file:app.db?_foreign_keys=1&_journal_mode=WAL&_txlock=immediate
+  - Unknown DSN options are ignored without an error, among them _pragma=foreign_keys(1), which is the spelling of modernc.org/sqlite. Read a setting back at startup
+  - A transaction that reads and then writes fails at once with database is locked when another writer got in between; the busy timeout does not help. Set _txlock=immediate
+  - Each connection to :memory: is a separate empty database, so tables seem to vanish. Call SetMaxOpenConns(1), or use a file in tests
+source: evaluator
+written_for_release: v1.14.55
+```

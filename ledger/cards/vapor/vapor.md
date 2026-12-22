@@ -1,6 +1,6 @@
 # `vapor/vapor`
 
-Card `e05191ec5d552d3a7f9c1e4e588507c770a5267561022e51bab64e683776ebb3`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `4720ef760131a6dc054bbb68d6147e66fa3863b236c71db9d2173056d6b6cd3d`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -72,4 +72,28 @@ tag: 4.122.4
 
 ## Guidance
 
-None.
+```text
+pitfalls:
+  - The default session cookie has neither Secure nor HttpOnly. Set app.sessions.configuration
+  - content.decode doesn't run a type's validations. Call MyType.validate(content: request) first
+  - CORSMiddleware() allows every origin. Give it allowedOrigin: .any([...]) and add it with at: .beginning; at the end, error responses lack its headers and a browser app can't read a 401
+  - request.peerAddress believes X-Forwarded-For from any client. For rate limits use remoteAddress, or peerAddress only behind a proxy that overwrites the header
+  - Bodies over 16 KB are refused with 413. Raise it for one route with body: .collect(maxSize:). Bcrypt ignores what follows the first 72 bytes of a password: limit the length
+source: evaluator
+use_when:
+  - A web server or API in Swift with routing, sessions, validation and password hashing in one framework
+written_for_release: 4.122.4
+```
+
+## Minimal example
+
+```text
+app.sessions.configuration = .init(cookieName: "sid") {
+    .init(string: $0.string, maxAge: 604_800, isSecure: true, isHTTPOnly: true, sameSite: .lax)
+}
+app.middleware.use(app.sessions.middleware)
+app.post("signup") { request in
+    try SignUp.validate(content: request)
+    return try request.content.decode(SignUp.self)
+}
+```

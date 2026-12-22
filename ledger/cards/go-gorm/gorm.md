@@ -1,6 +1,6 @@
 # `go-gorm/gorm`
 
-Card `3c69516bea703c4981cb945c0b55cb14d79d0c18b0ae061a6f857c6f2d3bae14`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `50e901f43635c26ac38f4b8f394adc67f9421d827791bf7f1833485a41c55abd`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -70,4 +70,15 @@ tag: v1.31.2
 
 ## Guidance
 
-None.
+```text
+alternatives:
+  - sqlc-dev/sqlc, or jackc/pgx for PostgreSQL, when you would rather write the SQL
+pitfalls:
+  - Struct conditions leave out zero fields: Where(&User{Token: ""}).First(&u) finds the first user. Use Where("token = ?", token) or a map for anything from a request
+  - A string as inline condition is SQL: First(&u, id) or Delete(&User{}, id) with id "1 = 1" matches every row. Parse ids to numbers, or write First(&u, "id = ?", id)
+  - Updates with a struct skips zero values, so nothing can be set to 0, false or empty. Use a map, or Select the columns first
+  - Create replaces false or 0 by the column's default tag. Use a pointer field, or leave the default tag out
+  - A *gorm.DB with conditions keeps collecting them when reused, so a second query also has the first one's filters. End the shared part with Session(&gorm.Session{})
+source: evaluator
+written_for_release: v1.31.2
+```

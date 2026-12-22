@@ -1,6 +1,6 @@
 # `jackc/pgx`
 
-Card `46c8ddfbc51cef8e1f530e9d5b4811f538589dfcf02db7e76943e15099cd5002`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `1d4844ee230144987803abb185be02374f32e3e2906ac0abe474e1e80338aa19`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -69,4 +69,17 @@ tag: v5.13.0
 
 ## Guidance
 
-None.
+```text
+alternatives:
+  - sqlc-dev/sqlc generates typed Go code from SQL
+pitfalls:
+  - Without sslmode the client falls back to an unencrypted connection, password included, and sslmode=require does not check the certificate. Use sslmode=verify-full across a network
+  - rows.Next() also returns false after an error halfway, so a loop without rows.Err() returns part of the result as if it were all. Check it, or use pgx.CollectRows
+  - QueryRow and CollectOneRow drop extra rows without an error. Where a second row would be a bug, use pgx.CollectExactlyOneRow
+  - Open Rows hold their connection. A query on the pool inside a rows.Next() loop takes a second one, and once MaxConns are in use everything waits with no error. Collect the rows first, and give queries a deadline. The default MaxConns is the larger of 4 and the CPU count
+  - Queries are cached as named prepared statements on each connection. For a pooler that can't keep those per client, set default_query_exec_mode=exec
+source: evaluator
+use_when:
+  - PostgreSQL from Go; for libraries that need database/sql, import pgx/v5/stdlib and open the driver pgx
+written_for_release: v5.13.0
+```

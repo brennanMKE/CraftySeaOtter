@@ -1,6 +1,6 @@
 # `coreos/go-oidc`
 
-Card `f34ce9c8fb3d9d65f5e9aeba676da0a023f0f6d4c5f3f454e7336f29d42d730c`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `83cf5dbc967e435748d528e0019fb75d65345bbe607b9b1092409089abfc6f6d`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -69,4 +69,15 @@ tag: v3.22.0
 
 ## Guidance
 
-None.
+```text
+avoid_when:
+  - Running a provider yourself: zitadel/oidc has the server side
+pitfalls:
+  - Verify checks signature, issuer, audience and expiry but not the nonce. Send oidc.Nonce(n) with AuthCodeURL, keep n in the browser's session and compare it with IDToken.Nonce
+  - Verify accepts a token whose email_verified is false. Identify accounts by Issuer and Subject, and match an existing account by email only when email_verified is true
+  - UserInfo does not compare its answer with the ID token. Refuse it when UserInfo.Subject differs from IDToken.Subject
+source: evaluator
+use_when:
+  - Signing people in with an OpenID Connect provider, together with golang/oauth2
+written_for_release: v3.22.0
+```

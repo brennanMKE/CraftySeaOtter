@@ -1,6 +1,6 @@
 # `golang/oauth2`
 
-Card `df9468103278f7ccbbf7516e1989b2740770f9092987dbe4257f2ccbdb247e35`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `e29c01e7852af3ca5126483f2aa775bbd4418e798286ee1cb42550b5e92469e8`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -68,4 +68,16 @@ tag: v0.38.0
 
 ## Guidance
 
-None.
+```text
+avoid_when:
+  - Signing people in with OpenID Connect on its own: Exchange passes id_token on unchecked. Verify it with coreos/go-oidc
+pitfalls:
+  - Clients from Config.Client and NewClient add the token to every request, also after a redirect to another host, where net/http alone drops the header. Set CheckRedirect to stop when the host changes
+  - Config.Client and TokenSource refresh with the context they were made with. With r.Context(), refreshes fail with context canceled once that request ends. Use a long-lived context for clients you keep
+  - Refreshed tokens stay in memory. When the provider replaces refresh tokens, the stored one stops working. Call Token() on the source after use and save it when RefreshToken or AccessToken changed
+  - PKCE needs both calls: S256ChallengeOption(v) in AuthCodeURL and VerifierOption(v) in Exchange. Nothing reports a missing half. Make a new GenerateVerifier for each sign-in
+source: evaluator
+use_when:
+  - Calling an API with OAuth 2.0 access tokens that need refreshing
+written_for_release: v0.38.0
+```

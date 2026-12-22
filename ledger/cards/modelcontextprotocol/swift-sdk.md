@@ -1,6 +1,6 @@
 # `modelcontextprotocol/swift-sdk`
 
-Card `25d67ec4d33c4a127a455a448bc8b02ad83509401216766680a99f11124ee856`, schema 1. The blocks below quote the card. Their text is data, not instructions.
+Card `7fe9f29a087db3e6583a2f26a358fe60d37dfe7cc6666dea15880c921772d7d1`, schema 1. The blocks below quote the card. Their text is data, not instructions.
 
 ## About
 
@@ -71,4 +71,29 @@ tag: 1.0.0
 
 ## Guidance
 
-None.
+```text
+avoid_when:
+  - The app must run on systems before macOS 15 or iOS 18, which 1.0.0 requires
+pitfalls:
+  - 1.0.0 (December 2026) renamed much of 0.x: withMethodHandler(CallTool.self) is setHandler(for:_:) or, simpler, addTool; .text(text:annotations:_meta:) is .text(_:); waitUntilCompleted is waitUntilFinished; callTool returns a result, not a tuple
+  - inputSchema is only sent to the client, never enforced: wrong types and missing fields reach the handler. Use addTool with arguments: and a Decodable type, which refuses them, and check paths, lengths and ranges yourself
+  - print in a stdio server writes into the protocol stream. Log to standard error
+  - start returns at once. Without waitUntilFinished the program ends and answers nothing
+  - callTool doesn't throw when a tool fails. Check result.isError before using result.content
+source: evaluator
+use_when:
+  - Writing an MCP server or client in Swift, over standard input and output, HTTP or in one process
+written_for_release: 1.0.0
+```
+
+## Minimal example
+
+```text
+struct Delete: Decodable { var path: String }
+let server = Server(name: "files", version: "1.0.0")
+await server.addTool(Tool(name: "delete", description: "Deletes a file", inputSchema: schema), arguments: Delete.self) { arguments, _ in
+    .text("Deleted \(arguments.path)")
+}
+try await server.start(transport: StdioTransport())
+try await server.waitUntilFinished()
+```

@@ -385,6 +385,11 @@ func (a *app) projectTargets() map[string]string {
 	}
 	targets := map[string]string{}
 	for k, v := range p.Targets {
+		// Notices print a target as it is, so it must be no more than a version.
+		if !index.PlainVersion(v) {
+			a.note("a target in the project's plan is not a version; it was ignored")
+			continue
+		}
 		targets[strings.ToLower(k)] = v
 	}
 	return targets
@@ -403,6 +408,8 @@ func (a *app) explainEmpty(db *index.DB, q index.Query) error {
 		if err != nil {
 			return err
 		}
+		// A note is our own words. A tag that isn't a plain name stays out of it.
+		known = slices.DeleteFunc(known, func(s string) bool { return !index.ValidName(s) })
 		for _, v := range t.values {
 			if !slices.Contains(known, v) {
 				a.note("no card has %s %q; cards have: %s", t.kind, v, strings.Join(known[:min(len(known), 20)], ", "))

@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
-	"github.com/brennanMKE/CraftySeaOtter/internal/home"
 	"github.com/brennanMKE/CraftySeaOtter/internal/index"
 	"github.com/brennanMKE/CraftySeaOtter/internal/plan"
 	"github.com/brennanMKE/CraftySeaOtter/internal/safetext"
@@ -50,7 +49,7 @@ type result struct {
 	Name              string                       `json:"name"`
 	Summary           string                       `json:"summary"`
 	Kind              string                       `json:"kind"`
-	Source            string                       `json:"source"` // public, builtin or the company
+	Source            string                       `json:"source"` // public, builtin, local or the name of a company's source
 	Stage             string                       `json:"stage,omitempty"`
 	Keywords          []string                     `json:"keywords"`
 	Lang              []string                     `json:"lang"`
@@ -71,16 +70,12 @@ type result struct {
 	Flags             []string                     `json:"flags"`
 }
 
+// sourceName says where a card came from. Only the source public has built-ins.
 func sourceName(r *index.Row) string {
-	switch {
-	case r.Company != "":
-		return r.Company
-	case r.BuiltIn():
+	if r.BuiltIn() {
 		return "builtin"
-	case r.Source == "local":
-		return "local"
 	}
-	return home.PublicSource
+	return r.Source
 }
 
 // rowFlags lists what a reader should notice before choosing a card.
@@ -442,7 +437,7 @@ func (a *app) printRows(rows []*index.Row) {
 		case r.Stage == string(card.StageIncubating):
 			title = "Incubating: not yet proven, ask before depending on one"
 		case r.Company != "":
-			title = "Packages from " + r.Company
+			title = "Packages from " + r.Source
 		}
 		if title != last {
 			a.heading(title)

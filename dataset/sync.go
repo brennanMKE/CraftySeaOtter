@@ -466,6 +466,26 @@ func Status(root, dataset string, now time.Time) (*State, error) {
 	return &State{Manifest: m, Stale: !now.Before(m.ExpiresAt)}, nil
 }
 
+// InstalledManifest returns the manifest of an installed dataset if one of the
+// trusted keys signed it. It uses only local files.
+func InstalledManifest(root, dataset string, trusted []ed25519.PublicKey) (*Manifest, error) {
+	if err := checkID(dataset); err != nil {
+		return nil, err
+	}
+	raw, err := os.ReadFile(filepath.Join(Path(root, dataset), manifestFile))
+	if err != nil {
+		return nil, err
+	}
+	m, err := Open(raw, trusted)
+	if err != nil {
+		return nil, err
+	}
+	if m.Dataset != dataset {
+		return nil, ErrWrongDataset
+	}
+	return m, nil
+}
+
 // Prune deletes cards that no installed dataset uses and that were last written
 // or reused before the cutoff, and returns how many. Choose a cutoff at least
 // an hour back, so it can't take cards from a sync in progress.

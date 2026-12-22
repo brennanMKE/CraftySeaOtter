@@ -13,7 +13,10 @@ import (
 
 const indexHelp = `Reads cards/ and datasets/ in the home directory, checks every card against its
 hash, and replaces index.sqlite. A card that fails is left out and listed, and
-the exit code is 4. Lookups keep working from the old index meanwhile.
+the exit code is 4. So is a card that its source may not supply: the source public
+supplies ids without a company's prefix, and any other source only ids with its
+own. A dataset whose manifest isn't signed by a key trusted for its source is left
+out whole. Lookups keep working from the old index meanwhile.
 `
 
 func sprintf(format string, args ...any) string { return fmt.Sprintf(format, args...) }
@@ -305,18 +308,25 @@ func (a *app) index(args []string) error {
 	if _, err := a.optionalArg("index", "", args); err != nil {
 		return err
 	}
-	home, err := a.homeDir()
+	dir, err := a.homeDir()
 	if err != nil {
 		return err
 	}
 	ctx, stop := netContext()
 	defer stop()
-	unlock, err := a.lock(ctx, home)
+	unlock, err := a.lock(ctx, dir)
 	if err != nil {
 		return err
 	}
 	defer unlock()
-	report, err := index.Build(ctx, home, index.Options{})
+	_, cfg, err := a.config()
+	if err != nil {
+		return err
+	}
+	for _, w := range cfg.Warnings {
+		a.note("%s", w)
+	}
+	report, err := index.Build(ctx, dir, index.Options{Sources: cfg.InstalledSource})
 	if err != nil {
 		return err
 	}
@@ -342,7 +352,14 @@ func (a *app) printReport(report *index.Report) {
 			a.printf("%s: %s\n", a.style(styleYellow, "Warning"), safetext.Line(w))
 		}
 		for _, r := range report.Refused {
-			a.printf("%s: %s line %d: %s\n", a.style(styleRed, "Refused"), safetext.Line(strings.TrimSpace(r.PackageID+" in "+r.Dataset)), r.Line, safetext.Line(r.Reason))
+			where := strings.TrimSpace(r.PackageID + " in " + r.Dataset)
+			switch {
+			case r.Line > 0:
+				where += sprintf(" line %d", r.Line)
+			case r.PackageID == "":
+				where = "dataset " + r.Dataset
+			}
+			a.printf("%s: %s: %s\n", a.style(styleRed, "Refused"), safetext.Line(where), safetext.Line(r.Reason))
 		}
 		for _, id := range report.LocalReplaced {
 			a.printf("Local card replaced by a dataset's: %s\n", id)

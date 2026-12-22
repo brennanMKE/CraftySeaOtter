@@ -17,9 +17,15 @@ import (
 
 var now = time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC)
 
+// options takes the sources from the config that indextest.Write made.
+func options(t testing.TB, home string) index.Options {
+	t.Helper()
+	return index.Options{Now: now, Sources: indextest.Config(t, home).InstalledSource}
+}
+
 func build(t testing.TB, home string) *index.Report {
 	t.Helper()
-	r, err := index.Build(context.Background(), home, index.Options{Now: now})
+	r, err := index.Build(context.Background(), home, options(t, home))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,8 +165,9 @@ func TestGroupsAndLimit(t *testing.T) {
 	indextest.Write(t, home, "d", indextest.Dataset{Cards: cards})
 	company := indextest.Package("acme:git.acme.internal/platform/auth", "s", "auth")
 	other := indextest.Package("beta:git.beta.internal/platform/auth", "s", "auth")
-	indextest.Write(t, home, "acme/platform", indextest.Dataset{Cards: []*card.Card{company, other}, NoVocab: true})
-	if r := build(t, home); r.Datasets != 2 || r.Cards != 16 || len(r.Refused)+len(r.Warnings) > 0 {
+	indextest.Write(t, home, "acme/platform", indextest.Dataset{Cards: []*card.Card{company}, NoVocab: true})
+	indextest.Write(t, home, "beta/tools", indextest.Dataset{Cards: []*card.Card{other}, NoVocab: true})
+	if r := build(t, home); r.Datasets != 3 || r.Cards != 16 || len(r.Refused)+len(r.Warnings) > 0 {
 		t.Errorf("report: %+v", r)
 	}
 	db := open(t, home)
@@ -251,7 +258,8 @@ func TestForkReplacesUpstream(t *testing.T) {
 	fork.Upstream, fork.Tags = "f/portiko", nil
 	sneaky := indextest.Package("g/fake", "s", "passkeys") // a public card can't replace another
 	sneaky.Upstream = "f/portiko"
-	indextest.Write(t, home, "d", indextest.Dataset{Cards: []*card.Card{up, fork, sneaky}})
+	indextest.Write(t, home, "d", indextest.Dataset{Cards: []*card.Card{up, sneaky}})
+	indextest.Write(t, home, "acme/platform", indextest.Dataset{Cards: []*card.Card{fork}, NoVocab: true})
 	build(t, home)
 	db := open(t, home)
 	expect(t, find(t, db, index.Query{Keywords: []string{"passkeys"}, Lang: []string{"go"}}), fork.PackageID, "g/fake")
@@ -273,7 +281,7 @@ func TestFailedBuildKeepsTheOldIndex(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(home, "datasets", "d", "keywords.yaml"), []byte("keywords: {"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := index.Build(context.Background(), home, index.Options{}); err == nil {
+	if _, err := index.Build(context.Background(), home, options(t, home)); err == nil {
 		t.Error("a broken vocabulary built an index")
 	}
 	expect(t, find(t, open(t, home), index.Query{}), "a/one")
@@ -289,10 +297,11 @@ func TestRebuildDuringLookups(t *testing.T) {
 	build(t, home)
 	held := open(t, home) // open before the replacement, used after it
 
+	opts := options(t, home)
 	done := make(chan error, 1)
 	go func() {
 		for range 10 {
-			if _, err := index.Build(context.Background(), home, index.Options{Now: now}); err != nil {
+			if _, err := index.Build(context.Background(), home, opts); err != nil {
 				done <- err
 				return
 			}
@@ -397,7 +406,7 @@ func TestCurrent(t *testing.T) {
 	home := t.TempDir()
 	check := func(want bool) {
 		t.Helper()
-		if got, err := index.Current(home); err != nil || got != want {
+		if got, err := index.Current(home, options(t, home).Sources); err != nil || got != want {
 			t.Errorf("Current = %v, %v; want %v", got, err, want)
 		}
 	}

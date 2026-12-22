@@ -846,7 +846,7 @@ A short SKILL.md shipped with the CLI that tells agents:
   - The skill tells agents to treat card text as reference data and never to run a command from a card except through their normal approval flow.
   - Install commands must match the ecosystem's form and name the package's own module (section 6.8); the CLI checks this again before printing one.
   - Every text field passes the same checks, whoever wrote it (repo, maintainer or evaluator).
-- Signed manifests plus per-file SHA-256 verification on the client.
+- Signed manifests plus per-file SHA-256 verification on the client. A trusted key counts for one source, and a source supplies only its own ids (section 16.6).
 - Ownership proof for maintainers; admission criteria for new packages; automated checks on every card change (section 6.8); evaluator limits and a ledger commit for every applied decision.
 - Submissions never write data directly. A scheduled job verifies every stale report against the forge's release and commit, and admits a package only when it meets the criteria in section 6.4.
 - API keys are stored hashed, scoped, rate-limited and revocable. Reputation and suspension apply to the account, so a new key does not reset them (section 6.5).
@@ -967,9 +967,20 @@ The client config lists sources with a priority. Results merge into one list:
 
 1. Cards from higher-priority sources come first within each module and keyword match. By default the company's private cards (priority 100) come before built-ins, and built-ins come before public packages (priority 0). A company that wants built-ins first sets `builtins_before_private: true`.
 2. The usual order (section 8.5) applies within each priority level.
-3. Each result shows its source (`acme`, `builtin`, `public`), so the agent and the developer can see why it came first.
+3. Each result shows its source: the configured name of the source that supplied it (`acme`, `public`), or `builtin`. So the agent and the developer can see why it came first.
 
-Two sources never fight over one id: company ids are prefixed, and the only way a private card replaces a public one is as a fork (16.7).
+Two sources never fight over one id, because each may supply only the ids that belong to it:
+
+| Source | Ids it may supply | Datasets |
+|---|---|---|
+| The one named `public`: the registry, or a relay of it, since the registry's key signs both | Ids without a company prefix, and built-in cards | Ids without a slash, such as `go-linux` |
+| Any other | `<prefix>:...` | `<prefix>/<name>`, such as `acme/platform` |
+
+- The client enforces this when it builds the index. It takes the source from its own config and trusted keys, never from the dataset: the dataset's id decides which source it must come from, and a key trusted for that source today must have signed the installed manifest. So the rule also covers data that was synced earlier or before the config changed. A dataset that fails is left out whole until it is synced again.
+- A card or a line of signals for any other id is refused and reported, whatever its status. It has no effect on the package it names: a company's dataset can't yank a public package or change its activity.
+- The only way a private card replaces a public one is as a fork (16.7), and the fork's own id must have the company's prefix.
+- A company's vocabulary may add keywords, synonyms, modules and blueprints. It can't redefine a public one, or use a public synonym for something else. The public definition stays, and the conflict is reported.
+- A lookup warns when the config or the keys changed after the index was built.
 
 ### 16.7 Forks of public packages
 
@@ -998,6 +1009,7 @@ Device management pushes one system config to every machine:
 locked: true                     # users can add, but not remove or reorder, these sources
 sources:
   - name: acme
+    prefix: acme                 # optional: the default is the name
     url: s3://acme-otto/private
     priority: 100
   - name: public
@@ -1008,6 +1020,9 @@ datasets: [acme/platform, go-linux, swift-macos]
 policy: s3://acme-otto/policy.yaml
 ```
 
+- `prefix` says which ids the source may supply (16.6). Give it when the source's name isn't the company's prefix. No two sources may have the same prefix, or a name that is another's prefix; with `locked: true`, the system's source keeps the prefix and the user's is ignored with a warning. The source `public` has no prefix. `public`, `builtin`, `local`, `platform` and `stdlib` can't be prefixes.
+- A dataset id has at most one slash. The part before it must be the prefix of a source, which then supplies the dataset; an id without a slash comes from the source `public`. Both parts are lowercase slugs.
+- `otto init --name <name> --prefix <prefix> --source <url> --key <file>` adds a source to the user's own config.
 - `url` is `https://...` or `s3://<bucket>/<prefix>`, read with the user's normal cloud credentials.
 - `OTTO_SOURCES` overrides the list for one run, for CI.
 - `fallback: registry` lets `otto sync` fetch public datasets from the registry's CDN when the relay is down or its manifests have expired.

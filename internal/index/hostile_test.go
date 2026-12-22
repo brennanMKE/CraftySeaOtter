@@ -41,7 +41,8 @@ func TestForkReplacesOnlyPublicCards(t *testing.T) {
 	theirs := indextest.Package("acme:git.acme.internal/a/auth", "Sign-in", "passkeys")
 	fork := indextest.Package("beta:git.beta.internal/a/auth", "Sign-in", "passkeys")
 	fork.Upstream = theirs.PackageID
-	indextest.Write(t, dir, "d", indextest.Dataset{Cards: []*card.Card{theirs, fork}})
+	indextest.Write(t, dir, "acme/a", indextest.Dataset{Cards: []*card.Card{theirs}})
+	indextest.Write(t, dir, "beta/a", indextest.Dataset{Cards: []*card.Card{fork}})
 	build(t, dir)
 	expect(t, find(t, open(t, dir), index.Query{}), theirs.PackageID, fork.PackageID)
 }

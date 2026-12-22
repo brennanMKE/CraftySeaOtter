@@ -2,16 +2,22 @@
 package indextest
 
 import (
+	"cmp"
+	"crypto/ed25519"
+	"crypto/sha256"
 	"embed"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
 	"github.com/brennanMKE/CraftySeaOtter/dataset"
+	"github.com/brennanMKE/CraftySeaOtter/internal/home"
 )
 
 //go:embed testdata/*.yaml
@@ -25,7 +31,9 @@ type Dataset struct {
 }
 
 // Write lays out a dataset under home as a sync leaves it, and returns the
-// hashes of its cards by package id.
+// hashes of its cards by package id. The manifest is signed by the test key of the
+// dataset's source. If the config has no such source, Write adds it: public, or one
+// named after the company. It trusts the key and subscribes to the dataset.
 func Write(t testing.TB, home, id string, ds Dataset) map[string]string {
 	t.Helper()
 	dir := dataset.Path(home, id)
@@ -73,7 +81,58 @@ func Write(t testing.TB, home, id string, ds Dataset) map[string]string {
 			write(filepath.Join(dir, name), data)
 		}
 	}
+	subscribe(t, home, id)
+	manifest := dataset.NewManifest(id, 1, time.Now(), len(ds.Cards), dataset.NewBaseRef(id, "test", []byte("not kept")), nil)
+	signed, err := dataset.Sign(manifest, Key(t, home, id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(filepath.Join(dir, "manifest.json"), signed)
 	return hashes
+}
+
+// Config reads the config in dir, without the system's or the environment's.
+func Config(t testing.TB, dir string) *home.Config {
+	t.Helper()
+	cfg, err := home.Load(dir, filepath.Join(dir, "no-system-config"), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cfg
+}
+
+// Key returns the key that signs the dataset's source, which is only for tests.
+func Key(t testing.TB, dir, id string) ed25519.PrivateKey {
+	t.Helper()
+	src, err := Config(t, dir).SourceOf(home.Subscription{Dataset: id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	seed := sha256.Sum256([]byte("test key of " + src.Name))
+	return ed25519.NewKeyFromSeed(seed[:])
+}
+
+func subscribe(t testing.TB, dir, id string) {
+	t.Helper()
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	company, _, err := dataset.ParseID(id)
+	check(err)
+	cfg := Config(t, dir)
+	if cfg.Supplier(company) == nil {
+		name := cmp.Or(company, home.PublicSource)
+		check(home.AddSource(dir, home.Source{Name: name, URL: "/nowhere", Priority: home.DefaultPriority(name)}))
+		cfg = Config(t, dir)
+	}
+	_, err = home.TrustKeys(dir, cfg.Supplier(company).Name, []ed25519.PublicKey{Key(t, dir, id).Public().(ed25519.PublicKey)})
+	check(err)
+	if !slices.ContainsFunc(cfg.Datasets, func(s home.Subscription) bool { return s.Dataset == id }) {
+		check(home.AddDataset(dir, id, ""))
+	}
 }
 
 const commit = "0123456789abcdef0123456789abcdef01234567"

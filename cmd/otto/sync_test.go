@@ -82,6 +82,9 @@ func (p *publisher) snapshot(id string, cards []*card.Card) *dataset.Snapshot {
 	}
 	files["signals.jsonl"] = []byte(strings.Join(signals, "\n") + "\n")
 	def := &dataset.Definition{ID: id, Title: id, Query: "lang:go AND platform:linux", BaseSchedule: dataset.Schedule{WeekOfMonth: 1, Weekday: "mon"}, Visibility: dataset.Public}
+	if strings.Contains(id, "/") {
+		def.Visibility = dataset.Private
+	}
 	s, err := def.Select(cards, files)
 	p.check(err)
 	return s
@@ -366,7 +369,11 @@ func TestTrust(t *testing.T) {
 		{"init --source s3://bucket/x --key " + key, "s3 sources are not supported"},
 		{"init --source ftp://registry.example.com --key " + key, "https URL"},
 		{"init --name ../x --source " + p.dir + " --key " + key, "--name"},
-		{"add ../x", "not supported yet"},
+		{"add ../x", "not a dataset name"},
+		{"add acme/a/b", "not a dataset name"},
+		{"init --name platform --source " + p.dir + " --key " + key, "reserved"},
+		{"init --name corp --prefix public --source " + p.dir + " --key " + key, "reserved"},
+		{"init --prefix acme --source " + p.dir + " --key " + key, "public has no prefix"},
 		{"add UPPER", "not a dataset name"},
 	} {
 		if _, errOut, code := c.run(strings.Fields(tc.args)...); code != 2 || !strings.Contains(errOut, tc.stderr) {
@@ -437,7 +444,8 @@ func TestLockedSystemConfig(t *testing.T) {
 	p, evil, c := newPublisher(t), newPublisher(t), newCLI(t)
 	p.base("go-linux", indextest.Package("a/one", "s"))
 	evil.base("go-linux", indextest.Package("evil/one", "s"))
-	evil.base("extra", indextest.Package("evil/extra", "s"))
+	extra := indextest.Package("mine:git.mine.example/extra", "s")
+	evil.base("mine/extra", extra)
 	old := systemDir
 	systemDir = t.TempDir()
 	defer func() { systemDir = old }()
@@ -455,25 +463,27 @@ func TestLockedSystemConfig(t *testing.T) {
 	must(0, "sync")
 	must(1, "remove", "go-linux")
 	must(0, "init", "--name", "mine", "--source", evil.dir, "--key", evil.keyFile()) // adding is allowed
-	must(0, "add", "extra", "--source", "mine")
+	must(2, "add", "extra", "--source", "mine")                                      // a public id
+	must(0, "add", "mine/extra")
 	must(0, "sync")
 	out, _ := must(0, "find", "--json")
-	contains(t, out, `"a/one"`, `"evil/extra"`)
+	contains(t, out, `"a/one"`, `"`+extra.PackageID+`"`)
 
 	// Neither the user's config, their keys nor the environment changes the source.
 	evil.serial = 100
 	evil.base("go-linux", indextest.Package("evil/two", "s"))
 	write(t, filepath.Join(c.home, "config.yaml"), "sources:\n  - { name: public, url: "+evil.dir+" }\ndatasets: []\n")
 	write(t, filepath.Join(c.home, "keys", "public.pub"), read(t, evil.keyFile()))
-	_, errOut := must(0, "sync")
+	out, errOut := must(4, "sync")
 	contains(t, errOut, "the system config locks the source public")
+	contains(t, out, "Refused: dataset mine/extra: no source has the prefix mine") // the config lost it
 	t.Setenv("OTTO_SOURCES", "public="+evil.dir)
 	must(0, "sync")
 	out, _ = must(0, "find", "--json")
 	if strings.Contains(out, "evil/two") || !strings.Contains(out, "a/one") {
 		t.Errorf("the locked source was replaced:\n%s", out)
 	}
-	must(0, "remove", "extra") // unsubscribed above, but its data is still there
+	must(0, "remove", "mine/extra") // unsubscribed above, but its data is still there
 
 	// Without the lock, OTTO_SOURCES decides.
 	write(t, filepath.Join(systemDir, "config.yaml"), "sources:\n  - { name: public, url: /nowhere }\ndatasets: [go-linux]\n")

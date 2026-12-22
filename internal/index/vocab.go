@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -54,6 +55,25 @@ type vocabulary struct {
 	keywords   []Keyword
 	modules    []Module
 	blueprints []Blueprint
+
+	// source holds the source of each name, by kind and name: "keyword auth". A
+	// synonym counts as a name too.
+	source map[string]string
+	// defined holds each keyword as its dataset wrote it, to compare others with.
+	defined map[string]Keyword
+}
+
+// claim records who defined a name. It returns false if another source has it.
+func (v *vocabulary) claim(kind, name, source string) bool {
+	if v.source == nil {
+		v.source = map[string]string{}
+	}
+	key := kind + " " + name
+	if have, ok := v.source[key]; ok {
+		return have == source
+	}
+	v.source[key] = source
+	return true
 }
 
 const maxVocabFile = 1 << 20
@@ -167,8 +187,13 @@ func NormalizeName(s string) string {
 }
 
 // add merges one dataset's vocabulary files. The first dataset to define a name
-// wins; a different definition in a later one is reported.
-func (v *vocabulary) add(dir, dataset string, warn func(string, ...any)) error {
+// wins; a different definition in a later one is reported. Public datasets must come
+// first: a company's source may add names, but not change what a public one means.
+// That includes the public synonyms.
+func (v *vocabulary) add(dir, dataset, source string, warn func(string, ...any)) error {
+	if v.defined == nil {
+		v.defined = map[string]Keyword{}
+	}
 	conflict := func(what, name string) { warn("dataset %s defines %s %s differently; ignored", dataset, what, name) }
 
 	list, err := entries(dir+"/keywords.yaml", "keywords")
@@ -186,11 +211,27 @@ func (v *vocabulary) add(dir, dataset string, warn func(string, ...any)) error {
 				k.Synonyms = append(k.Synonyms, s)
 			}
 		}
-		if i := slices.IndexFunc(v.keywords, func(o Keyword) bool { return o.Keyword == k.Keyword }); i < 0 {
-			v.keywords = append(v.keywords, k)
-		} else if o := v.keywords[i]; o.Parent != k.Parent || o.Meaning != k.Meaning || !slices.Equal(o.Synonyms, k.Synonyms) {
-			conflict("keyword", k.Keyword)
+		if o, ok := v.defined[k.Keyword]; ok {
+			if !reflect.DeepEqual(o, k) {
+				conflict("keyword", k.Keyword)
+			}
+			continue
 		}
+		if !v.claim("keyword", k.Keyword, source) {
+			conflict("keyword", k.Keyword) // it is another source's synonym
+			continue
+		}
+		v.defined[k.Keyword] = k
+		k.Synonyms = slices.DeleteFunc(slices.Clone(k.Synonyms), func(s string) bool {
+			if v.claim("keyword", s, source) {
+				return false
+			}
+			if ValidName(s) {
+				conflict("synonym", s)
+			}
+			return true
+		})
+		v.keywords = append(v.keywords, k)
 	}
 
 	if list, err = entries(dir+"/modules.yaml", "modules"); err != nil {
@@ -207,7 +248,7 @@ func (v *vocabulary) add(dir, dataset string, warn func(string, ...any)) error {
 		}
 		if i := slices.IndexFunc(v.modules, func(o Module) bool { return o.Module == m.Module }); i < 0 {
 			v.modules = append(v.modules, m)
-		} else if o := v.modules[i]; o.Job != m.Job || !slices.Equal(o.Keywords, m.Keywords) || !slices.Equal(o.Interface, m.Interface) {
+		} else if !reflect.DeepEqual(v.modules[i], m) {
 			conflict("module", m.Module)
 		}
 	}
@@ -234,12 +275,9 @@ func (v *vocabulary) add(dir, dataset string, warn func(string, ...any)) error {
 			warn("dataset %s has a blueprint with an invalid name or stage; ignored", dataset)
 			continue
 		}
-		same := func(o, n BlueprintModule) bool {
-			return o.Module == n.Module && o.Stage == n.Stage && o.Optional == n.Optional && slices.Equal(o.DependsOn, n.DependsOn)
-		}
 		if i := slices.IndexFunc(v.blueprints, func(o Blueprint) bool { return o.ID == b.ID }); i < 0 {
 			v.blueprints = append(v.blueprints, b)
-		} else if o := v.blueprints[i]; o.Title != b.Title || !slices.EqualFunc(o.Modules, b.Modules, same) {
+		} else if !reflect.DeepEqual(v.blueprints[i], b) {
 			conflict("blueprint", b.ID)
 		}
 	}

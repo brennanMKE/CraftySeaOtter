@@ -131,6 +131,8 @@ Rules:
 - Hard size cap per card: 8 KB canonical JSON. Anything longer belongs in the repo.
 - `stage`: `established` (the default) or `incubating`. Shared packages that are not ready to install have a listing instead of a card (section 17.3).
 - `keywords` come from a controlled vocabulary (section 3.1), at most 8 per card.
+- `install[].module` is the module path where it differs from the repo's, such as `go.uber.org/zap`. Ingestion writes it after checking it against the repo's own manifest (`go.mod`), so a client can check the install command offline.
+- The registry refuses cards with unknown fields. Clients ignore fields they don't know, so adding an optional field needs no schema bump. Clients verify a card's hash over its stored bytes, never by re-encoding it.
 
 ### 3.1 Keywords
 
@@ -203,7 +205,7 @@ An app's architecture often needs no third-party package at all. macOS, iOS, Win
 ```
 
 - **Kinds.** `kind` is `package` (the default, a repo on a forge), `platform` (ships with an operating system) or `stdlib` (ships with a language toolchain). Built-in ids carry a prefix that a GitHub owner can't contain: `platform:<vendor>/<name>` and `stdlib:<lang>/<path>` (`stdlib:go/net/http`, `stdlib:swift/foundation`).
-- **Facts instead of releases.** A built-in card has no `release`, `repo` or `install`. It has `use` (how to import or link it per language: `lang` with `import`, `link` or both), `availability` per platform (`introduced`, and `deprecated`, `obsoleted` and `replaced_by` when they apply) and, on Linux, `distro_packages` (the package name per distribution, for example `{"debian":"libsecret-1-0","fedora":"libsecret","alpine":"libsecret"}`). These fields are written only by ingestion, like `release.*` (section 6.12).
+- **Facts instead of releases.** A built-in card has no `release`, `repo` or `install`. It has `use` (how to import or link it per language: `lang` with `import`, `link` or both), `availability` per platform (`introduced`, and `deprecated`, `obsoleted` and `replaced_by` when they apply) and, on Linux, `distro_packages` (the package name per distribution, for example `{"debian":"libsecret-1-0","fedora":"libsecret","alpine":"libsecret"}`). These fields are written only by ingestion, like `release.*` (section 6.12). `source_index.observed_at` changes only when another fact on the card does, so a weekly run that finds nothing new makes no new card version.
 - **Guidance.** Vendors don't prove ownership, so guidance comes from evaluators and from the seed lists in the ledger, and passes section 6.8 like any change. Built-in guidance matters most in `avoid_when` and `alternatives`: when the built-in falls short (no Linux support, too low-level, deprecated) and which package to use instead. Cards hold a short summary and a link, never copied vendor documentation.
 - **Status.** `deprecated` comes from the vendor's own metadata, never from a flag alone. `replaced_by` points at the built-in card that replaces it when there is one.
 - **Signals.** No stars or dependents. Built-in cards get `reported_users` from surveys (section 6.11), which may include the frameworks and standard-library packages a project imports.

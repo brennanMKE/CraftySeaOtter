@@ -38,3 +38,6 @@ go.work.sum
 
 # Full-size image originals; the web copies in site/images/ are committed
 site/images/source/
+
+# Agent worktrees
+.claude/worktrees/

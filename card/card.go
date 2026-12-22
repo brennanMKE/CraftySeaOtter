@@ -123,6 +123,10 @@ type Docs struct {
 type Install struct {
 	Ecosystem string `json:"ecosystem,omitempty"`
 	Command   string `json:"command,omitempty"`
+	// Module is the package's module path where it differs from its repo's, such
+	// as a Go vanity path. Ingestion writes it after checking it against the
+	// repo's own manifest; it is never taken from a submission.
+	Module string `json:"module,omitempty"`
 }
 
 // Release holds the facts of the latest release and up to MaxPrevious older ones.
@@ -193,7 +197,15 @@ var jsonKey = regexp.MustCompile(`^[a-z0-9][a-z0-9_.+-]*$`)
 // Decode reads one card from JSON. It refuses anything two parsers could read
 // differently: unknown, repeated or non-lowercase keys, null, invalid UTF-8,
 // and data after the card. It does not validate the values; call Validate.
-func Decode(data []byte) (*Card, error) {
+func Decode(data []byte) (*Card, error) { return decode(data, true) }
+
+// DecodeKnown is Decode for clients: it ignores fields it doesn't know, so an
+// older client can read cards from a newer registry. The result may lack
+// fields, so its Hash can differ from the card's; verify the stored bytes
+// against the published hash instead.
+func DecodeKnown(data []byte) (*Card, error) { return decode(data, false) }
+
+func decode(data []byte, strict bool) (*Card, error) {
 	if len(data) > MaxInput {
 		return nil, fmt.Errorf("card: input is %d bytes, more than %d", len(data), MaxInput)
 	}
@@ -202,7 +214,9 @@ func Decode(data []byte) (*Card, error) {
 	}
 	var c Card
 	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.DisallowUnknownFields()
+	if strict {
+		dec.DisallowUnknownFields()
+	}
 	if err := dec.Decode(&c); err != nil {
 		return nil, fmt.Errorf("card: %w", err)
 	}

@@ -184,6 +184,9 @@ func (c *Card) CheckInstall(modules []string) []Problem {
 		case "go":
 			if m = goInstallRE.FindStringSubmatch(in.Command); m != nil && !hasDotSegment(m[1]) {
 				names := slices.Clone(modules)
+				if in.Module != "" {
+					names = append(names, in.Module)
+				}
 				if r, msg := parseHTTPS(c.Repo); msg == "" {
 					names = append(names, r.Host+"/"+repoName(r))
 				}

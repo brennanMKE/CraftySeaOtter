@@ -64,7 +64,7 @@ These come from the spec. Treat them as invariants and test them.
 - A change of repo owner or GitHub node id suspends the card until control is proved again (6.3).
 - Card text is untrusted data. The CLI prints it only inside JSON string fields or delimited Markdown blocks, never as bare prose, and re-checks install commands before printing them. The server's text filter is a heuristic and is not the defence (spec section 11).
 
-- `release.*` on a card, and `availability`, `use` and `distro_packages` on a built-in card, are written only by ingestion. Built-in facts come from vendor indexes (spec 6.12), never from a submission.
+- `release.*` and `install[].module` on a card, and `availability`, `use` and `distro_packages` on a built-in card, are written only by ingestion. Built-in facts come from vendor indexes (spec 6.12), never from a submission.
 - No change waits for a human. Card changes come from the forge, from maintainers (`maintain` scope) or from evaluators (`evaluate` scope), and every one passes the automated checks in spec section 6.8 and becomes a ledger commit naming its source.
 - Evaluators run outside the service; the service itself never calls a model. Evaluators never write `release.*`, and `removed`/`yanked` decisions always escalate to a person.
 - Scheduled agents (spec 17.6) run on the user's side, off by default. The service never starts one. Their permissions come from the user's own config, never from a package's repo.

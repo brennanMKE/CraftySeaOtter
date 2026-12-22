@@ -97,7 +97,7 @@ func TestCheckInstall(t *testing.T) {
 		{"npm", "npm install portiko", false},
 	} {
 		c := load(t, "package")
-		c.Install = []Install{{tc.eco, tc.cmd}}
+		c.Install = []Install{{Ecosystem: tc.eco, Command: tc.cmd}}
 		if ps := c.CheckInstall([]string{"portiko.test/sdk"}); (len(ps) == 0) != tc.ok {
 			t.Errorf("%s %q: got %v, want ok=%v", tc.eco, tc.cmd, ps, tc.ok)
 		}
@@ -146,5 +146,39 @@ func TestCheckHeuristic(t *testing.T) {
 	c.Guidance.Integration.MinimalExample = "$ sudo go get github.com/Kolonnade/Portiko\n#include <system_error>\nuser: x"
 	if ps := c.Check(testPolicy); ps != nil {
 		t.Errorf("shell command in the example refused: %v", ps)
+	}
+}
+
+func TestInstallModule(t *testing.T) {
+	c := &Card{Repo: "https://github.com/uber-go/zap", Install: []Install{{Ecosystem: "go", Command: "go get go.uber.org/zap@v1.27.0"}}}
+	if ps := c.CheckInstall(nil); len(ps) != 1 {
+		t.Fatalf("without module: %v", ps)
+	}
+	c.Install[0].Module = "go.uber.org/zap"
+	if ps := c.CheckInstall(nil); len(ps) != 0 {
+		t.Fatalf("with module: %v", ps)
+	}
+	c.Install[0].Command = "go get evil.test/zap"
+	if ps := c.CheckInstall(nil); len(ps) != 1 {
+		t.Fatalf("other module: %v", ps)
+	}
+	for m, ok := range map[string]bool{"go.uber.org/zap": true, "golang.org/x/net": true, "zap": false, "a.b": false, "a.b/../c": false, "a.b/c d": false} {
+		if modulePath.MatchString(m) != ok {
+			t.Errorf("modulePath(%q) != %v", m, ok)
+		}
+	}
+}
+
+func TestDecodeKnown(t *testing.T) {
+	in := []byte(`{"package_id":"a/b","future":{"x":1},"schema":1}`)
+	if _, err := Decode(in); err == nil {
+		t.Error("Decode accepted an unknown field")
+	}
+	c, err := DecodeKnown(in)
+	if err != nil || c.PackageID != "a/b" {
+		t.Errorf("DecodeKnown: %v %v", c, err)
+	}
+	if _, err := DecodeKnown([]byte(`{"package_id":"a/b","package_id":"c/d"}`)); err == nil {
+		t.Error("DecodeKnown accepted a repeated key")
 	}
 }

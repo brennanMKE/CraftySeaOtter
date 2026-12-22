@@ -180,6 +180,9 @@ func (c *Card) validatePackage(ps *problems, id ID) {
 	}
 	for i, in := range c.Install {
 		f := fmt.Sprintf("install[%d]", i)
+		if in.Module != "" && !modulePath.MatchString(in.Module) {
+			ps.add(f+".module", "is not a module path")
+		}
 		if !slugRE.MatchString(in.Ecosystem) {
 			ps.add(f+".ecosystem", "must be a lowercase name")
 		}
@@ -370,3 +373,6 @@ func sortedMapKeys[V any](m map[string]V) []string {
 	slices.Sort(keys)
 	return keys
 }
+
+// modulePath is a host and at least one path element, as in go.uber.org/zap.
+var modulePath = regexp.MustCompile(`^[a-z0-9-]+(\.[a-z0-9-]+)+(/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)+$`)

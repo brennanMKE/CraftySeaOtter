@@ -65,19 +65,21 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	case "apple":
 		seedFile = fl.String("seed", "ledger/seeds/platforms/apple.yaml", "seed list")
 		docs := &builtin.AppleDocs{}
-		fl.StringVar(&docs.Dir, "cache", "", "`directory` for fetched pages (default: in the user's cache directory)")
+		var cache string
+		fl.StringVar(&cache, "cache", "", "`directory` for fetched pages and SDK symbols (default: otto-builtin in the user's cache directory)")
 		fl.BoolVar(&docs.Offline, "offline", false, "use only cached pages")
 		fl.BoolVar(&docs.Refresh, "refresh", false, "fetch cached pages again")
 		fl.IntVar(&docs.Max, "max-requests", 100, "most requests to send")
 		build = func(seed *builtin.Seed) ([]*card.Card, []builtin.Issue, error) {
-			if docs.Dir == "" {
+			if cache == "" {
 				dir, err := os.UserCacheDir()
 				if err != nil {
 					return nil, nil, err
 				}
-				docs.Dir = filepath.Join(dir, "otto-builtin", "apple-docs")
+				cache = filepath.Join(dir, "otto-builtin")
 			}
-			sdks, err := installedSDKs(ctx, stderr)
+			docs.Dir = filepath.Join(cache, "apple-docs")
+			sdks, err := installedSDKs(ctx, filepath.Join(cache, "apple-sdk"), stderr)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -123,12 +125,22 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 }
 
 // installedSDKs asks Xcode for its SDKs. Only the macOS SDK is required.
-func installedSDKs(ctx context.Context, stderr io.Writer) (builtin.SDKs, error) {
+func installedSDKs(ctx context.Context, cache string, stderr io.Writer) (builtin.SDKs, error) {
 	sdks := builtin.SDKs{}
-	for _, s := range []struct{ name, platform string }{
-		{"macosx", "macos"}, {"iphoneos", "ios"}, {"appletvos", "tvos"}, {"watchos", "watchos"}, {"xros", "visionos"},
+	for _, s := range []struct{ name, platform, domain, target string }{
+		{"macosx", "macos", "macOS", "arm64-apple-macos"},
+		{"iphoneos", "ios", "iOS", "arm64-apple-ios"},
+		{"appletvos", "tvos", "tvOS", "arm64-apple-tvos"},
+		{"watchos", "watchos", "watchOS", "arm64_32-apple-watchos"},
+		{"xros", "visionos", "visionOS", "arm64-apple-xros"},
 	} {
-		dir, err := output(ctx, "xcrun", "--sdk", s.name, "--show-sdk-path")
+		var out [3]string
+		var err error
+		for i, what := range []string{"--show-sdk-path", "--show-sdk-version", "--show-sdk-platform-path"} {
+			if err == nil {
+				out[i], err = output(ctx, "xcrun", "--sdk", s.name, what)
+			}
+		}
 		if err != nil {
 			if s.platform == "macos" {
 				return nil, fmt.Errorf("no macOS SDK: %w", err)
@@ -136,7 +148,8 @@ func installedSDKs(ctx context.Context, stderr io.Writer) (builtin.SDKs, error) 
 			fmt.Fprintf(stderr, "no %s SDK; %s is not checked\n", s.name, s.platform)
 			continue
 		}
-		sdks[s.platform] = builtin.SDK(dir)
+		graph := builtin.SymbolGraph{Root: out[0], Target: s.target + out[1], Domain: s.domain, Cache: cache}
+		sdks[s.platform] = builtin.SDK{Root: out[0], Developer: filepath.Join(out[2], "Developer"), Symbols: graph.Symbols}
 	}
 	return sdks, nil
 }

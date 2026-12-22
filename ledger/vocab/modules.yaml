@@ -4,12 +4,12 @@
 # `builtins` lists what ships with a platform or language, before any package.
 # Keys are the vendor or language in the id: platform:apple/..., platform:microsoft/...,
 # platform:linux/..., stdlib:go/..., stdlib:swift/... An empty list means that
-# nothing built in covers the job. Built-in ids are names for cards that do not
-# exist yet: the job in spec section 6.12 still has to check each one.
+# nothing built in covers the job. Every platform:apple and stdlib:go id has a card
+# in ledger/builtin, and ledger/check.py fails if one is missing. The other ids are
+# names for cards that do not exist yet: the job in spec section 6.12 still has to
+# check each one.
 #
-# Names were checked on 2026-12-21 against: Apple's documentation index (and the
-# macOS SDK for sqlite3 and commoncrypto, which the index does not list),
-# `go list std` in Go 1.27.5, the swift-corelibs-foundation source tree,
+# Those names were checked on 2026-12-21 against: the swift-corelibs-foundation source tree,
 # Microsoft's sdk-api and winrt-api documentation repos (header name or WinRT
 # namespace), and Debian source packages (Linux ids use the upstream name).
 # Not checked against those: stdlib:swift/dispatch, swift/swift and
@@ -45,12 +45,12 @@ modules:
       - Count and time named events
       - Choose where entries go and which levels are kept, without changing callers
       - Keep secrets and personal data out of entries
-    keywords: [structured-logging, metrics, tracing, crash-reporting, error-tracking, log-viewer]
+    keywords: [structured-logging, metrics, tracing, crash-reporting, error-tracking, log-viewer, diagnostics]
     builtins:
       apple: ["platform:apple/oslog", "platform:apple/os", "platform:apple/metrickit"]
       microsoft: ["platform:microsoft/evntprov"]
       linux: ["platform:linux/systemd"]
-      go: ["stdlib:go/log/slog", "stdlib:go/expvar", "stdlib:go/runtime/trace"]
+      go: ["stdlib:go/log/slog", "stdlib:go/expvar", "stdlib:go/runtime/trace", "stdlib:go/runtime/pprof"]
       swift: []
 
   - module: testing
@@ -139,7 +139,7 @@ modules:
       - Answer whether this person may do this action on this thing
       - Get and refresh a token for another service, where the app calls one
       - Report "not signed in" and "not allowed" as distinct errors
-    keywords: [passkeys, oauth, oidc, saml, jwt, sessions, passwords, mfa, authorization, directory]
+    keywords: [passkeys, oauth, oidc, saml, jwt, sessions, passwords, mfa, authorization, directory, biometrics]
     builtins:
       apple: ["platform:apple/authenticationservices", "platform:apple/localauthentication"]
       microsoft: ["platform:microsoft/webauthn", "platform:microsoft/windows.security.authentication.web.core", "platform:microsoft/windows.security.credentials"]
@@ -175,12 +175,12 @@ modules:
       - Hand a job to one worker at a time, and take it back if the worker dies
       - Retry a failed job with growing waits, then set it aside where people can see it
       - Tolerate the same job running twice
-    keywords: [background-jobs, scheduling, message-broker, event-streaming, mqtt, workflows, worker-pool]
+    keywords: [background-jobs, scheduling, message-broker, event-streaming, mqtt, workflows, worker-pool, concurrency]
     builtins:
       apple: ["platform:apple/backgroundtasks", "platform:apple/dispatch"]
       microsoft: ["platform:microsoft/taskschd", "platform:microsoft/windows.applicationmodel.background"]
       linux: ["platform:linux/systemd", "platform:linux/cron"]
-      go: ["stdlib:go/time", "stdlib:go/sync"]
+      go: ["stdlib:go/time", "stdlib:go/sync", "stdlib:go/context"]
       swift: ["stdlib:swift/swift", "stdlib:swift/dispatch"]
 
   - module: notifications
@@ -247,12 +247,12 @@ modules:
       - Turn structured data into the output format
       - Fill a template, escaping values for the output format by default
       - Treat input from outside as untrusted, and clean it before display
-    keywords: [parsing, markdown, html, templates, site-generator, json, xml, csv, serialization, feeds, pdf, spreadsheets, syntax-highlighting, minification]
+    keywords: [parsing, regex, encoding, source-code, markdown, html, templates, site-generator, json, xml, csv, serialization, feeds, pdf, spreadsheets, syntax-highlighting, minification]
     builtins:
       apple: ["platform:apple/foundation", "platform:apple/pdfkit", "platform:apple/tabulardata", "platform:apple/regexbuilder"]
       microsoft: ["platform:microsoft/windows.data.json", "platform:microsoft/windows.data.xml.dom", "platform:microsoft/windows.data.pdf"]
       linux: ["platform:linux/libxml2"]
-      go: ["stdlib:go/encoding/json", "stdlib:go/encoding/xml", "stdlib:go/encoding/csv", "stdlib:go/html/template", "stdlib:go/text/template"]
+      go: ["stdlib:go/encoding/json", "stdlib:go/encoding/xml", "stdlib:go/encoding/csv", "stdlib:go/html/template", "stdlib:go/text/template", "stdlib:go/regexp", "stdlib:go/encoding/base64"]
       swift: ["stdlib:swift/foundation", "stdlib:swift/foundationxml", "stdlib:swift/regexbuilder"]
 
   - module: ui
@@ -309,3 +309,43 @@ modules:
       linux: ["platform:linux/packagekit"]
       go: []
       swift: []
+
+  - module: device
+    job: Use the sensors, radios, media and personal data of the device, with its owner's permission.
+    not_responsible_for:
+      - Drawing the screens around a map, a player or a camera view (ui)
+      - Keeping recordings and copies of personal data (storage, persistence)
+      - Calling a model on another machine (networking)
+    interface:
+      - Ask for permission when it is first needed, and report "refused" and "not available" as distinct errors
+      - Deliver readings, frames or recognized text as they arrive, until told to stop
+      - Release the sensor, radio or microphone as soon as nobody is using it
+      - Read and change a person's own records, such as contacts, by id
+      - Replay recorded input in tests, so they need no hardware
+    keywords: [location, bluetooth, audio, video, speech, machine-learning, calendar, contacts]
+    builtins:
+      apple: ["platform:apple/corelocation", "platform:apple/mapkit", "platform:apple/corebluetooth", "platform:apple/avfoundation", "platform:apple/speech", "platform:apple/coreml", "platform:apple/vision.recognizetextrequest", "platform:apple/eventkit", "platform:apple/contacts"]
+      microsoft: ["platform:microsoft/windows.devices.geolocation", "platform:microsoft/windows.devices.bluetooth", "platform:microsoft/windows.media.capture", "platform:microsoft/windows.media.playback", "platform:microsoft/windows.media.speechrecognition", "platform:microsoft/windows.media.ocr", "platform:microsoft/windows.applicationmodel.appointments", "platform:microsoft/windows.applicationmodel.contacts"]
+      linux: ["platform:linux/geoclue", "platform:linux/bluez", "platform:linux/pipewire", "platform:linux/gstreamer"]
+      go: []
+      swift: []
+
+  - module: utilities
+    job: Provide the small general building blocks that the other modules share.
+    not_responsible_for:
+      - Anything that reads files, the network or a database
+      - Rules that belong to one feature
+      - Helpers that only one module uses, which stay in that module
+    interface:
+      - Compute with dates, durations and time zones, taking the current time as an argument
+      - Search, split, join and format text correctly for every language
+      - Sort, group and look up values in collections
+      - Make unique ids and random values, from a source that a test can replace
+      - Give the same result for the same arguments, and change nothing else
+    keywords: [dates, recurrence, text, collections, math, random, identifiers, runtime]
+    builtins:
+      apple: ["platform:apple/foundation", "platform:apple/foundation.calendar.recurrencerule"]
+      microsoft: ["platform:microsoft/windows.globalization"]
+      linux: ["platform:linux/icu", "platform:linux/tzdata"]
+      go: ["stdlib:go/time", "stdlib:go/strings", "stdlib:go/strconv", "stdlib:go/slices", "stdlib:go/maps", "stdlib:go/math", "stdlib:go/math/rand/v2", "stdlib:go/uuid"]
+      swift: ["stdlib:swift/swift", "stdlib:swift/foundation"]

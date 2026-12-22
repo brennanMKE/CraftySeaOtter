@@ -172,7 +172,7 @@ Collection costs one GraphQL request per repo per week (stars, forks, issues, da
 Crafty Sea Otter prescribes a modular architecture: an application is built from modules with clear jobs (auth, storage, networking, and so on), and each module is either a registered package or code the project writes itself. Modules are the top level of the keyword vocabulary.
 
 - The catalogue lives in the ledger as `vocab/modules.yaml`. Each module has a name, what it is responsible for, what it is not, the interface a good package for it provides (in plain words, not code), and its child keywords.
-- Starting modules: `auth`, `storage`, `networking`, `persistence`, `notifications`, `queue`, `config`, `logging`, `payments`, `search`, `ui`, and five that the blueprints and built-in cards need: `cli`, `content` (documents and data formats), `crypto`, `testing` and `updates`. New modules are added by a change to the ledger.
+- Starting modules: `auth`, `storage`, `networking`, `persistence`, `notifications`, `queue`, `config`, `logging`, `payments`, `search`, `ui`, and five that the blueprints and built-in cards need: `cli`, `content` (documents and data formats), `crypto`, `testing` and `updates`. Two more hold what the first sixteen have no place for: `device` (sensors, radios, media and personal data on the device) and `utilities` (dates, text, collections, numbers and ids). New modules are added by a change to the ledger.
 - Each module lists the built-in options per platform and language (for `persistence` on macOS: SwiftData, Core Data and the system SQLite), so an agent sees what the platform already provides before it looks at packages.
 - Every card maps to one or more modules through its keywords. `otto find --module auth` is a filter on the module's keywords.
 - The agent skill (section 10) guides an agent to describe its project as modules first, then decide for each one: use a registered package, use a local card, or build it.
@@ -204,7 +204,7 @@ An app's architecture often needs no third-party package at all. macOS, iOS, Win
 }
 ```
 
-- **Kinds.** `kind` is `package` (the default, a repo on a forge), `platform` (ships with an operating system) or `stdlib` (ships with a language toolchain). Built-in ids carry a prefix that a GitHub owner can't contain: `platform:<vendor>/<name>` and `stdlib:<lang>/<path>` (`stdlib:go/net/http`, `stdlib:swift/foundation`).
+- **Kinds.** `kind` is `package` (the default, a repo on a forge), `platform` (ships with an operating system) or `stdlib` (ships with a language toolchain). Built-in ids carry a prefix that a GitHub owner can't contain: `platform:<vendor>/<name>` and `stdlib:<lang>/<path>` (`stdlib:go/net/http`, `stdlib:swift/foundation`). A type inside a framework is written with dots after the framework's name: `platform:apple/foundation.calendar.recurrencerule`.
 - **Facts instead of releases.** A built-in card has no `release`, `repo` or `install`. It has `use` (how to import or link it per language: `lang` with `import`, `link` or both), `availability` per platform (`introduced`, and `deprecated`, `obsoleted` and `replaced_by` when they apply) and, on Linux, `distro_packages` (the package name per distribution, for example `{"debian":"libsecret-1-0","fedora":"libsecret","alpine":"libsecret"}`). These fields are written only by ingestion, like `release.*` (section 6.12). `source_index.observed_at` changes only when another fact on the card does, so a weekly run that finds nothing new makes no new card version.
 - **Guidance.** Vendors don't prove ownership, so guidance comes from evaluators and from the seed lists in the ledger, and passes section 6.8 like any change. Built-in guidance matters most in `avoid_when` and `alternatives`: when the built-in falls short (no Linux support, too low-level, deprecated) and which package to use instead. Cards hold a short summary and a link, never copied vendor documentation.
 - **Status.** `deprecated` comes from the vendor's own metadata, never from a flag alone. `replaced_by` points at the built-in card that replaces it when there is one.
@@ -530,7 +530,7 @@ Built-in cards have no repo to poll. Their facts come from each vendor's machine
 
 | Source | Index | Gives |
 |---|---|---|
-| Apple platforms | Apple's documentation JSON for each framework; a scheduled job on a Mac cross-checks the installed SDK's `.swiftinterface` and `.tbd` files | Framework list, availability per platform, deprecations |
+| Apple platforms | Apple's documentation JSON for each framework (`apple-docs`); a scheduled job on a Mac checks that each installed SDK has it, and takes the SDK's version where the index gives an earlier one than any the SDK annotates. A system C library that the index lacks, such as SQLite, comes from the SDKs alone (`apple-sdk`) | Framework list, availability per platform, deprecations |
 | Windows | Win32 metadata (`.winmd`, published by Microsoft on NuGet) and the Windows SDK version list | API sets, header and library names, minimum Windows version |
 | Linux | Package indexes of Debian, Ubuntu, Fedora and Alpine (aggregated where possible by Repology) | Package name and version per distribution release |
 | Go | The toolchain's `api/go1.N.txt` files and `go list std` | Standard-library packages and the Go version that added each API |

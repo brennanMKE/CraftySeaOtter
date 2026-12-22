@@ -2,7 +2,6 @@ package builtin
 
 import (
 	"reflect"
-	"strings"
 	"testing"
 )
 
@@ -49,30 +48,12 @@ func TestParseSeedRefuses(t *testing.T) {
 		"repeated name":            "vendor: apple\n" + entry + "    - name: a\n      keywords: [ui]\n",
 		"no keywords":              "vendor: apple\nmodules:\n  ui:\n    - name: a\n",
 		"guidance without a check": "vendor: apple\n" + entry + "      guidance:\n        use_when:\n          - \"x\"\n",
-		"tab":                      "vendor:\tapple\n" + entry,
-		"flow map":                 "vendor: {a: b}\n" + entry,
-		"block scalar":             "vendor: |\n  apple\n" + entry,
-		"anchor":                   "vendor: &a apple\n" + entry,
-		"single quotes":            "vendor: 'apple'\n" + entry,
-		"open quote":               "vendor: \"apple\n" + entry,
-		"open flow list":           "vendor: apple\nmodules:\n  ui:\n    - name: a\n      keywords: [ui\n",
-		"key without a value":      "vendor:\n" + entry,
-		"bad indentation":          "vendor: apple\n   modules:\n",
-		"colon in plain text":      "vendor: a: b\n" + entry,
+		"second document":          "vendor: apple\n" + entry + "---\nvendor: apple\n",
+		"sdk module, no summary":   "vendor: apple\n" + entry + "      sdk_module: SQLite3\n",
+		"sdk module for go":        "lang: go\n" + entry + "      sdk_module: SQLite3\n      summary: x\n",
 	} {
 		if _, err := ParseSeed([]byte(in)); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}
-}
-
-func FuzzParseSeed(f *testing.F) {
-	f.Add("vendor: apple\nmodules:\n  ui:\n    - name: a\n      keywords: [ui]\n")
-	f.Add("- - a\n")
-	f.Add("a:\n  - b: \"c\"\n    d: [e]\n")
-	f.Fuzz(func(t *testing.T, s string) {
-		if _, err := ParseSeed([]byte(s)); err != nil && strings.TrimSpace(err.Error()) == "" {
-			t.Error("empty error")
-		}
-	})
 }

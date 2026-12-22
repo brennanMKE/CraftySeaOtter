@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
+	"gopkg.in/yaml.v3"
 )
 
 var (
@@ -181,6 +182,12 @@ func TestLedger(t *testing.T) {
 			entries[prefix+name] = e
 		}
 	}
+	keywords, catalogue := vocabulary(t)
+	for _, id := range catalogue {
+		if p, err := Path(id); err != nil || files[p] == "" {
+			t.Errorf("modules.yaml names %s, which has no card", id)
+		}
+	}
 	total := 0
 	for name, data := range files {
 		total += len(data)
@@ -189,7 +196,7 @@ func TestLedger(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 			continue
 		}
-		if ps := append(c.Validate(), c.Check(card.Policy{Keywords: c.Keywords})...); len(ps) > 0 {
+		if ps := append(c.Validate(), c.Check(card.Policy{Keywords: keywords})...); len(ps) > 0 {
 			t.Errorf("%s: %v", name, ps)
 		}
 		if b, err := c.Canonical(); err != nil || !bytes.Equal(b, []byte(data)) {
@@ -217,6 +224,38 @@ func TestLedger(t *testing.T) {
 	if total > 2<<20 {
 		t.Errorf("the cards take %d bytes", total)
 	}
+}
+
+// vocabulary returns the ledger's keywords, and the ids of Apple and Go
+// built-ins that its module catalogue names.
+func vocabulary(t *testing.T) (keywords, ids []string) {
+	t.Helper()
+	var vocab struct {
+		Keywords []struct{ Keyword string }
+	}
+	var catalogue struct {
+		Modules []struct{ Builtins map[string][]string }
+	}
+	for file, v := range map[string]any{"keywords.yaml": &vocab, "modules.yaml": &catalogue} {
+		b, err := os.ReadFile(filepath.Join("../ledger/vocab", file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := yaml.Unmarshal(b, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, k := range vocab.Keywords {
+		keywords = append(keywords, k.Keyword)
+	}
+	for _, m := range catalogue.Modules {
+		ids = append(ids, m.Builtins["apple"]...)
+		ids = append(ids, m.Builtins["go"]...)
+	}
+	if len(keywords) == 0 || len(ids) == 0 {
+		t.Fatal("the vocabulary is empty")
+	}
+	return keywords, ids
 }
 
 // checkRecorded requires a check program and a recorded run in which every

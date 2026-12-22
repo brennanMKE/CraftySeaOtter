@@ -18,6 +18,7 @@ keywords:
   - { keyword: mfa, parent: auth, meaning: "A second proof of identity, such as a one-time code", synonyms: [2fa, totp, otp] }
   - { keyword: authorization, parent: auth, meaning: "Deciding what a known person or key may do", synonyms: [access-control, permissions, rbac] }
   - { keyword: directory, parent: auth, meaning: "Looking up people and groups in a directory server", synonyms: [ldap, active-directory] }
+  - { keyword: biometrics, parent: auth, meaning: "Confirming a person by face or fingerprint on their own device", synonyms: [face-id, touch-id, fingerprint] }
 
   # storage
   - { keyword: storage, meaning: "Keeping files and other large blobs", synonyms: [blobs, assets] }
@@ -29,12 +30,12 @@ keywords:
   - { keyword: file-watching, parent: storage, meaning: "Being told when a file or folder changes", synonyms: [file-events, inotify] }
 
   # networking
-  - { keyword: networking, meaning: "Sending and receiving data over a network", synonyms: [network, net] }
+  - { keyword: networking, meaning: "Sending and receiving data over a network", synonyms: [network, net, http] }
   - { keyword: http-client, parent: networking, meaning: "Making HTTP requests", synonyms: [http-requests, rest-client] }
   - { keyword: http-server, parent: networking, meaning: "Answering HTTP requests", synonyms: [web-server, web-framework] }
   - { keyword: routing, parent: networking, meaning: "Matching a request path to the code that handles it", synonyms: [router, url-routing] }
   - { keyword: websockets, parent: networking, meaning: "A two-way connection that stays open", synonyms: [websocket, realtime] }
-  - { keyword: rpc, parent: networking, meaning: "Calling typed operations on another process", synonyms: [grpc, remote-procedure-call] }
+  - { keyword: rpc, parent: networking, meaning: "Calling typed operations on another process", synonyms: [grpc, remote-procedure-call, ipc] }
   - { keyword: graphql, parent: networking, meaning: "GraphQL clients and servers", synonyms: [gql] }
   - { keyword: openapi, parent: networking, meaning: "Describing an HTTP API and generating code from it", synonyms: [swagger, api-description] }
   - { keyword: api-client, parent: networking, meaning: "A client for one named third-party service", synonyms: [sdk, integration] }
@@ -74,7 +75,8 @@ keywords:
   - { keyword: event-streaming, parent: queue, meaning: "Ordered logs of events that several readers replay", synonyms: [kafka, event-log] }
   - { keyword: mqtt, parent: queue, meaning: "Lightweight messages to and from devices", synonyms: [iot-messaging] }
   - { keyword: workflows, parent: queue, meaning: "Long multi-step work that survives restarts", synonyms: [durable-execution, sagas] }
-  - { keyword: worker-pool, parent: queue, meaning: "Running work in parallel inside one process, with limits", synonyms: [concurrency, thread-pool, async-streams] }
+  - { keyword: worker-pool, parent: queue, meaning: "Running work in parallel inside one process, with limits", synonyms: [thread-pool] }
+  - { keyword: concurrency, parent: queue, meaning: "Tasks, locks, cancellation and streams of values inside one process", synonyms: [async, async-streams, locks] }
 
   # config
   - { keyword: config, meaning: "Settings and secrets a program reads when it starts or while it runs", synonyms: [configuration] }
@@ -95,10 +97,11 @@ keywords:
   - { keyword: crash-reporting, parent: logging, meaning: "Capturing crashes with enough detail to fix them", synonyms: [crash-reports, crash-reporter] }
   - { keyword: error-tracking, parent: logging, meaning: "Collecting and grouping errors in one place", synonyms: [error-reporting, sentry] }
   - { keyword: log-viewer, parent: logging, meaning: "Reading logs and network calls inside the app", synonyms: [network-inspector, debug-console] }
+  - { keyword: diagnostics, parent: logging, meaning: "Profiling a program, and inspecting its state or its binary", synonyms: [profiling, debugging, pprof] }
 
   # payments
   - { keyword: payments, meaning: "Charging people and knowing what they paid for", synonyms: [billing] }
-  - { keyword: checkout, parent: payments, meaning: "Taking a card or wallet payment through a provider", synonyms: [card-payments, stripe] }
+  - { keyword: checkout, parent: payments, meaning: "Taking a card or wallet payment through a provider", synonyms: [card-payments, stripe, wallet] }
   - { keyword: subscriptions, parent: payments, meaning: "Repeating charges and what they give access to", synonyms: [recurring-billing, entitlements] }
   - { keyword: in-app-purchase, parent: payments, meaning: "Selling through an app store and checking receipts", synonyms: [iap, app-store-receipts] }
   - { keyword: money, parent: payments, meaning: "Exact decimal amounts, currencies and rounding", synonyms: [currency, decimal] }
@@ -139,6 +142,9 @@ keywords:
   # content
   - { keyword: content, meaning: "Reading, transforming and producing documents and data formats", synonyms: [documents, publishing] }
   - { keyword: parsing, parent: content, meaning: "Turning text into structured data", synonyms: [parser, lexer] }
+  - { keyword: regex, parent: content, meaning: "Matching and replacing text by pattern", synonyms: [regexp, regular-expressions] }
+  - { keyword: encoding, parent: content, meaning: "Writing bytes as text and back, such as base64, hex and MIME", synonyms: [base64, hex, mime] }
+  - { keyword: source-code, parent: content, meaning: "Parsing, analysing, generating and formatting program source", synonyms: [codegen, code-generation, ast] }
   - { keyword: markdown, parent: content, meaning: "Reading Markdown and turning it into other formats", synonyms: [commonmark] }
   - { keyword: html, parent: content, meaning: "Reading, cleaning and changing HTML", synonyms: [html-parser, scraping] }
   - { keyword: templates, parent: content, meaning: "Filling a text or page template with data", synonyms: [templating, template-engine] }
@@ -179,3 +185,25 @@ keywords:
   - { keyword: update-security, parent: updates, meaning: "Proving that an update is genuine and current", synonyms: [tuf, update-signing] }
   - { keyword: versioning, parent: updates, meaning: "Reading and comparing version numbers", synonyms: [semver, version-compare] }
   - { keyword: packaging, parent: updates, meaning: "Building installers, system packages and releases", synonyms: [installers, release-automation] }
+
+  # device
+  - { keyword: device, meaning: "Using the sensors, radios, media and personal data of the device a program runs on", synonyms: [hardware, sensors] }
+  - { keyword: location, parent: device, meaning: "Finding positions and places, and showing them on a map", synonyms: [gps, maps, geocoding] }
+  - { keyword: bluetooth, parent: device, meaning: "Finding and talking to Bluetooth devices", synonyms: [ble] }
+  - { keyword: audio, parent: device, meaning: "Recording, playing and converting sound", synonyms: [sound, music] }
+  - { keyword: video, parent: device, meaning: "Capturing, playing and converting video, and using the camera", synonyms: [camera, movies] }
+  - { keyword: speech, parent: device, meaning: "Turning speech into text, and text into speech", synonyms: [speech-recognition, transcription, text-to-speech] }
+  - { keyword: machine-learning, parent: device, meaning: "Running trained models on the device, such as recognizing text in a picture", synonyms: [ml, ocr, computer-vision] }
+  - { keyword: calendar, parent: device, meaning: "Reading and changing events and reminders in a person's calendar", synonyms: [calendar-events, reminders] }
+  - { keyword: contacts, parent: device, meaning: "Reading and changing a person's address book", synonyms: [address-book] }
+
+  # utilities
+  - { keyword: utilities, meaning: "Small general building blocks that every module may use", synonyms: [utils, helpers] }
+  - { keyword: dates, parent: utilities, meaning: "Dates, times, durations and time zones", synonyms: [datetime, time, time-zones] }
+  - { keyword: recurrence, parent: utilities, meaning: "Computing the dates of something that repeats", synonyms: [rrule, repeating-events] }
+  - { keyword: text, parent: utilities, meaning: "Searching, splitting, formatting and measuring strings", synonyms: [strings, unicode] }
+  - { keyword: collections, parent: utilities, meaning: "Lists, sets, maps and trees, and sorting them", synonyms: [data-structures, sorting] }
+  - { keyword: math, parent: utilities, meaning: "Numeric functions, large numbers and statistics", synonyms: [numbers, big-numbers, statistics] }
+  - { keyword: random, parent: utilities, meaning: "Random numbers and random choices", synonyms: [random-numbers, rng] }
+  - { keyword: identifiers, parent: utilities, meaning: "Making and reading unique ids", synonyms: [uuid, ulid, unique-ids] }
+  - { keyword: runtime, parent: utilities, meaning: "Memory, reflection and direct calls to the operating system", synonyms: [reflection, syscalls] }

@@ -173,6 +173,10 @@ var (
 //	go     go get <module>[@<version>], go install <module>[@<version>]
 //	swift  swift package add-dependency <repo URL> [--from|--exact|--up-to-next-minor-from <version>]
 //
+// A module on the repo's own host counts only if it is the repo or below it: any
+// other path there names somebody else's repo. A module on another host is taken
+// from the card as it is.
+//
 // It does not check that the version is the card's release.
 func (c *Card) CheckInstall(modules []string) []Problem {
 	var ps problems
@@ -184,11 +188,12 @@ func (c *Card) CheckInstall(modules []string) []Problem {
 		case "go":
 			if m = goInstallRE.FindStringSubmatch(in.Command); m != nil && !hasDotSegment(m[1]) {
 				names := slices.Clone(modules)
-				if in.Module != "" {
-					names = append(names, in.Module)
-				}
+				host, _, _ := strings.Cut(in.Module, "/")
 				if r, msg := parseHTTPS(c.Repo); msg == "" {
 					names = append(names, r.Host+"/"+repoName(r))
+					if modulePath.MatchString(in.Module) && !strings.EqualFold(host, r.Host) {
+						names = append(names, in.Module)
+					}
 				}
 				own = slices.ContainsFunc(names, func(n string) bool { return within(m[1], n) })
 			}

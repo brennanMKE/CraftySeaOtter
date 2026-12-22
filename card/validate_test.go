@@ -158,3 +158,16 @@ func TestSizeCap(t *testing.T) {
 		t.Errorf("card of 8193 bytes: got %v", ps)
 	}
 }
+
+func TestModuleOnTheReposHost(t *testing.T) {
+	for module, ok := range map[string]bool{
+		"github.com/x/y": false, "GitHub.com/x/y": false, "github.com": false, "github.com/Kolonnade": false,
+		"github.com/Kolonnade/Portiko/v2": true, "go.example.com/portiko": true,
+	} {
+		c := load(t, "package")
+		c.Install = []Install{{Ecosystem: "go", Command: "go get " + module + "@v1.5.0", Module: module}}
+		if ps := c.CheckInstall(nil); (len(ps) == 0) != ok {
+			t.Errorf("%s: %v, want ok=%v", module, ps, ok)
+		}
+	}
+}

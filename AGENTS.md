@@ -141,11 +141,14 @@ go test ./cmd/otto -run '^$' -bench FindProcess
 
 The files `card/testdata/*.sha256` and `*.md` are golden. `go test ./card -run TestGolden -update` rewrites them. A changed hash means every published card gets a new version, so change one only on purpose.
 
-After a change to `ledger/guidance/` or to a package's version there, run the checks behind the guidance. Each is a Go module of its own; name directories to run only those:
+After a change to `ledger/guidance/` or to a package's version there, run the checks behind the guidance. Each is a Go module or a Swift package of its own; name directories to run only those:
 
 ```bash
 checks/packages/run.sh
+checks/packages/run-swift.sh
 ```
+
+The Swift runner also compares the output with `expected.txt`; `UPDATE=1` records it.
 
 For doc changes, check that links resolve and that README, AGENTS.md and the spec agree.
 

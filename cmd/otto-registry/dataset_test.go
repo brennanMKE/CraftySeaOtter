@@ -164,3 +164,48 @@ func TestDatasetBuild(t *testing.T) {
 		t.Error("built inside the repo")
 	}
 }
+
+// Compaction signs what the published archives hold, so it must be what was built.
+func TestCompactRefusesChangedArchives(t *testing.T) {
+	key, _ := newKey(t)
+	env := environment{now: func() time.Time { return testNow }}
+	read := func(p string) string {
+		data, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	zap := read("../../ingest/testdata/zap.card.json")
+	build := func(card string) (out string, run func(extra ...string) (int, string)) {
+		ledger, out := t.TempDir(), t.TempDir()
+		writeFiles(t, ledger, map[string]string{
+			"cards/uber-go/zap.json": card, "signals.jsonl": "", "datasets/go-linux.yaml": read("../../ledger/datasets/go-linux.yaml"),
+			"vocab/keywords.yaml": testVocab, "vocab/modules.yaml": "schema: 1\n", "vocab/blueprints.yaml": "schema: 1\n",
+		})
+		run = func(extra ...string) (int, string) {
+			code, _, stderr := exe(t, env, append([]string{"dataset", "build", "--ledger", ledger, "--out", out, "--key", key}, extra...)...)
+			return code, stderr
+		}
+		if code, stderr := run(); code != 0 {
+			t.Fatal(stderr)
+		}
+		return out, run
+	}
+	out, run := build(zap)
+	other, _ := build(strings.Replace(zap, `"name":"zap"`, `"name":"forged"`, 1))
+	const base = "public/datasets/go-linux/base/2026-12.tar.zst"
+	good := read(filepath.Join(out, base))
+	writeFiles(t, out, map[string]string{base: read(filepath.Join(other, base))})
+	manifest := read(filepath.Join(out, "public/datasets/go-linux/manifest.json"))
+	if code, stderr := run("--compact"); code != 1 || !strings.Contains(stderr, "is not the one that was built") {
+		t.Errorf("%d %s", code, stderr)
+	}
+	if read(filepath.Join(out, "public/datasets/go-linux/manifest.json")) != manifest {
+		t.Error("signed a new manifest")
+	}
+	writeFiles(t, out, map[string]string{base: good})
+	if code, stderr := run("--compact"); code != 0 {
+		t.Errorf("after restoring it: %s", stderr)
+	}
+}

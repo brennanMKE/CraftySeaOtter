@@ -5,8 +5,10 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
 	"errors"
@@ -303,13 +305,13 @@ func (b *datasetBuilder) build(ctx context.Context, d *dataset.Definition, cur *
 	case b.compact:
 		// Compaction uses what is published, not the ledger (spec section 7.2).
 		// What is new in the ledger comes with the next delta.
-		old, err := b.read(base.Path)
+		old, err := b.read(base.Path, base.SHA256)
 		if err != nil {
 			return "", err
 		}
 		var change io.Reader
 		if delta != nil {
-			data, err := b.read(delta.Path)
+			data, err := b.read(delta.Path, delta.SHA256)
 			if err != nil {
 				return "", err
 			}
@@ -327,7 +329,7 @@ func (b *datasetBuilder) build(ctx context.Context, d *dataset.Definition, cur *
 		ref := dataset.NewBaseRef(d.ID, b.baseID(d.ID), data)
 		base, delta, rel.Base, what = &ref, nil, data, "compacted base"
 	default:
-		old, err := b.read(base.Path)
+		old, err := b.read(base.Path, base.SHA256)
 		if err != nil {
 			return "", err
 		}
@@ -393,8 +395,17 @@ func (b *datasetBuilder) baseID(id string) string {
 	}
 }
 
-func (b *datasetBuilder) read(path string) ([]byte, error) {
-	return os.ReadFile(filepath.Join(b.public.root, filepath.FromSlash(path)))
+// read returns a published archive if it is still the one that state.json names.
+// What it holds can end up in the next base and be signed again.
+func (b *datasetBuilder) read(path, sum string) ([]byte, error) {
+	data, err := os.ReadFile(filepath.Join(b.public.root, filepath.FromSlash(path)))
+	if err != nil {
+		return nil, err
+	}
+	if have := sha256.Sum256(data); hex.EncodeToString(have[:]) != sum {
+		return nil, fmt.Errorf("the published file %s is not the one that was built; restore it", path)
+	}
+	return data, nil
 }
 
 // dirStore publishes to a plain directory, one file per object, so that

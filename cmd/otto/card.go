@@ -430,7 +430,8 @@ func refreshOne(ctx context.Context, dir string, b *ingest.Builder, l *home.Loca
 	var last struct {
 		ObservedAt time.Time `json:"observed_at"`
 	}
-	if json.Unmarshal(l.Signals, &last) == nil && time.Since(last.ObservedAt) < refreshEvery {
+	age := func() time.Duration { return time.Since(last.ObservedAt) } // negative if the clock was wrong
+	if json.Unmarshal(l.Signals, &last) == nil && age() >= 0 && age() < refreshEvery {
 		return refreshResult{PackageID: id, Result: "recent", Message: "refreshed less than a day ago"}, nil
 	}
 	res, err := b.Refresh(ctx, l.Card, ingest.Identity{Owner: l.Owner, NodeID: l.NodeID})

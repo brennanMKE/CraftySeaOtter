@@ -450,10 +450,17 @@ func (a *app) refreshIndex(ctx context.Context, dir string, changed bool) (*inde
 	return report, nil
 }
 
+// checkedSince reports whether every dataset was checked after t. A check in the
+// future doesn't count: the clock was wrong then, and trusting it would stop syncs
+// until that day.
 func checkedSince(cfg *home.Config, state *home.State, dir string, t time.Time) bool {
+	now := time.Now()
 	for _, d := range cfg.Datasets {
 		src, err := cfg.SourceOf(d)
-		if err != nil || state.Datasets[src.Name][d.Dataset].Checked.Before(t) || readData(dir, d.Dataset) == nil {
+		if err != nil {
+			return false
+		}
+		if at := state.Datasets[src.Name][d.Dataset].Checked; at.Before(t) || at.After(now) || readData(dir, d.Dataset) == nil {
 			return false
 		}
 	}

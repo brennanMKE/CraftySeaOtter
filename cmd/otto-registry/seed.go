@@ -70,6 +70,28 @@ func loadVocabulary(ledger string) (*ingest.Vocabulary, error) {
 	return ingest.ParseVocabulary(data)
 }
 
+// reviewed returns a lookup of the ledger's reviewed guidance, for
+// ingest.Builder.Reviewed.
+func reviewed(ledger string) func(id string) (*card.Guidance, error) {
+	return func(id string) (*card.Guidance, error) {
+		path, err := ledgerrepo.GuidancePath(id)
+		if err != nil {
+			return nil, err
+		}
+		data, err := os.ReadFile(filepath.Join(ledger, path))
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, nil
+		} else if err != nil {
+			return nil, err
+		}
+		g, _, err := ingest.ParseReviewed(data)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		return g, nil
+	}
+}
+
 // openForge returns clients that keep their answers on disk, outside any repo.
 func openForge(env environment, cacheDir string, maxAge time.Duration) (*ingest.GitHub, *ingest.GoProxy, error) {
 	if cacheDir == "" {
@@ -130,7 +152,7 @@ func seedCmd(ctx context.Context, args []string, stdout, stderr io.Writer, env e
 	if err != nil {
 		return err
 	}
-	b := &ingest.Builder{Forge: gh, Modules: modules, Keyword: vocab.Resolve, NoSignals: true, Now: env.now}
+	b := &ingest.Builder{Forge: gh, Modules: modules, Reviewed: reviewed(*ledger), NoSignals: true, Now: env.now}
 
 	var rep seedReport
 	var stopped error
@@ -217,7 +239,7 @@ func buildSeed(ctx context.Context, b *ingest.Builder, s seedEntry, vocab *inges
 	c := res.Card
 	note := func(format string, args ...any) { res.Warnings = append(res.Warnings, fmt.Sprintf(format, args...)) }
 
-	// The list's keywords come first, then the topics. All are in the vocabulary.
+	// The list's keywords come first, then the topics that count.
 	var kws []string
 	for _, k := range s.Keywords {
 		if !slices.Contains(vocab.Keywords, k) {
@@ -226,8 +248,8 @@ func buildSeed(ctx context.Context, b *ingest.Builder, s seedEntry, vocab *inges
 			kws = append(kws, k)
 		}
 	}
-	for _, k := range c.Keywords {
-		if !slices.Contains(kws, k) {
+	for _, k := range vocab.TopicKeywords(repo.Topics, c.Name+". "+repo.Description) {
+		if !slices.Contains(kws, k) && !vocab.Covers(kws, k) {
 			kws = append(kws, k)
 		}
 	}
@@ -361,6 +383,7 @@ func signalsCmd(ctx context.Context, args []string, stdout io.Writer, env enviro
 			continue
 		}
 		s.PackageID = id
+		s.AtLeast(byID[id].Release)
 		if n, ok := dependents[id]; ok {
 			s.DependentsPublic = &n
 		}

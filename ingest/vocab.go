@@ -7,6 +7,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"unicode"
 
 	"gopkg.in/yaml.v3"
 )
@@ -15,6 +16,42 @@ import (
 type Vocabulary struct {
 	Keywords []string
 	resolve  map[string]string // keyword or synonym to keyword
+	parent   map[string]string // keyword to parent
+}
+
+// TopicKeywords maps a repo's topics to keywords. Topics are chosen to be found
+// and name what a package relates to, not only what it is for: an authorization
+// library may carry oidc and saml. So a topic counts only if the text, the repo's
+// name and description, says the topic or its keyword too.
+func (v *Vocabulary) TopicKeywords(topics []string, text string) []string {
+	var out []string
+	for _, t := range topics {
+		if k, ok := v.Resolve(t); ok && !slices.Contains(out, k) && (says(text, t) || says(text, k)) {
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+// Covers reports whether a keyword is the parent of one in the list. A search for
+// the parent finds the card already.
+func (v *Vocabulary) Covers(list []string, keyword string) bool {
+	return slices.ContainsFunc(list, func(k string) bool { return v.parent[k] == keyword })
+}
+
+// says reports whether text has the words of a name such as structured-logging, in
+// order, in any case, singular or plural.
+func says(text, name string) bool {
+	words := func(s string) string {
+		var b strings.Builder
+		b.WriteByte(' ')
+		for _, w := range strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+			b.WriteString(strings.TrimSuffix(w, "s"))
+			b.WriteByte(' ')
+		}
+		return b.String()
+	}
+	return strings.Contains(words(text), words(name))
 }
 
 // Resolve maps a repo topic, in any case, to a keyword. It fits Builder.Keyword.
@@ -40,9 +77,12 @@ func ParseVocabulary(data []byte) (*Vocabulary, error) {
 	if f.Schema != 1 || len(f.Keywords) == 0 {
 		return nil, errors.New("vocabulary: it is empty or has another schema")
 	}
-	v := &Vocabulary{resolve: map[string]string{}}
+	v := &Vocabulary{resolve: map[string]string{}, parent: map[string]string{}}
 	for _, k := range f.Keywords {
 		v.Keywords = append(v.Keywords, k.Keyword)
+		if k.Parent != "" {
+			v.parent[k.Keyword] = k.Parent
+		}
 		for _, w := range append([]string{k.Keyword}, k.Synonyms...) {
 			if _, ok := v.resolve[w]; ok || w == "" {
 				return nil, fmt.Errorf("vocabulary: %.40q is empty or listed twice", w)

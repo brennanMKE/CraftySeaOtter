@@ -2,6 +2,7 @@ package ingest
 
 import (
 	"os"
+	"slices"
 	"testing"
 )
 
@@ -19,6 +20,28 @@ func TestVocabulary(t *testing.T) {
 		if _, err := ParseVocabulary([]byte(bad)); err == nil {
 			t.Errorf("accepted %q", bad)
 		}
+	}
+}
+
+func TestTopicKeywords(t *testing.T) {
+	v, err := ParseVocabulary([]byte(`schema: 1
+keywords:
+  - { keyword: auth, meaning: x }
+  - { keyword: authorization, parent: auth, meaning: x, synonyms: [rbac] }
+  - { keyword: oidc, parent: auth, meaning: x }
+  - { keyword: structured-logging, meaning: x, synonyms: [json-logs] }
+  - { keyword: layout, meaning: x, synonyms: [constraints] }
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	topics := []string{"oidc", "rbac", "json-logs", "golang", "constraints", "authorization"}
+	got := v.TopicKeywords(topics, "Casbin. Models like ACL, RBAC. JSON log, structured. Unconstrained")
+	if want := []string{"authorization", "structured-logging"}; !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	if !v.Covers([]string{"layout", "oidc"}, "auth") || v.Covers([]string{"auth"}, "auth") {
+		t.Error("Covers is wrong")
 	}
 }
 

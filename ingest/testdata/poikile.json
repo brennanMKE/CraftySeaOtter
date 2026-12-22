@@ -260,5 +260,81 @@
     "sha": "9045556303c6cfa494a13de609abb0e5b2bc9e20"
    }
   }
- ]
+ ],
+ "/Kolonnade/Poikile/contents": [
+  {
+   "name": ".gitattributes",
+   "type": "file"
+  },
+  {
+   "name": ".gitignore",
+   "type": "file"
+  },
+  {
+   "name": "LICENSE",
+   "type": "file"
+  },
+  {
+   "name": "README.md",
+   "type": "file"
+  },
+  {
+   "name": "assettest",
+   "type": "dir"
+  },
+  {
+   "name": "bucket",
+   "type": "dir"
+  },
+  {
+   "name": "cache",
+   "type": "dir"
+  },
+  {
+   "name": "docs",
+   "type": "dir"
+  },
+  {
+   "name": "go.mod",
+   "type": "file"
+  },
+  {
+   "name": "go.sum",
+   "type": "file"
+  },
+  {
+   "name": "process",
+   "type": "dir"
+  },
+  {
+   "name": "scripts",
+   "type": "dir"
+  },
+  {
+   "name": "serve",
+   "type": "dir"
+  },
+  {
+   "name": "store",
+   "type": "dir"
+  },
+  {
+   "name": "upload",
+   "type": "dir"
+  }
+ ],
+ "/proxy/github.com/!kolonnade/!poikile/@v/v0.1.0.info": {
+  "Version": "v0.1.0",
+  "Origin": {
+   "VCS": "git",
+   "Hash": "9045556303c6cfa494a13de609abb0e5b2bc9e20"
+  }
+ },
+ "/proxy/github.com/!kolonnade/!poikile/@v/v0.2.0.info": {
+  "Version": "v0.2.0",
+  "Origin": {
+   "VCS": "git",
+   "Hash": "8ec82da8cf8be9eed96baaf1fc67ceaa204086e3"
+  }
+ }
 }

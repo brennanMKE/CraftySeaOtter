@@ -31,7 +31,8 @@ type Forge interface {
 	CommitDate(ctx context.Context, owner, name, sha string) (time.Time, error)
 	// Languages returns the bytes of code per language.
 	Languages(ctx context.Context, owner, name string) (map[string]int64, error)
-	// RootFiles lists the regular files in the root directory at ref.
+	// RootFiles lists the regular files in the root directory at ref. An empty ref
+	// means the default branch.
 	RootFiles(ctx context.Context, owner, name, ref string) ([]string, error)
 	// File reads a small file. An empty ref means the default branch.
 	File(ctx context.Context, owner, name, ref, path string) ([]byte, error)
@@ -574,7 +575,11 @@ func (g *GitHub) RootFiles(ctx context.Context, owner, name, ref string) ([]stri
 		Name string `json:"name"`
 		Type string `json:"type"`
 	}
-	if err := g.getJSON(ctx, owner, name, "/contents?ref="+url.QueryEscape(ref), maxResponse, &entries); err != nil {
+	path := "/contents"
+	if ref != "" {
+		path += "?ref=" + url.QueryEscape(ref)
+	}
+	if err := g.getJSON(ctx, owner, name, path, maxResponse, &entries); err != nil {
 		return nil, err
 	}
 	var files []string

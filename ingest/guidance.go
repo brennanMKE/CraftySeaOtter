@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -28,6 +29,41 @@ func ParseGuidance(data []byte) (*card.Guidance, error) {
 		return nil, errors.New("the guidance is empty")
 	}
 	return &g, nil
+}
+
+// checkDirRE is where a program that verifies a package's guidance lives, from the
+// root of this repo: checks/packages/<ecosystem>/<name>.
+var checkDirRE = regexp.MustCompile(`^checks/packages/[a-z]+/[a-z0-9][a-z0-9_-]*(\.[a-z0-9_-]+)*$`)
+
+// ParseReviewed reads guidance/<owner>/<name>.yaml of the ledger: guidance that the
+// registry's reviewers wrote for a package that publishes none. The file has the
+// fields of a card's guidance except source, needs written_for_release, and names in
+// check the directory with the program that verifies it.
+func ParseReviewed(data []byte) (g *card.Guidance, check string, err error) {
+	m, err := parseYAML(data)
+	if err != nil {
+		return nil, "", err
+	}
+	check, _ = m["check"].(string)
+	if !checkDirRE.MatchString(check) {
+		return nil, "", errors.New("check must be a directory checks/packages/<ecosystem>/<name>")
+	}
+	delete(m, "check")
+	if _, ok := m["source"]; ok {
+		return nil, "", errors.New("source is not allowed; reviewed guidance is always the evaluator's")
+	}
+	g = new(card.Guidance)
+	if err := decodeInto(m, g); err != nil {
+		return nil, "", err
+	}
+	if g.WrittenForRelease == "" {
+		return nil, "", errors.New("written_for_release is missing")
+	}
+	if len(g.UseWhen) == 0 {
+		return nil, "", errors.New("use_when is missing")
+	}
+	g.Source = card.SourceEvaluator
+	return g, check, nil
 }
 
 // decodeInto fills a struct from parsed YAML and refuses unknown fields. Blocks

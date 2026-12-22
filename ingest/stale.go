@@ -3,7 +3,6 @@ package ingest
 import (
 	"context"
 	"errors"
-	"slices"
 	"time"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
@@ -20,6 +19,9 @@ type StaleReport struct {
 type ReleaseFacts struct {
 	Release
 	Commit string // the commit the tag resolves to, or "" if there is no such tag
+	// Unusable says why no card can describe the tag, in a repo whose package
+	// managers install from tags.
+	Unusable string
 }
 
 // StaleReason says why a stale report was accepted or discarded.
@@ -34,6 +36,7 @@ const (
 	StaleCommitMismatch StaleReason = "commit_mismatch"
 	StaleRetagged       StaleReason = "release_retagged"
 	StaleNotNewer       StaleReason = "not_newer"
+	StaleNotInstallable StaleReason = "tag_not_installable"
 )
 
 // CountsAgainstSender reports whether a discard lowers the sender's reputation:
@@ -66,6 +69,8 @@ func VerifyStale(r StaleReport, current card.Release, facts *ReleaseFacts) Stale
 		return StaleRetagged
 	case facts.Tag == current.Tag:
 		return StaleNotNewer
+	case facts.Unusable != "":
+		return StaleNotInstallable
 	}
 	// A date that doesn't parse is the zero time; the card's own is always valid.
 	date, _ := time.Parse(time.RFC3339, current.Date)
@@ -76,43 +81,50 @@ func VerifyStale(r StaleReport, current card.Release, facts *ReleaseFacts) Stale
 }
 
 // StaleFacts fetches what VerifyStale needs. It returns nil facts, and no error,
-// if the release doesn't exist. In a repo that publishes no releases, a tag counts
-// as one.
+// if the release doesn't exist. A tag counts as one by the same rules as for a card:
+// in a repo whose package managers install from tags, and in one that publishes no
+// releases.
 func (b *Builder) StaleFacts(ctx context.Context, owner, name, tag string) (*ReleaseFacts, error) {
-	rel, err := b.Forge.ReleaseByTag(ctx, owner, name, tag)
-	if errors.Is(err, ErrNotFound) {
-		return b.staleTag(ctx, owner, name, tag)
-	} else if err != nil {
-		return nil, err
-	}
-	f := &ReleaseFacts{Release: *rel}
 	t, err := b.Forge.Tag(ctx, owner, name, tag)
-	if err == nil {
-		f.Commit = t.Commit
-	} else if !errors.Is(err, ErrNotFound) {
+	if err != nil && !errors.Is(err, ErrNotFound) {
 		return nil, err
 	}
-	return f, nil
-}
-
-func (b *Builder) staleTag(ctx context.Context, owner, name, tag string) (*ReleaseFacts, error) {
-	all, err := b.Forge.Releases(ctx, owner, name)
+	rel, err := b.Forge.ReleaseByTag(ctx, owner, name, tag)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return nil, err
+	}
+	if t == nil && rel == nil {
+		return nil, nil
+	}
+	f := &ReleaseFacts{}
+	if rel != nil {
+		f.Release = *rel
+	}
+	if t == nil {
+		return f, nil
+	}
+	f.Commit = t.Commit
+	repo, err := b.repo(ctx, owner, name)
 	if err != nil {
 		return nil, err
 	}
-	if slices.ContainsFunc(all, func(r Release) bool { return !r.Draft }) {
-		return nil, nil
-	}
-	t, err := b.Forge.Tag(ctx, owner, name, tag)
-	if errors.Is(err, ErrNotFound) {
-		return nil, nil
-	} else if err != nil {
+	h, err := b.history(ctx, repo, new(Result))
+	if err != nil {
 		return nil, err
 	}
-	if t.Date.IsZero() {
-		if t.Date, err = b.Forge.CommitDate(ctx, owner, name, t.Commit); err != nil {
+	if rel == nil {
+		if h.rule == nil && !h.tagsOnly {
+			return nil, nil
+		}
+		f.Tag = tag
+		if f.PublishedAt, err = b.tagTime(ctx, repo, t); err != nil {
 			return nil, err
 		}
 	}
-	return &ReleaseFacts{Release{Tag: tag, PublishedAt: t.Date}, t.Commit}, nil
+	if h.rule != nil && !isPrereleaseTag(tag) && !isSubmoduleTag(tag) {
+		if f.Unusable, _, err = h.rule.check(ctx, TagRef{tag, t.Commit}); err != nil {
+			return nil, err
+		}
+	}
+	return f, nil
 }

@@ -2,6 +2,7 @@ package ingest
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/brennanMKE/CraftySeaOtter/card"
@@ -20,8 +21,9 @@ type Signals struct {
 	LastReleaseDate string `json:"last_release_date,omitempty"`
 	// Releases12m counts published releases, those of Go submodules included and
 	// pre-releases not, or version tags if the repo publishes no releases. The
-	// builder counts at most the releases Forge.Releases returns, and at most 6
-	// tags; GitHub.Signals counts at most 100 of either.
+	// builder counts at most the releases Forge.Releases returns, and those of the
+	// card's version tags that have no release; GitHub.Signals counts at most 100
+	// releases, or 100 tags if there are none.
 	Releases12m int `json:"releases_12m"`
 	Commits90d  int `json:"commits_90d"`
 	// The next three need sources the builder doesn't read yet: GraphQL, deps.dev
@@ -33,6 +35,32 @@ type Signals struct {
 	RepoNodeID       string `json:"repo_node_id"`
 	Archived         bool   `json:"archived"`
 	ObservedAt       string `json:"observed_at"`
+}
+
+// AtLeast raises the release date and count to what a card's release facts show. In
+// a repo that publishes some releases, GitHub.Signals counts only those, but the
+// card may describe a newer tag.
+func (s *Signals) AtLeast(r *card.Release) {
+	at, err := time.Parse(timeLayout, s.ObservedAt)
+	if r == nil || err != nil {
+		return
+	}
+	dates := []string{r.Date}
+	for _, p := range r.Previous {
+		dates = append(dates, p.Date)
+	}
+	n, yearAgo := 0, at.Truncate(24*time.Hour).AddDate(-1, 0, 0)
+	for _, d := range dates {
+		t, err := time.Parse(timeLayout, d)
+		if err != nil {
+			continue
+		}
+		s.LastReleaseDate = max(s.LastReleaseDate, t.Format(time.DateOnly))
+		if t.After(yearAgo) {
+			n++
+		}
+	}
+	s.Releases12m = max(s.Releases12m, n)
 }
 
 func (b *Builder) signals(ctx context.Context, h *history, rel *card.Release) (*Signals, error) {
@@ -66,9 +94,11 @@ func (b *Builder) signals(ctx context.Context, h *history, rel *card.Release) (*
 		ObservedAt: formatTime(now),
 	}
 	last, _ := time.Parse(timeLayout, rel.Date)
-	list := h.all
-	if h.tagsOnly {
-		list = h.rels
+	list := slices.Clone(h.all)
+	for _, r := range h.rels {
+		if !r.published {
+			list = append(list, r.Release)
+		}
 	}
 	for _, r := range list {
 		if r.Draft || r.Prerelease || isPrereleaseTag(r.Tag) {

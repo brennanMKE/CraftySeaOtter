@@ -1120,5 +1120,263 @@
    "URL": "https://github.com/uber-go/zap",
    "Hash": "5b81b37b81b8e2ed447a6f57991e372ee4fa5c8f"
   }
- }
+ },
+ "/uber-go/zap/contents": [
+  {
+   "name": ".codecov.yml",
+   "type": "file"
+  },
+  {
+   "name": ".github",
+   "type": "dir"
+  },
+  {
+   "name": ".gitignore",
+   "type": "file"
+  },
+  {
+   "name": ".golangci.yml",
+   "type": "file"
+  },
+  {
+   "name": ".readme.tmpl",
+   "type": "file"
+  },
+  {
+   "name": "CHANGELOG.md",
+   "type": "file"
+  },
+  {
+   "name": "CODE_OF_CONDUCT.md",
+   "type": "file"
+  },
+  {
+   "name": "CONTRIBUTING.md",
+   "type": "file"
+  },
+  {
+   "name": "FAQ.md",
+   "type": "file"
+  },
+  {
+   "name": "LICENSE",
+   "type": "file"
+  },
+  {
+   "name": "Makefile",
+   "type": "file"
+  },
+  {
+   "name": "README.md",
+   "type": "file"
+  },
+  {
+   "name": "array.go",
+   "type": "file"
+  },
+  {
+   "name": "array_test.go",
+   "type": "file"
+  },
+  {
+   "name": "assets",
+   "type": "dir"
+  },
+  {
+   "name": "benchmarks",
+   "type": "dir"
+  },
+  {
+   "name": "buffer",
+   "type": "dir"
+  },
+  {
+   "name": "checklicense.sh",
+   "type": "file"
+  },
+  {
+   "name": "clock_test.go",
+   "type": "file"
+  },
+  {
+   "name": "common_test.go",
+   "type": "file"
+  },
+  {
+   "name": "config.go",
+   "type": "file"
+  },
+  {
+   "name": "config_test.go",
+   "type": "file"
+  },
+  {
+   "name": "doc.go",
+   "type": "file"
+  },
+  {
+   "name": "encoder.go",
+   "type": "file"
+  },
+  {
+   "name": "encoder_test.go",
+   "type": "file"
+  },
+  {
+   "name": "error.go",
+   "type": "file"
+  },
+  {
+   "name": "error_test.go",
+   "type": "file"
+  },
+  {
+   "name": "example_test.go",
+   "type": "file"
+  },
+  {
+   "name": "exp",
+   "type": "dir"
+  },
+  {
+   "name": "field.go",
+   "type": "file"
+  },
+  {
+   "name": "field_test.go",
+   "type": "file"
+  },
+  {
+   "name": "flag.go",
+   "type": "file"
+  },
+  {
+   "name": "flag_test.go",
+   "type": "file"
+  },
+  {
+   "name": "glide.yaml",
+   "type": "file"
+  },
+  {
+   "name": "global.go",
+   "type": "file"
+  },
+  {
+   "name": "global_test.go",
+   "type": "file"
+  },
+  {
+   "name": "go.mod",
+   "type": "file"
+  },
+  {
+   "name": "go.sum",
+   "type": "file"
+  },
+  {
+   "name": "http_handler.go",
+   "type": "file"
+  },
+  {
+   "name": "http_handler_test.go",
+   "type": "file"
+  },
+  {
+   "name": "increase_level_test.go",
+   "type": "file"
+  },
+  {
+   "name": "internal",
+   "type": "dir"
+  },
+  {
+   "name": "leak_test.go",
+   "type": "file"
+  },
+  {
+   "name": "level.go",
+   "type": "file"
+  },
+  {
+   "name": "level_test.go",
+   "type": "file"
+  },
+  {
+   "name": "logger.go",
+   "type": "file"
+  },
+  {
+   "name": "logger_bench_test.go",
+   "type": "file"
+  },
+  {
+   "name": "logger_test.go",
+   "type": "file"
+  },
+  {
+   "name": "options.go",
+   "type": "file"
+  },
+  {
+   "name": "sink.go",
+   "type": "file"
+  },
+  {
+   "name": "sink_test.go",
+   "type": "file"
+  },
+  {
+   "name": "sink_windows_test.go",
+   "type": "file"
+  },
+  {
+   "name": "stacktrace_ext_test.go",
+   "type": "file"
+  },
+  {
+   "name": "sugar.go",
+   "type": "file"
+  },
+  {
+   "name": "sugar_test.go",
+   "type": "file"
+  },
+  {
+   "name": "time.go",
+   "type": "file"
+  },
+  {
+   "name": "time_test.go",
+   "type": "file"
+  },
+  {
+   "name": "tools",
+   "type": "dir"
+  },
+  {
+   "name": "writer.go",
+   "type": "file"
+  },
+  {
+   "name": "writer_test.go",
+   "type": "file"
+  },
+  {
+   "name": "zapcore",
+   "type": "dir"
+  },
+  {
+   "name": "zapgrpc",
+   "type": "dir"
+  },
+  {
+   "name": "zapio",
+   "type": "dir"
+  },
+  {
+   "name": "zaptest",
+   "type": "dir"
+  }
+ ]
 }

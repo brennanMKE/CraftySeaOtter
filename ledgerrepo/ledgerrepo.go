@@ -218,6 +218,13 @@ func Path(id string) (string, error) {
 	return base + ".json", err
 }
 
+// GuidancePath returns where the reviewed guidance for a public package is,
+// relative to the ledger, with slashes.
+func GuidancePath(id string) (string, error) {
+	base, err := cardPath(id)
+	return "guidance/" + strings.TrimPrefix(base, "cards/") + ".yaml", err
+}
+
 // cardPath returns the ledger path of a public package's card, without its
 // extension. ParseID allows no separator, "..", or leading slash in a segment.
 func cardPath(id string) (string, error) {

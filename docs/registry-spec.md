@@ -124,6 +124,7 @@ Rules:
 - `guidance.*` changes only through the API: from a maintainer who proved ownership (`maintain` scope) or from an evaluator acting on a flag (`evaluate` scope). Every change passes the automated checks in section 6.8.
 - `guidance.source` says where the current guidance came from: `repo` (the package publishes it), `maintainer` (submitted through the API) or `evaluator`. Agents can weigh `repo` and `maintainer` guidance higher.
 - Guidance comes first from the package itself: a `.otto/guidance.yaml` file in the repo's default branch, with the same fields as `guidance`, copied deterministically on every ingestion and passed through section 6.8. A package without one gets guidance from its maintainers through the API, or from evaluators, who fill empty cards most-used first (section 6.7).
+- Until the API exists, reviewed guidance lives in the ledger as `guidance/<owner>/<name>.yaml` (the package id, in lowercase). It has the fields of `guidance` without `source`, and `check`: the directory `checks/packages/<ecosystem>/<name>` in this repo with a program that verifies the claims. `written_for_release` and `use_when` are required. Every build and refresh applies it, with the source `evaluator`, unless the package publishes guidance of its own that passes the checks. A file that fails a check stops the build, so guidance is never lost silently.
 - `otto find` and `otto show` print `guidance: none` plainly when a card has none, so the agent knows to read the repo.
 - When `guidance.written_for_release` lags `release.tag`, the card is marked `guidance_stale` in the index.
 - `previous` keeps the last 5 releases only. Full history lives in the ledger and the package repo.
@@ -132,7 +133,7 @@ Rules:
 - `stage`: `established` (the default) or `incubating`. Shared packages that are not ready to install have a listing instead of a card (section 17.3).
 - `tags.lang` holds the languages with at least 10% of the repo's code, and always `go` or `swift` when the root has a `go.mod` or `Package.swift`.
 - `tags.platform` starts from the manifest. For Swift it is the `platforms` list in `Package.swift`, or every Apple platform when there is none, as SwiftPM defines it; the manifest can't say whether a package works on Linux. A Go module declares no platforms, so it gets `linux`, `macos` and `windows` as a default, which a seed list or an evaluator corrects.
-- `keywords` come from a controlled vocabulary (section 3.1), at most 8 per card.
+- `keywords` come from a controlled vocabulary (section 3.1), at most 8 per card. A seed list's keywords come first. A repo topic adds one only if the repo's name or description also has the topic or its keyword, and not if it is the parent of a keyword the card has: topics name what a package relates to, not only what it is for.
 - `install[].module` is the module path where it differs from the repo's, such as `go.uber.org/zap`. The repo's own `go.mod` names it, but an author can write anything there, so ingestion proves it: the Go module proxy must say that this module at the release's tag was made from the release's commit. Comparing commits is stronger than comparing repo URLs and also covers mirrors, such as `golang.org/x/net`. Without that proof, or if the path names another repo on `github.com`, the card has no Go install command. Clients can then check the command offline.
 - The registry refuses cards with unknown fields. Clients ignore fields they don't know, so adding an optional field needs no schema bump. Clients verify a card's hash over its stored bytes, never by re-encoding it.
 
@@ -357,20 +358,34 @@ Rules at intake, in the API handler, before anything is queued:
 
 A scheduled job takes queued stale reports, oldest first, one per `(package_id, observed_tag)`:
 
-1. Fetch the release for `observed_tag` from the GitHub releases API.
-2. Discard if the release does not exist, is a draft, or its tag does not resolve to `observed_commit`.
+1. Fetch the release for `observed_tag` from the GitHub releases API, and the tag. For Go and Swift packages, and in repos without releases, a tag alone is enough.
+2. Discard if there is neither, if the release is a draft, if the tag does not resolve to `observed_commit`, or if the rules below rule the tag out.
 3. Discard if the release is not newer than the card's `release.tag` (semver, then date).
 4. Otherwise build the new card from the forge's data, never from the submission's fields: previous card + new `release.*`, rotate `previous`.
 5. Canonicalize, hash, write `cards/<sha256>.json` if it doesn't exist, commit to the ledger, record `(package_id, card_hash, release_tag)` for the next delta build.
 6. If `guidance.written_for_release` now lags, flag `guidance_stale` for the maintainers.
 
-**Which release a card describes.** The same rules apply to new cards, refreshes and stale reports:
+**Which release a card describes.** The same rules apply to new cards, refreshes and stale reports. The highest version wins, not the newest date, also where an older major is still maintained.
 
-- Drafts, pre-releases and tags of Go submodules (`exp/v0.3.0`) don't count. A tag with a semver pre-release suffix is a pre-release whatever the forge says.
-- Of the published releases that are left, the highest version wins, not the newest date. Tags that are not versions count only when the repo has no others; then the newest date wins.
-- **A repo that has published no release at all** is described by its highest stable version tag, because many Go projects only tag. The tag is resolved to its commit, `release.date` is the annotated tag's date or else the commit's, `notes_url` is left out, and the build gives a warning. In such a repo a stale report may name a tag. One published release, even a pre-release, ends this: from then on only releases count.
-- A stable tag newer than the latest published release gives a warning and changes nothing.
-- If the tag of the card's own release points at another commit than the card records, the refresh is refused and an operator is told. If there is a newer release the card moves on to it, and `previous` keeps the recorded commit.
+*Go and Swift.* Their package managers install from git tags and don't read GitHub releases, so a card that followed releases would often be behind. If the root of the default branch has a `go.mod` or a `Package.swift`, the card describes the highest version tag that can be installed:
+
+- The tag is a full, stable version. Pre-release versions and tags of Go submodules (`exp/v0.3.0`) don't count, and neither does a tag whose GitHub release is a draft or marked as a pre-release.
+- The root at the tag's commit has a manifest.
+- For Go: the tag has the form the go command takes (`v1.2.3`), its major version fits the module path, and no `retract` directive names it in the `go.mod` of that module's highest version. For a module under the repo's own path, the Go module proxy must have the version at the tag's commit. The proxy keeps the first commit it saw, so this also catches a tag that was moved before the registry first read it.
+- The tag is resolved to its commit. `notes_url` and `release.date` come from the tag's GitHub release if it has one. Otherwise `notes_url` is left out, and the date is the annotated tag's or else the commit's.
+- If no tag passes, the rule for other repos applies, with a warning.
+
+*Other repos.*
+
+- Drafts, pre-releases and tags of submodules don't count. A tag with a semver pre-release suffix is a pre-release whatever the forge says.
+- Of the published releases that are left, the highest version wins. Tags that are not versions count only when the repo has no others; then the newest date wins.
+- A repo that has published no release at all is described by its highest stable version tag, dated and without `notes_url` as above. One published release, even a pre-release, ends this: from then on only releases count, and a newer stable tag gives a warning.
+
+*Risk.* Pushing a tag is one command, and a release is a deliberate act, so a tag can be pushed by mistake: a wrong number, or a version that wasn't ready. The card then shows what `go get` and SwiftPM would install too; following releases would hide the mistake here and not from the user. For Go the author can take the version back with `retract`, and the next refresh returns the card to the highest version that isn't retracted. SwiftPM has no such thing. If the tag is deleted, the refresh gives a warning and leaves the card, because a deleted tag looks the same as an attack; an operator rebuilds it.
+
+*Stale reports.* A report may name a tag wherever a card may describe one. The verification applies the same rules to it, and discards a tag that can't be installed as `tag_not_installable`, which doesn't count against the sender.
+
+*Moved tags.* If the tag of the card's own release points at another commit than the card records, the refresh is refused and an operator is told. If there is a newer release the card moves on to it, and `previous` keeps the recorded commit.
 
 Owner check: on every ingestion of a release and on every weekly signals run, the job compares the repo's owner and GitHub node id with the stored values. If either changed, the card's status becomes `suspended` until a maintainer proves control again (section 6.1, source 5) or an evaluator clears it. A rename with the same node id and owner only updates the name.
 

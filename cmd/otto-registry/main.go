@@ -29,6 +29,8 @@ const usage = `Usage:
                            be a tag without a release, if the repo has others.
       --edit <file.yaml>   Set summary, keywords, platform, runtime and guidance.
                            The guidance's source is "evaluator".
+      --ledger <dir>       Use the reviewed guidance in <dir>/guidance, if the repo
+                           publishes none.
       --previous <card.json> --node-id <id>
                            Refresh this card. The id is the repo_node_id recorded
                            when the card was built.
@@ -50,7 +52,8 @@ const usage = `Usage:
       --out <dir>      Write the cards below this directory instead.
       --cache <dir>    Where to keep answers; not inside a git working tree.
       --only <repo>    Only this seed.
-      --rebuild        Replace cards that exist, guidance and edits included.
+      --rebuild        Replace cards that exist, edits included. Reviewed guidance
+                       is applied again from <dir>/guidance.
 
   otto-registry signals --ledger <dir>
       Refresh <dir>/signals.jsonl for every package card, and suspend the card of
@@ -164,6 +167,7 @@ func cardBuild(ctx context.Context, args []string, stdout, stderr io.Writer, env
 	prevFile := fs.String("previous", "", "")
 	nodeID := fs.String("node-id", "", "")
 	signalsFile := fs.String("signals", "", "")
+	ledger := fs.String("ledger", "", "")
 	arg, err := parse(fs, args)
 	if err != nil {
 		return err
@@ -199,6 +203,12 @@ func cardBuild(ctx context.Context, args []string, stdout, stderr io.Writer, env
 		return err
 	}
 	b := &ingest.Builder{Forge: forge, Modules: modules}
+	if *ledger != "" {
+		if _, err := os.Stat(*ledger); err != nil {
+			return err
+		}
+		b.Reviewed = reviewed(*ledger)
+	}
 	var res *ingest.Result
 	switch {
 	case *prevFile != "":

@@ -22,6 +22,7 @@ const (
 	guidancePath = ".otto/guidance.yaml"
 	timeLayout   = "2006-01-02T15:04:05Z"
 
+	maxHistory   = card.MaxPrevious
 	maxSummary   = 300 // characters
 	maxLanguages = 5
 	// minLanguage is the share of a repo's code, in percent, that a language needs
@@ -54,6 +55,10 @@ type Builder struct {
 	// Keyword maps a repo topic to a keyword of the vocabulary. If it is nil, new
 	// cards have no keywords.
 	Keyword func(topic string) (keyword string, ok bool)
+	// Reviewed returns the registry's reviewed guidance for a package, or nil. It
+	// is used if the repo publishes none that passes the checks. An error, or
+	// guidance that fails a check, stops the build, so that it is never lost.
+	Reviewed func(packageID string) (*card.Guidance, error)
 	// NoSignals leaves Result.Signals nil and saves two requests per repo.
 	NoSignals bool
 	// Now is the time signals are observed at; nil means time.Now. It never
@@ -95,9 +100,8 @@ func (r *Result) warn(format string, args ...any) {
 	r.Warnings = append(r.Warnings, fmt.Sprintf(format, args...))
 }
 
-// Build makes a new card for a public repo's latest release, or its highest
-// version tag if it publishes no releases. It returns
-// ErrNoRelease, ErrPrivate or ErrNotFound if there is nothing to describe.
+// Build makes a new card for a public repo's latest version; the package comment
+// says which that is. It returns ErrNoRelease, ErrPrivate or ErrNotFound if there is nothing to describe.
 func (b *Builder) Build(ctx context.Context, owner, name string) (*Result, error) {
 	return b.build(ctx, owner, name, "")
 }
@@ -136,22 +140,8 @@ func (b *Builder) build(ctx context.Context, owner, name, tag string) (*Result, 
 	if err != nil {
 		return nil, err
 	}
-	relDate, _ := time.Parse(timeLayout, rel.Date)
-	for _, r := range h.rels {
-		if len(rel.Previous) == card.MaxPrevious {
-			break
-		}
-		if r.Tag == rel.Tag || !Newer(rel.Tag, relDate, r.Tag, r.PublishedAt) {
-			continue
-		}
-		old, err := b.release(ctx, h, r)
-		if errors.Is(err, ErrNotFound) {
-			res.warn("previous release %q was left out: its tag is gone", r.Tag)
-			continue
-		} else if err != nil {
-			return nil, err
-		}
-		rel.Previous = append(rel.Previous, card.PreviousRelease{Tag: old.Tag, Commit: old.Commit, Date: old.Date})
+	if rel.Previous, err = b.previous(ctx, h, rel, res); err != nil {
+		return nil, err
 	}
 
 	c := &card.Card{
@@ -175,7 +165,7 @@ func (b *Builder) build(ctx context.Context, owner, name, tag string) (*Result, 
 	if err := b.releaseFiles(ctx, repo, res); err != nil {
 		return nil, err
 	}
-	if err := b.repoGuidance(ctx, repo, res); err != nil {
+	if err := b.guidance(ctx, repo, res); err != nil {
 		return nil, err
 	}
 	if !b.NoSignals {
@@ -190,9 +180,10 @@ func (b *Builder) build(ctx context.Context, owner, name, tag string) (*Result, 
 //
 // It changes only what comes from the repo: release facts, with the current
 // release moved to previous, and the license, documents and Go and Swift install
-// commands. Guidance is replaced only if the repo publishes its own; everything
-// else was edited by people or evaluators and stays. A release that is not newer
-// than the card's changes no release facts.
+// commands. Guidance is replaced only if the repo publishes its own or Reviewed has
+// some; everything else was edited by people or evaluators and stays. A release
+// that is not newer than the card's changes no release facts, unless the card's
+// own version was retracted.
 //
 // stored is the identity recorded when the card was built. If the repo's owner or
 // node id differs, the result is prev with status suspended and nothing else
@@ -256,29 +247,39 @@ func (b *Builder) Refresh(ctx context.Context, prev *card.Card, stored Identity)
 	newer := len(rels) > 0 && rels[0].Tag != c.Release.Tag &&
 		Newer(rels[0].Tag, rels[0].PublishedAt, c.Release.Tag, curDate)
 
-	if err := b.checkTag(ctx, h, c.Release, newer, res); err != nil {
+	back := !newer && len(rels) > 0 && h.withdrawn(c.Release.Tag)
+
+	if err := b.checkTag(ctx, h, c.Release, newer || back, res); err != nil {
 		return nil, err
 	}
-	if newer {
+	if newer || back {
 		rel, err := b.release(ctx, h, rels[0])
 		if err != nil {
 			return nil, err
 		}
-		rel.Previous = rotate(c.Release, rel.Tag)
+		if back {
+			res.warn("version %q was retracted; the card went back to %q", c.Release.Tag, rel.Tag)
+			rel.Previous, err = b.previous(ctx, h, rel, res)
+			if err != nil {
+				return nil, err
+			}
+		} else {
+			rel.Previous = rotate(c.Release, rel.Tag)
+		}
 		c.Release = rel
-	} else if i := slices.IndexFunc(rels, func(r Release) bool { return r.Tag == c.Release.Tag }); i >= 0 && !h.tagsOnly && c.Release.NotesURL == "" {
+	} else if i := slices.IndexFunc(rels, func(r described) bool { return r.Tag == c.Release.Tag }); i >= 0 && rels[i].published && c.Release.NotesURL == "" {
 		// The card was built from a tag, and its release was published since.
 		c.Release.Date, c.Release.NotesURL = formatTime(rels[i].PublishedAt), notesURL(repo, c.Release.Tag)
 	} else if res.PreviousID != "" && c.Release.NotesURL != "" {
 		c.Release.NotesURL = notesURL(repo, c.Release.Tag)
 	}
-	if newer || res.PreviousID != "" { // install commands name the repo
+	if newer || back || res.PreviousID != "" { // install commands name the repo
 		if err := b.releaseFiles(ctx, repo, res); err != nil {
 			return nil, err
 		}
 	}
 	c.License = repo.License
-	if err := b.repoGuidance(ctx, repo, res); err != nil {
+	if err := b.guidance(ctx, repo, res); err != nil {
 		return nil, err
 	}
 	if !b.NoSignals {
@@ -338,10 +339,12 @@ func packageID(repo *Repo) string { return strings.ToLower(repo.Owner + "/" + re
 type history struct {
 	repo *Repo
 	all  []Release // as the forge reports them
-	// rels are the releases a card can describe, newest first. If tagsOnly is
-	// set they are version tags of a repo that publishes no releases, and only
-	// those that date has filled in have a date.
-	rels     []Release
+	// rels are what a card can describe, newest first. Unless they are the repo's
+	// releases, there are at most maxHistory+1.
+	rels []described
+	// rule is set if rels were picked by the rule for tags, and tagsOnly if they are
+	// the version tags of a repo that publishes no releases.
+	rule     *tagRule
 	tagsOnly bool
 	commits  map[string]string // tag to commit
 }
@@ -360,8 +363,13 @@ func (b *Builder) history(ctx context.Context, repo *Repo, res *Result) (*histor
 	for _, t := range tags {
 		h.commits[t.Name] = t.Commit
 	}
-	h.rels = eligible(h.all)
 	stable := stableTags(tags)
+	if ok, err := b.tagHistory(ctx, h, stable, complete, res); ok || err != nil {
+		return h, err
+	}
+	for _, r := range eligible(h.all) {
+		h.rels = append(h.rels, described{r, true})
+	}
 	if slices.ContainsFunc(h.all, func(r Release) bool { return !r.Draft }) {
 		if len(h.rels) > 0 && len(stable) > 0 {
 			latest, ok := parseVersion(h.rels[0].Tag)
@@ -379,15 +387,8 @@ func (b *Builder) history(ctx context.Context, repo *Repo, res *Result) (*histor
 	if !complete {
 		res.warn("the repo has more tags than were read; a higher version may be missing")
 	}
-	// Each date costs a request or two, so read only what a card can show.
-	for _, t := range stable[:min(len(stable), card.MaxPrevious+1)] {
-		date, err := b.tagDate(ctx, repo, t.Name, t.Commit)
-		if err != nil {
-			return nil, err
-		}
-		h.rels = append(h.rels, Release{Tag: t.Name, PublishedAt: date})
-	}
-	return h, nil
+	h.rels, err = b.dated(ctx, h, stable[:min(len(stable), maxHistory+1)])
+	return h, err
 }
 
 // tagDate is when an annotated tag was made, or its commit.
@@ -399,10 +400,7 @@ func (b *Builder) tagDate(ctx context.Context, repo *Repo, tag, commit string) (
 	if t.Commit != commit {
 		return time.Time{}, fmt.Errorf("tag %q moved while it was read", tag)
 	}
-	if !t.Date.IsZero() {
-		return t.Date, nil
-	}
-	return b.Forge.CommitDate(ctx, repo.Owner, repo.Name, commit)
+	return b.tagTime(ctx, repo, t)
 }
 
 // commit resolves a tag, without a request if the tag list had it.
@@ -417,6 +415,29 @@ func (b *Builder) commit(ctx context.Context, h *history, tag string) (string, e
 	return t.Commit, nil
 }
 
+// previous lists the releases before rel, newest first.
+func (b *Builder) previous(ctx context.Context, h *history, rel *card.Release, res *Result) ([]card.PreviousRelease, error) {
+	var prev []card.PreviousRelease
+	relDate, _ := time.Parse(timeLayout, rel.Date)
+	for _, r := range h.rels {
+		if len(prev) == card.MaxPrevious {
+			break
+		}
+		if r.Tag == rel.Tag || !Newer(rel.Tag, relDate, r.Tag, r.PublishedAt) {
+			continue
+		}
+		old, err := b.release(ctx, h, r)
+		if errors.Is(err, ErrNotFound) {
+			res.warn("previous release %q was left out: its tag is gone", r.Tag)
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		prev = append(prev, card.PreviousRelease{Tag: old.Tag, Commit: old.Commit, Date: old.Date})
+	}
+	return prev, nil
+}
+
 func noRelease(h *history) error {
 	why := "it has no release and no stable version tag"
 	if !h.tagsOnly {
@@ -425,13 +446,13 @@ func noRelease(h *history) error {
 	return fmt.Errorf("%s/%s: %w; %s", h.repo.Owner, h.repo.Name, ErrNoRelease, why)
 }
 
-func (b *Builder) release(ctx context.Context, h *history, r Release) (*card.Release, error) {
+func (b *Builder) release(ctx context.Context, h *history, r described) (*card.Release, error) {
 	commit, err := b.commit(ctx, h, r.Tag)
 	if err != nil {
 		return nil, fmt.Errorf("resolve the tag of release %q: %w", r.Tag, err)
 	}
 	rel := &card.Release{Tag: r.Tag, Commit: commit, Date: formatTime(r.PublishedAt)}
-	if !h.tagsOnly {
+	if r.published {
 		rel.NotesURL = notesURL(h.repo, r.Tag)
 	}
 	return rel, nil
@@ -449,7 +470,7 @@ func (b *Builder) taggedRelease(ctx context.Context, h *history, tag string, res
 		if len(eligible([]Release{r})) == 0 {
 			return nil, fmt.Errorf("release %q is a draft or a pre-release: %w", tag, ErrNoRelease)
 		}
-		return b.release(ctx, h, r)
+		return b.release(ctx, h, described{r, true})
 	}
 	commit, err := b.commit(ctx, h, tag)
 	if err != nil {
@@ -756,22 +777,10 @@ func goInstall(repo *Repo, tag string, goMod []byte) (in card.Install, err error
 		return in, errors.New("go.mod has no usable module path")
 	}
 	v, ok := parseVersion(tag)
-	if !ok || !v.patch || !strings.HasPrefix(tag, "v") || strings.Contains(tag, "+") {
+	if !ok || !v.patch || !isGoVersion(tag) {
 		return in, fmt.Errorf("tag %q is not a Go version", tag)
 	}
-	base, major, fits := module, "", false
-	if m := gopkgRE.FindStringSubmatch(module); m != nil {
-		fits = m[1] == v.num[0]
-	} else {
-		if m := goMajorRE.FindStringSubmatch(module); m != nil {
-			base, major = strings.TrimSuffix(module, m[0]), m[1]
-		}
-		if v.num[0] == "0" || v.num[0] == "1" {
-			fits = major == ""
-		} else {
-			fits = major == v.num[0]
-		}
-	}
+	base, fits := fitsMajor(module, v)
 	if !fits {
 		return in, fmt.Errorf("module path %q does not fit version %q", module, tag)
 	}
@@ -824,14 +833,31 @@ func goModulePath(mod string) string {
 	return ""
 }
 
-// repoGuidance copies .otto/guidance.yaml from the default branch. A file that is
-// missing or fails a check leaves the card's guidance as it was.
-func (b *Builder) repoGuidance(ctx context.Context, repo *Repo, res *Result) error {
+// guidance sets the card's guidance: the repo's own if it publishes some that
+// passes the checks, else the registry's reviewed guidance, else what the card had.
+func (b *Builder) guidance(ctx context.Context, repo *Repo, res *Result) error {
+	if own, err := b.repoGuidance(ctx, repo, res); own || err != nil || b.Reviewed == nil {
+		return err
+	}
+	g, err := b.Reviewed(res.Card.PackageID)
+	if err != nil || g == nil {
+		return err
+	}
+	if err := checkGuidance(res.Card, g); err != nil {
+		return fmt.Errorf("the reviewed guidance for %s was refused: %w", res.Card.PackageID, err)
+	}
+	res.Card.Guidance = g
+	return nil
+}
+
+// repoGuidance copies .otto/guidance.yaml from the default branch. It reports
+// false if the file is missing or fails a check.
+func (b *Builder) repoGuidance(ctx context.Context, repo *Repo, res *Result) (bool, error) {
 	data, err := b.Forge.File(ctx, repo.Owner, repo.Name, "", guidancePath)
 	if errors.Is(err, ErrNotFound) {
-		return nil
+		return false, nil
 	} else if err != nil && !errors.Is(err, ErrUnusable) {
-		return err
+		return false, err
 	}
 	var g *card.Guidance
 	if err == nil {
@@ -843,10 +869,10 @@ func (b *Builder) repoGuidance(ctx context.Context, repo *Repo, res *Result) err
 	}
 	if err != nil {
 		res.warn("%s was refused: %s", path.Base(guidancePath), err)
-		return nil
+		return false, nil
 	}
 	res.Card.Guidance = g
-	return nil
+	return true, nil
 }
 
 func clone(c *card.Card) (*card.Card, error) {

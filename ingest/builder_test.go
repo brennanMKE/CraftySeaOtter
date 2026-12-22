@@ -21,8 +21,8 @@ func checkPolicy(res *Result) card.Policy { return card.Policy{Keywords: res.Car
 // TestRecorded builds cards from recorded GitHub answers and compares the bytes.
 func TestRecorded(t *testing.T) {
 	for _, tt := range []struct{ fixture, repo, tag, golden string }{
-		{"poikile.json", "Kolonnade/Poikile", "", "poikile-v0.1.0.card.json"},
-		{"poikile.json", "kolonnade/poikile", "v0.2.0", "poikile-v0.2.0.card.json"},
+		{"poikile.json", "Kolonnade/Poikile", "v0.1.0", "poikile-v0.1.0.card.json"},
+		{"poikile.json", "kolonnade/poikile", "", "poikile-v0.2.0.card.json"}, // v0.2.0 is only a tag
 		{"zap.json", "uber-go/zap", "", "zap.card.json"},
 		{"net.json", "golang/net", "", "net.card.json"}, // tags only
 	} {
@@ -599,7 +599,7 @@ func TestVerifyStale(t *testing.T) {
 	cur := card.Release{Tag: "v1.4.2", Commit: sha(1), Date: "2026-11-02T10:30:00Z"}
 	at := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	facts := func(tag string, n int, mod ...func(*ReleaseFacts)) *ReleaseFacts {
-		f := &ReleaseFacts{Release{Tag: tag, PublishedAt: at}, sha(n)}
+		f := &ReleaseFacts{Release: Release{Tag: tag, PublishedAt: at}, Commit: sha(n)}
 		for _, m := range mod {
 			m(f)
 		}
@@ -626,6 +626,7 @@ func TestVerifyStale(t *testing.T) {
 		"retagged":        {"v1.4.2", sha(2), facts("v1.4.2", 2), StaleRetagged},
 		"late fix":        {"v1.3.9", sha(2), facts("v1.3.9", 2), StaleNotNewer},
 		"not a version":   {"winter", sha(2), facts("winter", 2), StaleAccepted},
+		"not installable": {"v1.5.0", sha(2), facts("v1.5.0", 2, func(f *ReleaseFacts) { f.Unusable = whyRetracted }), StaleNotInstallable},
 		"old non-version": {"summer", sha(2), facts("summer", 2, func(f *ReleaseFacts) { f.PublishedAt = at.AddDate(-1, 0, 0) }), StaleNotNewer},
 	} {
 		got := VerifyStale(StaleReport{tt.tag, tt.commit}, cur, tt.facts)

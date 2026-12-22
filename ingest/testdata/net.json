@@ -637,5 +637,135 @@
    "URL": "https://go.googlesource.com/net",
    "Hash": "58ee280cb858adbec19a82a7ed60523faa49953b"
   }
- }
+ },
+ "/golang/net/contents": [
+  {
+   "name": ".gitattributes",
+   "type": "file"
+  },
+  {
+   "name": ".gitignore",
+   "type": "file"
+  },
+  {
+   "name": "CONTRIBUTING.md",
+   "type": "file"
+  },
+  {
+   "name": "LICENSE",
+   "type": "file"
+  },
+  {
+   "name": "PATENTS",
+   "type": "file"
+  },
+  {
+   "name": "README.md",
+   "type": "file"
+  },
+  {
+   "name": "bpf",
+   "type": "dir"
+  },
+  {
+   "name": "codereview.cfg",
+   "type": "file"
+  },
+  {
+   "name": "context",
+   "type": "dir"
+  },
+  {
+   "name": "dict",
+   "type": "dir"
+  },
+  {
+   "name": "dns",
+   "type": "dir"
+  },
+  {
+   "name": "go.mod",
+   "type": "file"
+  },
+  {
+   "name": "go.sum",
+   "type": "file"
+  },
+  {
+   "name": "html",
+   "type": "dir"
+  },
+  {
+   "name": "http",
+   "type": "dir"
+  },
+  {
+   "name": "http2",
+   "type": "dir"
+  },
+  {
+   "name": "icmp",
+   "type": "dir"
+  },
+  {
+   "name": "idna",
+   "type": "dir"
+  },
+  {
+   "name": "internal",
+   "type": "dir"
+  },
+  {
+   "name": "ipv4",
+   "type": "dir"
+  },
+  {
+   "name": "ipv6",
+   "type": "dir"
+  },
+  {
+   "name": "lif",
+   "type": "dir"
+  },
+  {
+   "name": "nettest",
+   "type": "dir"
+  },
+  {
+   "name": "netutil",
+   "type": "dir"
+  },
+  {
+   "name": "proxy",
+   "type": "dir"
+  },
+  {
+   "name": "publicsuffix",
+   "type": "dir"
+  },
+  {
+   "name": "quic",
+   "type": "dir"
+  },
+  {
+   "name": "route",
+   "type": "dir"
+  },
+  {
+   "name": "trace",
+   "type": "dir"
+  },
+  {
+   "name": "webdav",
+   "type": "dir"
+  },
+  {
+   "name": "websocket",
+   "type": "dir"
+  },
+  {
+   "name": "xsrftoken",
+   "type": "dir"
+  }
+ ]
 }

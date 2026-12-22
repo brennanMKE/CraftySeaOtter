@@ -1,46 +1,10 @@
-# Draft for Brennan's review: the written part of the Poikile card.
-# Everything here comes from Poikile's README at v0.2.0.
+# Draft for Brennan's review: the fields of the Poikile card that GitHub has no
+# better source for. They come from Poikile's README at v0.2.0. The guidance is in
+# ledger/guidance/kolonnade/poikile.yaml.
 #
-#   otto-registry card build Kolonnade/Poikile --tag v0.2.0 --edit issues/0009/poikile-draft.yaml
+#   otto-registry card build Kolonnade/Poikile --ledger ledger --edit issues/0009/poikile-draft.yaml
 
 summary: Private photo and file storage on S3-compatible backends for Go apps, served through the app's own authorization from an in-memory cache.
 keywords: [storage]
 platform: [linux, macos, windows]
 runtime: [server]
-
-guidance:
-  written_for_release: v0.2.0
-  use_when:
-    - A Go app stores users' photos or files on S3 or a compatible service, and must authorize every private read itself
-    - Uploads go straight from the client to storage, limited by size and type with a pre-signed request
-    - Uploaded images need display sizes with private metadata removed
-    - Objects need create-only writes and a checked SHA-256, for example to store them by content hash
-  avoid_when:
-    - The app is not written in Go; this is a library, not a service
-    - The app needs to list a bucket; no provider can, so the app's database must hold every key
-    - The API must be stable; while the version is 0.x a minor release may change it
-  integration:
-    config:
-      - "s3.FromStatic(endpoint, accessKey, secretKey, s3.Options): a provider for an S3-compatible server such as a local MinIO"
-      - "s3.Options.AllowUnsupported: only for local servers that lack some S3 features; leave it off on AWS"
-      - "IAM: the runtime role needs s3:PutObject, s3:GetObject, s3:DeleteObject and s3:DeleteObjectVersion, never s3:ListBucket"
-      - "Resolver: the app's own answer to who may read an asset; serve calls it before the cache"
-    minimal_example: |
-      sum := sha256.Sum256(data)
-      h := hex.EncodeToString(sum[:])
-      err := p.Create(ctx, bucket, "cards/"+h, bytes.NewReader(data), store.ObjectInfo{
-          ContentType:  "application/json",
-          CacheControl: process.PublicCacheControl,
-          SHA256:       h,
-      })
-      if errors.Is(err, store.ErrExists) {
-          // Already stored: the same key means the same bytes.
-      }
-  pitfalls:
-    - Put overwrites a key; use Create for keys that must never change
-    - SHA256 is empty for objects written before v0.2.0 and for uploads sent straight to S3
-    - S3 uploads are pre-signed POSTs and the fs provider signs PUTs; send what upload.Target.Method says
-    - Public assets need a second bucket; never switch a bucket between private and public
-    - AWS blocks public bucket policies for the whole account by default, which stops a public bucket until it is turned off
-    - Delete through serve.Delete, so that every cache tier drops the object first
-    - HEIF images need libheif and the heif build tag
